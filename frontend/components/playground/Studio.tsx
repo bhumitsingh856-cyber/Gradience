@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   ids,
@@ -19,8 +20,9 @@ import { Scatter } from "@/components/visualization/Scatter";
 import { Button } from "@/components/ui";
 import { Range } from "@/components/ui/Range";
 import Papa from "papaparse";
-import {api} from "@/lib/api";
+import { api } from "@/lib/api";
 export default function Studio() {
+  const router = useRouter();
   const [lab] = useState(() => makeLab("linear")),
     { run, load, error } = lab(),
     { config: c } = run,
@@ -340,6 +342,21 @@ export default function Studio() {
           </div>
           <Button variant="primary" onClick={send}>
             Open in workspace
+          </Button>
+          <Button
+            disabled={data.length < 3}
+            onClick={() => {
+              sessionStorage.setItem(
+                "comparison",
+                JSON.stringify({
+                  version: 1,
+                  ...start(validate({ ...preset(id, c.seed), data })),
+                }),
+              );
+              router.push("/compare");
+            }}
+          >
+            Compare this dataset
           </Button>
         </div>
       </div>

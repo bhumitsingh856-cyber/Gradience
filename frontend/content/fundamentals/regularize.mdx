@@ -1,0 +1,19 @@
+House size and room count often describe similar things. A model can give one a huge positive effect and the other a huge negative one. A small change in measurements then causes a large prediction swing. A penalty discourages that balancing act.
+
+## Make a prediction
+
+For a centered input with variance one and an unpenalized slope of four, increase the penalty. How quickly does the slope shrink?
+
+<Demo />
+
+## Work it out
+
+Ridge adds strength times squared slope to mean squared error. For this example the cost is (w − 4)² + λw². Its slope is 2(w − 4) + 2λw. Setting that to zero gives w = 4 ÷ (1 + λ). At strength 1 the learned slope is 2. Standardize inputs first and select the strength on validation data. Very strong penalties erase useful signal.
+
+## Try it in Python
+
+```python
+from sklearn.linear_model import Ridge
+X = [[-1],[1]]
+print(Ridge(alpha=2).fit(X,[-4,4]).coef_)
+```

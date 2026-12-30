@@ -1,0 +1,21 @@
+A delivery estimate can be early or late. Averaging signed errors lets a delay cancel an early arrival. Absolute error measures the size of a miss. Squared error gives extra influence to the worst delays.
+
+## Make a prediction
+
+Two errors are 1 minute and one is larger. Change that last error. Compare the numerical growth of mean absolute error and mean squared error. Their units differ.
+
+<Demo />
+
+## Work it out
+
+With misses of 1, 1 and 4 the mean absolute error is 6 ÷ 3 = 2 minutes. The mean square is (1 + 1 + 16) ÷ 3 = 6 square minutes. Square rooting returns 2.45 minutes. 
+
+Optimization changes a model to reduce the chosen loss. A gradient tells which small change reduces it locally. If missing a deadline costs more than arriving early, both symmetric losses overlook part of the problem.
+
+## Try it in Python
+
+```python
+import numpy as np
+e = np.array([1,-1,4])
+print(abs(e).mean(),(e**2).mean())
+```

@@ -1,0 +1,22 @@
+A fraud team reviews a stream of transactions. Even an accurate detector can overwhelm the team with legitimate purchases. Start with the fraction of fraud in the population. That fraction is the base rate.
+
+## Make a prediction
+
+Imagine 10,000 transactions. Detect 80% of fraud and wrongly flag 2% of legitimate transactions. Change the prevalence. When do true alerts outnumber false alerts?
+
+<Demo />
+
+## Work it out
+
+At 1% prevalence there are 100 frauds. Find 80. Of 9,900 legitimate purchases, 198 trigger false alarms. Precision is 80 ÷ 278 or 28.8%. 
+
+Always predicting legitimate achieves 99% accuracy yet catches nothing. Compare precision and recall at the review budget. Apply class weights or resampling only within training folds. Evaluate on a realistic mix.
+
+## Try it in Python
+
+```python
+fraud = 100
+tp = .8*fraud
+fp = .02*(10000-fraud)
+print(tp/(tp+fp))
+```

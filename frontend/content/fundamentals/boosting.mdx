@@ -1,0 +1,23 @@
+## Learn corrections in sequence
+
+Suppose every customer initially receives the same probability of responding to a campaign. Which customers were underestimated? Fit a small tree to that pattern and add a fraction of its correction. Repeat using the new errors. Gradient boosting constructs an additive score, one learner at a time.
+
+A random forest can grow its trees independently. In boosting, the target for the next tree depends on every previous prediction. A small learning rate limits the influence of each tree. Depth controls the complexity of each individual correction.
+
+## Why fit a negative gradient?
+
+Let $F_i$ be the current score at row $i$. Increasing it by a small amount $h_i$ changes total loss by approximately $\sum_i h_i\partial L_i/\partial F_i$. Under a fixed length budget the most negative change points opposite the gradient. A tree can only represent certain patterns of changes. Fit it to approximate the desired direction.
+
+For half squared error $L_i=(y_i-F_i)^2/2$, the negative derivative is $y_i-F_i$, the familiar residual. For binary classification take $p_i=1/(1+e^{-F_i})$. Differentiating $\log(1+e^{F_i})-y_iF_i$ gives $p_i-y_i$. The training signal is therefore $y_i-p_i$.
+
+## One classification round
+
+Take labels 0, 0, 1, 1 in increasing order of an input. The prior is one half and the initial log odds are zero. Negative gradients are −0.5, −0.5, 0.5 and 0.5. A stump separating the first two from the last two captures their signs perfectly.
+
+For log loss a Newton leaf correction divides the sum of negative gradients by the sum of curvatures $p_i(1-p_i)$. The left correction is $-1/0.5=-2$ and the right correction is 2. With learning rate 0.1 the new scores are −0.2 and 0.2. Corresponding positive probabilities are 0.4502 and 0.5498. Mean log loss falls from 0.6931 to 0.5981. Classification accuracy already reaches one on this tiny training set, even though confidence can increase further.
+
+## When to stop
+
+Fit 1, 10 and 50 trees on the same moons. Watch how local corrections refine the boundary. Validation log loss can start rising while training loss still falls. Choose the number of rounds by validation, reserve the test set and watch for leakage in repeated customer records. Very deep base trees can fit noise quickly. With $B$ rounds and depth $h$, prediction takes at most $Bh$ comparisons plus an addition per tree. Training is sequential across rounds.
+
+**Check** · A positive row currently has probability 0.9. Its next residual is 0.1. A positive row at probability 0.1 has residual 0.9, so the next tree will see a larger correction signal there.

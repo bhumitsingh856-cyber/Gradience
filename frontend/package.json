@@ -9,9 +9,9 @@
     "start": "next start",
     "test": "vitest run",
     "e2e": "playwright test",
-    "lint": "eslint app components lib store algorithms",
+    "lint": "eslint app components content lib store algorithms",
     "typecheck": "tsc --noEmit",
-    "format": "prettier --write \"{app,algorithms,components,content,lib,store,tests}/**/*.{ts,tsx,css,mdx}\""
+    "format": "prettier --write \"{app,algorithms,components,content,lib,store,tests}/**/*.{ts,tsx,css}\""
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

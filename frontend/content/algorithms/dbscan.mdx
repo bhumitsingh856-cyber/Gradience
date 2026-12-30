@@ -1,27 +1,74 @@
 <Learn>
 
-## The idea
+## Drawing neighborhoods through a crowd
 
-Density connects observations. A chain of core neighborhoods can follow a curved cluster.
+Imagine mapping visitors at a festival. A winding queue is one group even when its ends are far apart. A single person standing outside the gates may belong to no group. DBSCAN finds chains of locally dense regions and labels unsupported observations as noise.
 
-## When it helps
+Start with distances, sets and the idea of a path in a graph. There are no labels to train against. Supply a radius $\varepsilon$ and a minimum count $m$. The number of clusters emerges from the data.
 
-Use for irregular shapes and noise. One global radius struggles with varying densities.
+## Three roles for a point
+
+- A **core** observation has at least $m$ samples inside or on its circle, counting itself.
+- A **border** observation has too few neighbors to be core but falls within reach of a core.
+- A **noise** observation is neither. Noise means unsupported at this scale. It can still be an important case.
+
+Draw links between core points within the radius. Each connected component starts a cluster. Attach neighboring border points without continuing through them. This last rule prevents a sparse chain of bystanders from automatically joining two dense crowds.
+
+## Expansion in the lab
+
+Build all neighborhood lists. Start at an unassigned core and add its neighbors to a queue. Label each new arrival, adding its neighbors only if it is core. When the queue empties, start another component. A point first considered noise can later become a border point. One border point touching two components can take the label of whichever arrives first.
+
+K-Means learns centers for future predictions. DBSCAN describes the observed sample. Adding a new row can turn a border point into a core and merge two clusters. The lab recomputes the partition. Assigning a new point to a nearby existing core is only a heuristic.
+
+## Selecting a scale
+
+Use comparable units. For fixed $m$, sort distances to the $m$th nearest point counting self. A sharp increase suggests a candidate radius. Inspect the noise fraction, stability under small changes and whether the groups make domain sense. If computing silhouette on non-noise samples, report how many were excluded and require at least two groups.
+
+A single radius struggles with widely differing densities. Large radii can merge everything. With $m=1$ every point is core, even isolated singletons. A count larger than the sample gives all noise. This lab computes pairwise distances in $O(n^2d)$ time for $d$ coordinates and stores up to $O(n^2)$ neighbors. Spatial indexes can help sparse low-dimensional searches.
 
 <Experiment>
 
-Count points within ε including the point itself. Expand from core points meeting the minimum count. Reachable non-core points form borders. Others are noise. The distance search here costs O(n²).
+On the moons dataset start with a small radius. Slowly enlarge it and record the first setting with two groups. Move one point between them. Does it become noise, a border point or a bridge?
 
 </Experiment>
+
+## Check your reasoning
+
+<details>
+<summary>Can increasing the radius ever create more clusters?</summary>
+
+Yes. The five-point example starts with zero and gains one at radius 1. New cores can appear as well as connect previously separate groups. Existing core connections cannot disappear while the count stays fixed.
+
+</details>
+
+**Further reading** · Ester, Kriegel, Sander and Xu, *A Density-Based Algorithm for Discovering Clusters in Large Spatial Databases with Noise*.
 
 </Learn>
 
 <Maths>
 
-## Calculation
+## Build the density graph
 
-Count points within ε including the point itself. Expand from core points meeting the minimum count. Reachable non-core points form borders. Others are noise. The distance search here costs O(n²).
+Write $N_i=\{j:\|x_i-x_j\|_2\le\varepsilon\}$. Local count is the sum of indicators $\sum_j\mathbf1[j\in N_i]$. In two dimensions dividing this count by $\pi\varepsilon^2$ gives points per unit area. The core rule imposes a minimum of $m/(\pi\varepsilon^2)$ at sampled locations. This ratio is an intuition for density, sensitive to boundaries and self-counting.
 
-Include the point itself in its closed ε-neighborhood. A core point has at least min_samples observations there. A non-core point reachable in one step from a core can be a border point. Unassigned samples are noise. Border assignments can depend on the order in which touching neighborhoods are expanded.
+A directed expansion step from $i$ to $j$ requires $|N_i|\ge m$ and $j\in N_i$. When both are core, the step can be reversed by distance symmetry. Thus paths among cores give ordinary connected components. A border endpoint cannot extend the path.
+
+## Work out every label
+
+Place five points on a line at 0, 1, 2, 3 and 8. Use radius 1 and minimum count 3.
+
+| Position | Neighborhood | Count | Role |
+|---:|---|---:|---|
+| 0 | 0, 1 | 2 | border |
+| 1 | 0, 1, 2 | 3 | core |
+| 2 | 1, 2, 3 | 3 | core |
+| 3 | 2, 3 | 2 | border |
+| 8 | 8 | 1 | noise |
+
+Starting at 1 reaches 0 and 2. Only 2 expands, bringing in 3. The final labels are $(0,0,0,0,-1)$. The noise fraction is $1/5=20\%$. At radius 0.99 every neighborhood contains only its center, so all five become noise.
+
+## Why there is no descent curve
+
+Each neighborhood comparison defines an edge. With fixed data the graph changes only when the radius crosses a pairwise distance. No differentiable training objective is minimized. Instead of tracking a gradient, compare the component counts and roles on either side of a distance threshold.
 
 </Maths>

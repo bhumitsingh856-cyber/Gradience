@@ -1,0 +1,20 @@
+A mail filter sees messages people marked as spam. Each label tells it whether a guess was right. This is supervised learning. If you give it only messages and ask which topics tend to occur together, you are asking an unsupervised question. Groups still need someone to interpret them.
+
+## Make a prediction
+
+Imagine a sender with ten past messages. A simple baseline estimates risk by counting how many were flagged. Move the count below. Would you block the next message after just one complaint?
+
+<Demo />
+
+## Work it out
+
+With 3 flags among 10 messages the observed fraction is 3 ÷ 10 = 0.3. A new sender has no history, so division is impossible. Fall back to a larger population or request review. 
+
+Semi-supervised methods use a small labeled sample alongside unlabeled examples. Reinforcement learning instead learns actions from feedback over time.
+
+## Try it in Python
+
+```python
+flags = [1,0,0,1,0,0,0,1,0,0]
+print(sum(flags)/len(flags))
+```

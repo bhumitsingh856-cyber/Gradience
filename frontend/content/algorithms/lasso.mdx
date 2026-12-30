@@ -1,26 +1,77 @@
 <Learn>
 
-## The idea
+## When a coefficient can disappear
 
-Penalize absolute weight size to encourage exact zeros.
+A forecasting team measures hundreds of signals. Collecting each signal has a cost. Could a small subset predict almost as well? Lasso adds a cost proportional to absolute coefficient size. A weak feature can receive an exact zero, allowing a model to omit its measurement.
 
-## When it helps
+Begin with least squares, absolute values and a gradient update. Ridge charges according to a square. Near zero that cost becomes very flat. The absolute-value graph retains slopes of minus one and plus one on its two sides. At the corner a range of opposing forces can balance.
 
-Useful for feature selection, though correlated predictors may compete.
+## Follow one update
+
+Take a gradient step using mean squared error. Move each provisional weight toward zero by a fixed distance, stopping at zero if the step would cross it. Leave the intercept unpenalized. This is **soft thresholding**. The distance is the learning rate times the penalty strength.
+
+A parameter is a learned weight or intercept. The strength $\lambda$ controls which solution is preferred. The step size $\alpha$ controls how training approaches it. Confusing these two can make a slow run look like a sparse solution.
+
+## Choosing a useful subset
+
+Standardize features within training folds so coefficient units are comparable. Try a sequence of strengths from large to small and compare held-out RMSE and the number of selected features. Refit the chosen model and apply the same preprocessing to each new case. Sum only active weight contributions plus the intercept.
+
+When two sensors carry essentially the same signal, the selected one can change across samples. Inspect selection frequency across folds before making scientific claims. A zero coefficient need not imply that the feature is irrelevant or causally unimportant. Ridge often shares weight across correlated inputs. Elastic net combines both penalties.
+
+## Runtime and geometry
+
+An absolute-value budget in two dimensions makes a diamond. Loss contours often touch a corner where one coordinate vanishes. The smooth ridge disk lacks those corners. Very strong lasso can yield only the mean predictor. Weak regularization can still overfit.
+
+For $n$ rows with $d$ columns, a dense proximal gradient step costs $O(nd)$ plus $O(d)$ thresholding work. Store $O(d)$ weights and gradients. A sparse prediction using $s$ retained features costs $O(s)$ when their indices are available.
 
 <Experiment>
 
-After a gradient step on MSE, shrink magnitude by αλ, flooring at zero. This proximal update handles the corner of |w|.
+Compare ridge and lasso on the same noisy sample. Increase the strength until the lasso slope reaches zero. Lower the strength and step again. Look for the first update that escapes the threshold.
 
 </Experiment>
+
+## Check your reasoning
+
+<details>
+<summary>Why not subtract the sign of the weight at every step?</summary>
+
+A fixed subgradient step can cross the corner and oscillate. For example a provisional weight of 0.1 with threshold 0.25 should land at zero. Blind subtraction would send it to −0.15 and change its sign.
+
+</details>
+
+**Further reading** · Tibshirani, *Regression Shrinkage and Selection via the Lasso*, on the original constrained formulation.
 
 </Learn>
 
 <Maths>
 
-## Calculation
+## Derive the threshold
 
-After a gradient step on MSE, shrink magnitude by αλ, flooring at zero. This proximal update handles the corner of |w|.
+Use $J=L+\lambda |w|$ with $L$ the mean squared error. Approximate the smooth loss around $w$ by its tangent plus a quadratic movement cost $(u-w)^2/(2\alpha)$. Completing the square leaves this one-variable problem with $v=w-\alpha L'(w)$.
 
+$$
+\min_u\frac{(u-v)^2}{2\alpha}+\lambda |u|.
+$$
+
+For positive $u$ the derivative vanishes at $u=v-\alpha\lambda$. It is positive only when $v>\alpha\lambda$. For negative $u$ the candidate is $v+\alpha\lambda$. Between these cases the left derivative at zero is nonpositive and the right derivative is nonnegative, so zero minimizes the expression. Combine them as
+
+$$
+w'=\operatorname{sign}(v)\max(|v|-\alpha\lambda,0).
+$$
+
+## Two updates by hand
+
+Take centered observations $(-1,-2),(1,2)$. Symmetry keeps $b=0$. The average squared error simplifies to $(w-2)^2$, so $L'=2(w-2)$. Use $\alpha=0.25$ and $\lambda=1$. Each threshold is 0.25.
+
+| Start | Derivative | Provisional | New slope | New objective |
+|---:|---:|---:|---:|---:|
+| 0 | −4 | 1 | 0.75 | 2.3125 |
+| 0.75 | −2.5 | 1.375 | 1.125 | 1.890625 |
+
+For a positive optimum solve $2(w-2)+1=0$. The limiting weight is 1.5, predicting 3 at input 2. Its total cost is $0.25+1.5=1.75$.
+
+## When does the solution stay zero?
+
+At zero the smooth derivative is $-4$. A penalty with strength at least 4 balances it. In general the zero condition is $|L'(0)|\le\lambda$ after fitting the intercept. For a library minimizing half the MSE plus a penalty, divide the entire lab objective by two. Use library strength $\lambda/2$.
 
 </Maths>

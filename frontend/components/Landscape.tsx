@@ -7,7 +7,6 @@ import {
   StepForward,
   Maximize2,
   Minimize2,
-  
 } from "lucide-react";
 import { gsap } from "gsap";
 import { Icon } from "@/components/ui";
@@ -84,7 +83,10 @@ export default function Landscape() {
         <small>Fig. 01</small>
         <strong>Gradient descent</strong>
         <span className="grow" />
-        <span className="live"><i/>Live</span>
+        <span className="live">
+          <i />
+          Live
+        </span>
         <Icon
           label={big ? "Exit fullscreen" : "Fullscreen"}
           onClick={() => setBig(!big)}
@@ -93,7 +95,14 @@ export default function Landscape() {
         </Icon>
       </div>
       <div className="plotarea">
-        <canvas tabIndex={0} onKeyDown={e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();setAngle(a=>a+(e.key==="ArrowLeft"?-.1:.1))}}}
+        <canvas
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+              e.preventDefault();
+              setAngle((a) => a + (e.key === "ArrowLeft" ? -0.1 : 0.1));
+            }
+          }}
           width={1380}
           height={740}
           ref={canvas}

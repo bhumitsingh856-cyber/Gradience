@@ -1,12 +1,13 @@
 "use client";
+import { problems } from "@/content/practice";
 import { Convergence } from "@/components/playground/Convergence";
-import { useState } from "react";
+import { useFits } from "./playground/useFits";
+import { useState, useMemo } from "react";
 import Link from "next/link";
 import { type Lab, type Run, current } from "@/store";
 import {
   simple,
   registry,
-
   fit,
   evaluate,
   isReg,
@@ -20,22 +21,24 @@ import { Button } from "@/components/ui";
 import { mark, num } from "@/lib/local";
 export function Evaluation({ run }: { run: Run }) {
   const c = run.config;
-  const [data] = split(c.data, c.seed);
-  let fitModel;
-  if (data.length && (isReg(c.id) || isClass(c.id))) {
-    try {
-      fitModel = train({ ...c, data }, 80);
-    } catch {
-      return (
-        <div className="box stack">
-          <Diagnostics run={run} />
-          <p role="alert">
-            The validation fit diverged. Reduce the learning rate or standardize
-            the inputs before repeating it.
-          </p>
-        </div>
-      );
-    }
+  const configs = useMemo(
+    () => (c.data.length > 1 && (isReg(c.id) || isClass(c.id)) ? [c] : []),
+    [c],
+  );
+  const fits = useFits(configs, 80);
+  if (configs.length && !fits)
+    return <p role="status">Checking held-out observations…</p>;
+  const fitModel = fits?.[0]?.run.history[0];
+  if (configs.length && !fitModel) {
+    return (
+      <div className="box stack">
+        <Diagnostics run={run} />
+        <p role="alert">
+          The validation fit diverged. Reduce the learning rate or standardize
+          the inputs before repeating it.
+        </p>
+      </div>
+    );
   }
   return <Results run={run} fitModel={fitModel} />;
 }
@@ -55,7 +58,14 @@ function Results({
       <div className="box stack">
         <h3>Current model</h3>
         <Diagnostics run={run} />
-        <pre>{JSON.stringify(r.metrics, null, 2)}</pre>
+        <div className="metrics">
+          {Object.entries(r.metrics).map(([k, v]) => (
+            <div key={k}>
+              <span>{k}</span>
+              <strong>{num(v, 4)}</strong>
+            </div>
+          ))}
+        </div>
         <p>{registry[c.id][3]}</p>
       </div>
     );
@@ -115,6 +125,9 @@ export function Practice({ lab, go }: { lab: Lab; go: (s: string) => void }) {
     min = linearStats(c.data, o.w, o.b).loss;
   const [answer, set] = useState(""),
     [msg, say] = useState("");
+  const [prompt, solution, explanation] = problems[c.id];
+  const [attempt, enter] = useState("");
+  const [grade, check] = useState("");
   const [goal, pass, hint] = isReg(c.id)
     ? [
         "Get MSE within 0.05 of the best straight line or lower.",
@@ -156,7 +169,14 @@ export function Practice({ lab, go }: { lab: Lab; go: (s: string) => void }) {
     <div className="box stack">
       <small>{registry[c.id][4]} challenge</small>
       <h2>{goal}</h2>
-      <pre>{JSON.stringify(r.metrics, null, 2)}</pre>
+      <div className="metrics">
+        {Object.entries(r.metrics).map(([k, v]) => (
+          <div key={k}>
+            <span>{k}</span>
+            <strong>{num(v, 4)}</strong>
+          </div>
+        ))}
+      </div>
       <details>
         <summary>Hint</summary>
         <p>{hint}</p>
@@ -176,6 +196,31 @@ export function Practice({ lab, go }: { lab: Lab; go: (s: string) => void }) {
         Check result
       </Button>
       <p role="status">{msg}</p>
+      <h3>Calculate the answer</h3>
+      <label className="stack">
+        {prompt}
+        <input
+          type="number"
+          step="any"
+          placeholder="Round to three decimals if needed"
+          value={attempt}
+          onChange={(e) => {
+            enter(e.target.value);
+            check("");
+          }}
+        />
+      </label>
+      <Button
+        disabled={!attempt}
+        onClick={() => {
+          const ok = Math.abs(+attempt - solution) < 0.00051;
+          if (ok) mark("calculations", c.id);
+          check((ok ? "Correct. " : "Try again. ") + explanation);
+        }}
+      >
+        Check calculation
+      </Button>
+      <p role="status">{grade}</p>
       {simple(c.id) && (
         <>
           <Convergence run={run} challenge />

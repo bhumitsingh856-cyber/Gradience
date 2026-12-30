@@ -1,18 +1,50 @@
 "use client";
 import { useEffect, useState } from "react";
-import {api} from "@/lib/api";
+import { api } from "@/lib/api";
+import Margin from "@/content/fundamentals/margins.mdx";
+import Forest from "@/content/fundamentals/forest.mdx";
+import Boosting from "@/content/fundamentals/boosting.mdx";
+import "katex/dist/katex.min.css";
+import { Space, Dendrogram } from "../visualization/AdvancedPlots";
 import { contours } from "d3-contour";
 import { generate } from "@/algorithms";
 import { num } from "@/lib/local";
 import { Range } from "@/components/ui/Range";
 import { Button } from "@/components/ui";
 type Result = {
+  trees?: { score: number; feature: number; sample: number[] }[];
   accuracy: number;
   grid: number[];
   support: number[];
   importance: number[];
 };
 export default function Advanced() {
+  const [tab, set] = useState("Classifiers");
+  return (
+    <>
+      <div className="tabs">
+        {[
+          "Classifiers",
+          "Multiple regression",
+          "3D PCA",
+          "Hierarchical clustering",
+        ].map((t) => (
+          <button aria-pressed={tab === t} key={t} onClick={() => set(t)}>
+            {t}
+          </button>
+        ))}
+      </div>
+      {tab === "Classifiers" ? (
+        <Classifiers />
+      ) : tab === "Hierarchical clustering" ? (
+        <Dendrogram />
+      ) : (
+        <Space key={tab} pca={tab === "3D PCA"} />
+      )}
+    </>
+  );
+}
+function Classifiers() {
   const [model, choose] = useState("svm"),
     [kind, set] = useState("Moons"),
     [c, C] = useState(2),
@@ -70,7 +102,7 @@ export default function Advanced() {
             viewBox="0 0 61 61"
             aria-label="Decision regions"
             role="img"
-            style={{ background: "#122142" }}
+            style={{ background: "#1a2520" }}
           >
             {lines.map((m, i) => (
               <path
@@ -83,8 +115,8 @@ export default function Advanced() {
                     ),
                   )
                   .join("")}
-                fill={m.value === 0 || !svm ? "#974de84a" : "none"}
-                stroke={m.value === 0 || !svm ? "#e8d8ff" : "#9c92b7"}
+                fill={m.value === 0 || !svm ? "#f5a52424" : "none"}
+                stroke={m.value === 0 || !svm ? "#ffe1ad" : "#a4a69f"}
                 strokeWidth=".16"
                 strokeDasharray={svm && m.value !== 0 ? ".5 .5" : undefined}
                 fillRule="evenodd"
@@ -96,7 +128,7 @@ export default function Advanced() {
                 cx={30.5 + x * 6}
                 cy={30.5 + y * 6}
                 r=".52"
-                fill={c ? "#c394ff" : "#679eff"}
+                fill={c ? "#f5a524" : "#46b992"}
                 stroke={result?.support.includes(i) ? "#ffe494" : "none"}
                 strokeWidth=".18"
               />
@@ -105,6 +137,47 @@ export default function Advanced() {
           {result && (
             <>
               <h3>Training accuracy · {num(result.accuracy * 100, 1)}%</h3>
+              {result.trees?.length ? (
+                <details>
+                  <summary>Forest votes for observation 1</summary>
+                  <p>
+                    Each tree samples rows with replacement and considers one
+                    randomly chosen feature at each split. Compare the count of
+                    positive votes with the mean positive probability used by
+                    the fitted forest.
+                  </p>
+                  <code>
+                    Votes · {result.trees.filter((t) => t.score > 0.5).length}/
+                    {result.trees.length}　Mean ·{" "}
+                    {num(
+                      result.trees.reduce((s, t) => s + t.score, 0) /
+                        result.trees.length,
+                    )}
+                  </code>
+                  <div style={{ overflow: "auto", maxHeight: 280 }}>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Tree</th>
+                          <th>First split</th>
+                          <th>P(1)</th>
+                          <th>First 6 draws</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {result.trees.map((t, i) => (
+                          <tr key={i}>
+                            <td>{i + 1}</td>
+                            <td>{["x", "y"][t.feature] || "Leaf"}</td>
+                            <td>{num(t.score)}</td>
+                            <td>{t.sample.map((x) => x + 1).join(", ")}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              ) : null}
               {svm ? (
                 <p>
                   {result.support.length} support vectors are outlined in gold.
@@ -198,6 +271,12 @@ export default function Advanced() {
           {err && <p role="alert">{err}</p>}
         </fieldset>
       </div>
+      <article
+        className="prose"
+        style={{ width: "100%", maxWidth: 760, margin: "36px auto" }}
+      >
+        {svm ? <Margin /> : model === "forest" ? <Forest /> : <Boosting />}
+      </article>
     </>
   );
 }

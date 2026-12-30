@@ -1,0 +1,20 @@
+A home priced in thousands has a base value of 80. Add 20 for each room and 10 for a garden. A vector simply keeps these measurements in order. Multiply matching values by their prices and add. For several homes stack the vectors as rows of a matrix.
+
+## Make a prediction
+
+Keep the garden and vary the rooms. Predict what one extra room adds. Compare the parts of the valuation with the total.
+
+<Demo />
+
+## Work it out
+
+Three rooms and one garden give 80 + 20 × 3 + 10 × 1 = 150. The change per extra room is 20, the slope. Calculus extends this idea to tiny changes on curves. If five similar homes sell for 140, 150, 150, 150 and 160, their mean is 150. Two differ from it by 10. The mean squared deviation is 200 ÷ 5 = 40. Its square root, 6.32, measures spread in price units. Observing 1 out of 5 sales above 150 estimates a probability of 0.2, with considerable uncertainty.
+
+## Try it in Python
+
+```python
+import numpy as np
+homes = np.array([[3,1],[4,0]])
+print(80 + homes @ [20,10])
+print(np.std([140,150,150,150,160]))
+```

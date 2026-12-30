@@ -1,58 +1,61 @@
 # Gradience
 
-A dark-first, interactive machine learning textbook and experiment lab. The reference lesson is [Linear Regression](http://127.0.0.1:3000/learn/linear). Visitors can edit data, inspect the math, train a model, save it and run Python without an account.
+An interactive machine learning course. Open the [curriculum](http://127.0.0.1:3000/roadmap) for 17 core lessons with graded practice. Try [Gradient Descent](http://127.0.0.1:3000/learn/descent) to see why an update can overshoot. For a full regression experiment start with [Linear Regression](http://127.0.0.1:3000/learn/linear). Load the three-trip example in Mathematics and step twice in Playground. The mean squared error falls from 12.66667 to 0.56147. Switch sections to inspect the derivatives or run Python on the same data.
 
 ## Run locally
 
-Use Node 24 with Corepack, pnpm 12.31.0, uv and Python 3.12–3.14. Run these commands from the Gradience directory. If pnpm is already on PATH, omit corepack.
+Use Node 24 with Corepack, pnpm 12.31.0, uv and Python 3.12–3.14. Run each block from the project root in a separate terminal.
 
 ```sh
+cd frontend
 corepack pnpm install --frozen-lockfile
-node apps/web/assets.mjs --wheels
-corepack pnpm dev
+corepack pnpm dev --hostname 127.0.0.1
 ```
 
-Open [Gradience](http://127.0.0.1:3000). The first asset preparation copies Monaco and Pyodide locally and downloads the associated scientific Python wheels using the Pyodide release manifest. No CDN requests are needed during a prepared lesson. For teaching datasets, additional classifiers and AI, run a second terminal.
+The first dev or build run prepares Monaco, Pyodide and checksum-verified Python wheels. It needs internet access. Open [the frontend](http://127.0.0.1:3000). Chapters, interactive training, local saves and browser Python work independently. Python runs in an isolated browser worker with output and time limits. Avoid running untrusted programs. Saved runs and JSON exports include dataset rows.
 
 ```sh
-cd apps/api
+cd backend
 uv sync --frozen
-uv run uvicorn main:app --host 127.0.0.1 --port 8000
+uv run python main.py
 ```
 
-Next proxies /api/* to the API. The browser lessons have no dependency on the Python service. Check [API health](http://127.0.0.1:8000/health) before integration tests.
+The browser calls FastAPI directly. [Health](http://127.0.0.1:8000/health) checks the web process. [API docs](http://127.0.0.1:8000/docs) describe public teaching datasets, fixed scikit-learn fits and the authenticated tutor. The optional local container setup uses `docker compose up --build`. The tutor profile adds PostgreSQL with a required local POSTGRES_PASSWORD.
 
-## Try the reference lesson
+## API reference
 
-1. Open Linear Regression, click Next iteration and compare MSE before and after. Use the arrows on the toolbar to replay stored frames.
-2. Drag one point, enable squares and compare with the analytical solution. Editing the dataset reinitializes training. Undo restores the previous run.
-3. Inspect observation contributions, the contour map and the 3D surface. Raise α to explore instability. Use an interactive desktop with WebGL 2 for 3D.
-4. Open Implementation and run each implementation. Reset code to embed the latest dataset. The NumPy and scikit-learn examples solve the fit directly. The scratch implementation takes 100 updates from zero.
-5. Save the run, change a parameter and save again. Find revisions under Learn → Saved experiments. Export JSON to share a copy, including all observations. Only import files from sources you trust.
+- GET /data/{name} returns a header and up to 300 observations from two classes of iris, wine, cancer or digits, with higher-variance columns first.
+- POST /fit accepts JSON such as `{"model":"linear","rows":[[1,2,0],[2,4,0],[3,6,1]]}`. Each row contains x, y and class. Classifiers require both classes and return a 61 × 61 decision grid over [−5,5]². Available models include linear, forest, boosting, svm, pca, hierarchical and dbscan.
+- POST /tutor requires a Clerk bearer token and JSON such as `{"question":"What does the intercept mean?","context":{"algorithm":"linear","lesson":"Learn"}}`. Expect progress, sources, token and answer events or an error. Proposed actions include rate, step, start, pause, reset, generate, select and highlight.
+- The API accepts POST bodies with Content-Length up to 64 KB, two concurrent fits and 120 requests per peer address per minute per process. Check proxy forwarding before public use. HTTP 401 indicates a missing or invalid session, 413 a size issue, 422 invalid input, 429 a limit and 503 an unavailable service.
+
+## Optional AI
+
+Copy `frontend/.env.example` to `frontend/.env.local` and `backend/.env.example` to `backend/.env` if needed. Preserve existing files. Only the API URL and Clerk publishable key are public. Use one exact browser origin, including scheme and port, in Clerk and WEB_ORIGIN. Enable the desired sign-in methods in Clerk.
+
+1. Supply CLERK_SECRET_KEY, CF_ACCOUNT_ID and CF_AI_API_TOKEN on the backend. The token needs Workers AI inference access. Keep the configured [Llama 3.3 model](https://developers.cloudflare.com/workers-ai/models/llama-3.3-70b-instruct-fp8-fast/) or verify equivalent REST streaming and JSON support before changing it.
+2. Set DATABASE_URL to PostgreSQL with table creation rights. Set PINECONE_API_KEY and PINECONE_INDEX for a 768-dimensional cosine index using [BGE base English](https://developers.cloudflare.com/workers-ai/models/bge-base-en-v1.5/).
+3. From a trusted checkout containing both folders, run `uv run python index_content.py` inside backend. This sets up usage and LangGraph tables and uploads changed MDX passages to namespace `gradience-bge-v2`. Repeat after content edits. GRADIENCE_CONTENT can point at another copy of frontend/content. The running server needs only the backend folder.
+4. Restart both applications. Test sign-in, a drafted question, source references, streamed answers, a confirmed step and separation between two accounts before enabling AI for learners.
+
+The tutor sends a question, lesson state, active model summary and sometimes an implementation excerpt. PostgreSQL stores graph checkpoints. Review retention and access before using personal data. The backend enforces 20 questions per account per clock hour. It uses [langchain-cloudflare](https://pypi.org/project/langchain-cloudflare/) over REST. For explicit experiment changes a separate [structured request](https://developers.cloudflare.com/workers-ai/features/json-mode/) proposes an action. Pydantic checks it and the browser asks the learner before applying it. The tutor routes simple questions directly, retrieves chapter material for lesson questions and inspects live values for diagnostics. Text streams independently by SSE. There is no fallback provider.
+
+## Deployment settings
+
+| Setting | [Vercel](https://vercel.com/docs/frameworks/full-stack/nextjs) | [Render](https://render.com/docs/deploy-fastapi) |
+| --- | --- | --- |
+| Root | frontend | backend |
+| Runtime | Next.js, Node 24 | Python 3.13 |
+| Install / build | `corepack pnpm install --frozen-lockfile` then `corepack pnpm build` | `pip install uv && uv sync --frozen --no-dev` |
+| Start | Vercel manages Next.js. Locally use `corepack pnpm start` | `.venv/bin/uvicorn main:app --host 0.0.0.0 --port $PORT` |
+| Configuration | frontend/vercel.json | backend/render.yaml, health path `/health` |
+
+Use the Render HTTPS origin without a path as NEXT_PUBLIC_API_URL. Set NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY before the Vercel build. Redeploy the frontend after changing either public value. On Render set WEB_ORIGIN to the exact Vercel production origin. Separate additional trusted origins with commas. Configure the backend variables above in Render and run indexing against the target services from a trusted checkout. The Render Blueprint path is `backend/render.yaml` relative to the repository root. Keep automatic deployment off until approved.
+
+Verify the production health check, CORS preflight, Clerk authorized party and unbuffered POST /tutor responses. Allow up to 75 seconds per answer and preserve `text/event-stream` and `Cache-Control: no-store, no-transform` through any proxy. Never forward API secrets into a frontend build.
 
 ## Checks
 
-```sh
-corepack pnpm typecheck
-corepack pnpm lint
-corepack pnpm test
-corepack pnpm build
-corepack pnpm e2e
-cd apps/api
-uv run pytest -q
-uv run ruff check *.py
-```
+Inside frontend run `corepack pnpm typecheck`, `corepack pnpm lint`, `corepack pnpm test` and `corepack pnpm build`. With both servers running, use `corepack pnpm e2e`. Set GRADIENCE_URL to target a different local frontend port. The local suite uses installed Chrome, CI uses Playwright Chromium. Run the guest modal test without Clerk keys.
 
-The browser suite uses installed Chrome locally and Playwright Chromium on CI. Run both servers locally before the suite. Webpack is selected after a reproducible local Turbopack crash during browser testing. The server and build read the same pnpm workspace. Keep generated public assets out of source control.
-
-## Optional AI setup
-
-Copy only the corresponding entries from .env.example to apps/web/.env.local and apps/api/.env. Set the Clerk publishable key and enable Google and GitHub in the Clerk application. Set the backend secret and the exact allowed origin, including the port. Use one origin consistently. Configure the model, embeddings key, Pinecone index matching the embedding dimension, PostgreSQL and Redis. From apps/api, run `uv run python index_content.py` to initialize checkpoints and upsert the local content. Start with LangSmith tracing off. When adding a model vendor, install its LangChain provider, change CHAT_MODEL and set provider-specific credentials. The included embedding adapter still uses OpenAI.
-
-Before deploying AI, test redirects, origin checks, identity isolation, ingestion and limits with a staging tenant. AI sends a subset of experiment data and can include code when requested from Implementation. Review retention, privacy and vendor settings before using sensitive material.
-
-## Deployment
-
-For an isolated local stack, run `docker compose up --build`. PostgreSQL and Redis can be enabled with the tutor profile and a POSTGRES_PASSWORD. Configure the API environment to use those service hostnames. For Vercel, use apps/web as the project root with access to the monorepo parent and set API_ORIGIN at build time. For Railway use the repository root and apps/api/railway.toml. Connect Neon via DATABASE_URL and TLS Redis via REDIS_URL. Avoid caching SSE. The workflow under .github/workflows assumes this folder becomes the repository root. This checkout lives under a parent Git repository, which was left intact.
-
-See [progress and limitations](PROGRESS.md), [architecture](ARCHITECTURE.md), [API](API.md), [design system](DESIGN_SYSTEM.md) and [roadmap](ROADMAP.md).
+Inside backend run `uv run python -m pytest -q` and `uv run ruff check .`. Provider fixtures operate offline. [Progress and open work](PROGRESS.md) tracks what has actually been verified.

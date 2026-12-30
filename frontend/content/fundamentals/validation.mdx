@@ -1,0 +1,23 @@
+A rental model must predict unseen neighborhoods. Scoring homes it already knows makes performance look too good. Cross-validation rotates which examples are hidden. Leakage happens when information about hidden rows slips into fitting.
+
+## Make a prediction
+
+Split six rents into three consecutive pairs. Hold one pair out and predict the training mean. Compare with the tempting shortcut of averaging all six rents first.
+
+<Demo />
+
+## Work it out
+
+Rents are 2, 4, 5, 7, 8 and 10. Hide 2 and 4. The remaining sum is 30, so predict 7.5. Absolute errors are 5.5 and 3.5, averaging 4.5. The leaked mean of 6 scores 3 by peeking. Rotate the pair and average the honest scores. 
+
+Keep a separate final test set. For time series train on the past, and for repeated customers keep their rows together.
+
+## Try it in Python
+
+```python
+import numpy as np
+from sklearn.model_selection import KFold
+r = np.array([2,4,5,7,8,10])
+for train,test in KFold(3).split(r):
+    print(abs(r[test]-r[train].mean()).mean())
+```

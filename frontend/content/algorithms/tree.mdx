@@ -1,26 +1,77 @@
 <Learn>
 
-## The idea
+## Turn measurements into questions
 
-A sequence of threshold questions partitions the plane into rectangles.
+A nursery sorts seedlings using height and leaf width. One rule might separate short plants. A second width rule could help only among the taller plants. A decision tree learns which question to ask next from the rows that reached each branch.
 
-## When it helps
+Start with fractions, comparisons and weighted averages. Each internal node tests a feature against a threshold. The root sees every example. Leaves hold class proportions. A path from the root to a leaf is an explanation you can reproduce with a handful of comparisons.
 
-Useful for interactions and nonlinear class regions. Deep trees can memorize training data.
+## Growing a tree
+
+1. Count each class in the current group. Stop at a pure group, a depth limit or a group with no distinct candidate values.
+2. Sort the group along each axis. Consider midpoints of neighboring distinct measurements.
+3. Measure how mixed the two children would be. Weight their impurities by child size and choose the smallest total.
+4. Repeat independently on each child. To predict, follow the same thresholds and use the final positive proportion.
+
+A root split draws a vertical or horizontal line on the plot. A deeper split divides only the parent rectangle. This makes curved boundaries look like staircases. The same rule handles interactions naturally because a measurement can matter only on one branch.
+
+## What depth changes
+
+One split makes a stump. A binary tree of depth $h$ can have at most $2^h$ leaves. A deep tree can isolate a mislabeled row in a tiny region, reporting complete certainty from one observation. Compare held-out accuracy and minority recall as depth increases. Practical solvers can also restrict minimum leaf size or prune weak branches.
+
+Feature order matters more than measurement units. A strictly increasing transformation preserves the candidate partitions of observed rows. It can still affect how the midpoint falls between measurements for a future case. Equal coordinates with conflicting labels can never be separated by these tests.
+
+## Cost and alternatives
+
+A greedy split optimizes the immediate children. A locally mediocre split might enable excellent later decisions. Single trees are easy to inspect but unstable when several thresholds have similar scores. Random forests average many trees to reduce that instability. Linear classifiers can express a diagonal boundary more compactly.
+
+The lab sorts at each node. Across $h$ levels it spends at most $O(hdn\log n)$ time for $n$ examples and $d$ features. A tree stores one rule or probability per node. A new row requires at most $h$ comparisons. Temporary subsets also consume memory during fitting.
 
 <Experiment>
 
-Search both axes for the split with smallest weighted Gini impurity. Recurse until the depth cap, a pure node or no split. Each leaf returns the positive fraction.
+Train a shallow tree on the moons. Select a point and follow its path. Raise maximum depth one level at a time and identify the first split that changes its prediction. Compare node count with validation accuracy.
 
 </Experiment>
+
+## Check your reasoning
+
+<details>
+<summary>Can a split with zero gain be useful?</summary>
+
+Put positives at (0,1) and (1,0), negatives at (0,0) and (1,1). Splitting either axis in half leaves both children equally mixed. Splitting the other axis within each child then gives four pure leaves. This pattern is exclusive OR.
+
+</details>
+
+**Further reading** · Breiman, Friedman, Olshen and Stone, *Classification and Regression Trees*, on splitting and pruning.
 
 </Learn>
 
 <Maths>
 
-## Calculation
+## Derive Gini impurity
 
-Search both axes for the split with smallest weighted Gini impurity. Recurse until the depth cap, a pure node or no split. Each leaf returns the positive fraction.
+Draw two independent labels with replacement from the same node. If the positive fraction is $p$, they agree with probability $p^2+(1-p)^2$. Their disagreement probability is
 
+$$
+G=1-p^2-(1-p)^2=2p(1-p).
+$$
+
+It is zero at either pure endpoint and largest at half. For left and right child sizes $n_L,n_R$ the expected impurity after splitting is $(n_LG_L+n_RG_R)/n$. Subtract it from the parent value to get gain. At one node the factor $2/n$ is common to all candidates, so the engine can omit it when ranking them.
+
+## Evaluate every first split
+
+Consider heights 1, 2, 3, 4 with labels 0, 0, 1, 1. Root fraction is 0.5, giving impurity 0.5.
+
+| Cut | Left fraction | Right fraction | Weighted Gini |
+|---:|---:|---:|---:|
+| 1.5 | 0 | 2/3 | 1/3 |
+| 2.5 | 0 | 1 | 0 |
+| 3.5 | 1/3 | 1 | 1/3 |
+
+For the first cut the right child has impurity $2(2/3)(1/3)=4/9$. Its weight is $3/4$, giving $1/3$. The middle cut wins with gain 0.5. A future height of 2.5 follows the left branch because the lab includes equality. Its score is zero. At 2.6 the score jumps to one.
+
+## Why only midpoints?
+
+Between successive distinct values all thresholds produce the same two training groups. Midpoints represent each group once. With $m$ distinct values there are $m-1$ candidates. A running count of positives on the left determines the right count by subtraction, avoiding a full recount for each threshold.
 
 </Maths>

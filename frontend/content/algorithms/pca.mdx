@@ -1,29 +1,78 @@
 <Learn>
 
-## The idea
+## A better view of a cloud
 
-Rotate around the mean until one axis captures as much variation as possible.
+A camera records the positions of runners on a nearly straight diagonal path. Two coordinates describe each position, yet most of the action happens along the track. Principal component analysis finds a direction that retains as much variation as possible after projection. It can replace two numbers with one score and a shared map back to the plane.
 
-## When it helps
+Review averages, dot products and perpendicular projections. PCA is unsupervised. A high-variance direction can describe nuisance variation, such as lighting in photographs, while a low-variance feature separates the classes you care about. Validate the downstream task as well as the compression.
 
-Compress correlated measurements. High variance need not imply predictive value.
+## A shadow on a line
+
+Move the origin to the training mean. Rotate a line through that origin. Drop a perpendicular from every point to the line. A good direction spreads the shadows apart while keeping the dropped segments short. These two goals are equivalent for squared Euclidean distances.
+
+The unit vector pointing along the line is a loading direction. The signed coordinate of a shadow is its component score. Reversing the vector flips every score while keeping the line and all reconstructed points unchanged. Different implementations can return opposite signs.
+
+## Fit, transform and reconstruct
+
+1. Decide on units. A variable measured on a large scale can dominate the covariance. Standardize first when equal relative variation is appropriate.
+2. Store training means and subtract them. Compute a covariance matrix or a singular value decomposition of centered observations.
+3. Keep the leading directions. Each successive component captures the most remaining variation perpendicular to earlier ones.
+4. Center new measurements with the stored means and take dot products. To reconstruct, combine retained directions with their scores and add the mean back.
+
+Fit these transformations inside each training fold. Learning directions from a future test sample leaks information about its distribution.
+
+## How much to retain?
+
+Compare retained variance with reconstruction error. In higher dimensions use a scree plot of eigenvalues and check whether downstream predictions deteriorate as components are removed. Outliers can dominate a squared criterion. A curved track may be poorly represented by any single straight line.
+
+A dense covariance for $n$ examples of dimension $d$ takes $O(nd^2)$ work and $O(d^2)$ storage. Full symmetric eigendecomposition costs $O(d^3)$. For $r$ stored components, one projection costs $O(dr)$. Direct or truncated SVD can be preferable for wide datasets.
 
 <Experiment>
 
-Center both columns, form their population covariance matrix, then project onto its leading unit eigenvector. The smaller eigenvalue equals average squared reconstruction distance.
+Move a point far from a thin diagonal cloud. Observe how the principal axis rotates and how much variation one coordinate now preserves. Try making a nearly round cloud and check how stable the direction appears.
 
 </Experiment>
+
+## Check your reasoning
+
+<details>
+<summary>What happens if the two eigenvalues match?</summary>
+
+In two dimensions every unit direction then retains equal variance. A tiny perturbation can rotate the reported axis sharply. Identical points have zero total variance, so the retained fraction would divide by zero and has no mathematical value.
+
+</details>
+
+**Further reading** · Jolliffe, *Principal Component Analysis*, on the geometry of dimension reduction.
 
 </Learn>
 
 <Maths>
 
-## Calculation
+## Projection and error
 
-Center both columns, form their population covariance matrix, then project onto its leading unit eigenvector. The smaller eigenvalue equals average squared reconstruction distance.
+Let $z_i=x_i-\bar x$ and take a unit vector $u$. The closest point on the line is $tu$, minimizing $\|z_i-tu\|^2=\|z_i\|^2-2tu^Tz_i+t^2$. Differentiate in $t$ and set the result to zero to get $t=u^Tz_i$. Substituting leaves $\|z_i\|^2-(u^Tz_i)^2$.
 
-Subtract each feature mean. Let C be the mean outer product of the centered observations. The variance along a unit vector u is uᵀCu. Maximizing subject to uᵀu = 1 gives Cu = λu by Lagrange multipliers. Select a unit eigenvector of the largest eigenvalue. Its sign is arbitrary.
+Averaging the first term gives total variance, fixed by the sample. The second term is the variance of projected scores. For $C=\sum_i z_iz_i^T/n$ it equals $u^TCu$. Maximizing it minimizes mean squared reconstruction distance.
 
-For points (1,1) and (−1,−1), the covariance matrix is all ones. Its eigenvalues are 2 and 0. Projection onto (1,1)/√2 preserves all variance. Identical observations have zero total variance and no uniquely preferred axis.
+## Why an eigenvector?
+
+Constrain the length with a multiplier $\lambda$. The derivative of $u^TCu-\lambda(u^Tu-1)$ is $2Cu-2\lambda u$ because $C$ is symmetric. Thus $Cu=\lambda u$. Multiplying by $u^T$ shows that the captured variance is exactly $\lambda$. Choose the largest eigenvalue.
+
+For diagonal entries $a,d$ and off-diagonal $b$, expand $(a-\lambda)(d-\lambda)-b^2=0$. The two solutions are
+
+$$
+\lambda_{\pm}=\frac{a+d\pm\sqrt{(a-d)^2+4b^2}}{2}.
+$$
+
+## Compute the shadows
+
+Take $(-1,-1)$ and $(1,1)$. Their mean is zero. Each outer product has four ones, so $a=b=d=1$. The eigenvalues are 2 and 0. The leading direction is $(1,1)/\sqrt2$.
+
+| Row | Score | Reconstruction | Squared error |
+|---|---|---|---:|
+| (−1,−1) | $-\sqrt2$ | (−1,−1) | 0 |
+| (1,1) | $\sqrt2$ | (1,1) | 0 |
+
+The retained fraction is $2/(2+0)=1$. A new point $(2,0)$ scores $\sqrt2$, reconstructs at $(1,1)$ and loses squared distance $1^2+(-1)^2=2$. Perfect compression on training rows need not transfer to new points.
 
 </Maths>

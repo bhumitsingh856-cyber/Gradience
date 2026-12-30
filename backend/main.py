@@ -45,3 +45,17 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["Authorization", "Content-Type"],
 )
+
+
+if __name__ == "__main__":
+    import asyncio
+    import os
+
+    import uvicorn
+
+    # Psycopg's async driver requires a selector loop on Windows.
+    config = uvicorn.Config(app, host="127.0.0.1", port=int(os.getenv("PORT", "8000")))
+    asyncio.run(
+        uvicorn.Server(config).serve(),
+        loop_factory=asyncio.SelectorEventLoop if os.name == "nt" else None,
+    )

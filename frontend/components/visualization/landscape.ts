@@ -55,7 +55,9 @@ export function paint(
     ctx.strokeStyle = color;
     ctx.stroke();
   }
-  const axis = light ? "#78736980":"#9c9d8977", grid=light?"#827d6936":"#9c9d8936";for (let i = -10; i <= 10; i++) {
+  const axis = light ? "#78736980" : "#9c9d8977",
+    grid = light ? "#827d6936" : "#9c9d8936";
+  for (let i = -10; i <= 10; i++) {
     line([project(-1, i / 10, 0), project(1, i / 10, 0)], grid, 0.7);
     line([project(i / 10, -1, 0), project(i / 10, 1, 0)], grid, 0.7);
   }
@@ -64,7 +66,7 @@ export function paint(
     d = project(1, -1, 0);
   line([project(-1, 1, 1.27), a, b, d], axis, 1);
   ctx.font = "italic 17px Georgia";
-  ctx.fillStyle = light?"#444439":"#d9d8ce";
+  ctx.fillStyle = light ? "#444439" : "#d9d8ce";
   ctx.fillText("w₁", (a.x + b.x) / 2 - 10, (a.y + b.y) / 2 + 21);
   ctx.fillText("w₂", (b.x + d.x) / 2 + 6, (b.y + d.y) / 2 + 15);
   const N = 59,
@@ -86,10 +88,27 @@ export function paint(
   for (const cell of cells) {
     const p = cell[0],
       z = p.z,
-      warm=Math.min(1,Math.max(0,z*1.25)),opacity=.56+.39*warm;
-    const stroke=light?'rgba(161,76,7,'+opacity+')':'rgba('+Math.round(159+96*warm)+','+Math.round(132+56*warm)+','+Math.round(62-6*warm)+','+opacity+')'
-    const fill=light?'rgba(252,232,192,.95)':'rgba('+Math.round(22+67*z)+','+Math.round(25+24*z)+',19,.96)'
-    line(cell,stroke,.9,fill)
+      warm = Math.min(1, Math.max(0, z * 1.25)),
+      opacity = 0.56 + 0.39 * warm;
+    const stroke = light
+      ? "rgba(161,76,7," + opacity + ")"
+      : "rgba(" +
+        Math.round(159 + 96 * warm) +
+        "," +
+        Math.round(132 + 56 * warm) +
+        "," +
+        Math.round(62 - 6 * warm) +
+        "," +
+        opacity +
+        ")";
+    const fill = light
+      ? "rgba(252,232,192,.95)"
+      : "rgba(" +
+        Math.round(22 + 67 * z) +
+        "," +
+        Math.round(25 + 24 * z) +
+        ",19,.96)";
+    line(cell, stroke, 0.9, fill);
   }
   const path = steps.slice(0, Math.floor(index) + 1),
     last = path.at(-1)!,
@@ -104,7 +123,7 @@ export function paint(
     end = trail.at(-1)!;
   ctx.shadowColor = "#633400";
   ctx.shadowBlur = 0;
-  line(trail,light?"#056a54":"#baffdf", 3.3);
+  line(trail, light ? "#056a54" : "#baffdf", 3.3);
   function dot(p: Coord, r: number, color: string) {
     ctx.beginPath();
     ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
@@ -112,7 +131,10 @@ export function paint(
     ctx.fill();
   }
   trail.slice(0, -1).forEach((p, i) => {
-    if (i % 2 === 0 || i < 10) {dot(p,4.3,"#14221b");dot(p,3.1,light?"#056a54":"#efffee")};
+    if (i % 2 === 0 || i < 10) {
+      dot(p, 4.3, "#14221b");
+      dot(p, 3.1, light ? "#056a54" : "#efffee");
+    }
   });
   ctx.shadowBlur = 0;
   ctx.shadowColor = "#ffab36";

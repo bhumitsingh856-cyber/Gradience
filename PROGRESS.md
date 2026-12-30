@@ -1,35 +1,44 @@
-# Gradience progress · 2026-12-30
+# Gradience progress · 31 December 2026
 
-## Current milestone
+## Completed work
 
-Local reference release for review. Phases 1–3 have working implementations. Follow-on work covers parts of phases 4–8. The eight-phase specification is still in progress. Start at /learn/linear. See ROADMAP.md for the remaining work by phase.
+- Audited the previous build. It documented a phased stopping point and remaining features. No other cause for stopping was recorded. Migrated the working engines and tests into independent frontend and backend apps. Removed old workspace and provider wiring. The root README and AGENTS contain setup, API, design and engineering guidance.
+- Rebuilt the landing view, navigation, catalog and workspace with charcoal and warm-white themes. Twelve workspaces share Learn, Mathematics, Playground, Implementation and Practice. Core lessons include model-specific MDX, live inspectors, locally graded challenges, notes, versioned experiments, undo, data editing, chart export and browser Python.
+- Linear Regression includes residual squares, analytical and iterative fits, gradient derivation, multistep arithmetic, a loadable example, contour and 3D loss views, validation and evaluation. The 12 core models each have scratch, NumPy and scikit-learn programs. Ten introductory roadmap modules connect to chapters and assessments.
+- Added comparison on studio data, a two-feature least-squares plane, 3D principal-axis projection, a dendrogram with three linkages, classifier decision grids, forest votes and bootstrap draws. The advanced labs are independent teaching views.
+- Implemented optional Clerk and a Workers AI LangGraph with deterministic calculations, scoped Pinecone retrieval, JSON action validation, token streaming, PostgreSQL checkpoints and quotas. Only AI requires authentication. Updated CI, container definitions, Vercel and Render settings. No external deployment.
 
-## Implemented
+- Added 17 independent core lessons under /course, with local progress, numerical exercises, teaching examples and 2D demonstrations. The curriculum links back to the algorithm labs. Gradient Descent starts with a four-minute delivery and an interactive loss bowl before optional vector calculus.
+- Moved classifier backgrounds to a cancellable worker and canvas-backed SVG image. KNN reuses a bounded candidate buffer. Validation and comparison fits now run in a separate worker. Memoized contour geometry and workspace metrics.
+- Simplified the tutor to prepare, explain and remember. Preparation conditionally inspects a run, retrieves material or requests a validated proposal. Cleared per-turn facts and proposals before every response. Routing is heuristic and can miss unusual wording.
 
-- Next.js App Router and FastAPI workspace, dark and light themes, responsive navigation, search, interactive landing objective and algorithm previews.
-- Twelve TypeScript workspaces covering simple linear, logistic, polynomial, ridge and lasso regression, gradient descent on linear MSE, KNN, decision trees, Gaussian Naive Bayes, K-Means, PCA and DBSCAN. Tools and metrics depend on model type.
-- Linear Regression includes point editing, residuals and squares, analytical fit, full-batch gradient steps, convergence bound, loss trace, 3D and contour views, coefficient controls, selected-row arithmetic, prediction explorer, per-row derivatives, direct and iterative implementations, validation fit and practice.
-- Parameter histories, manual stepping, undo/redo, scrubbing, deterministic generators, spreadsheet-style edits, SVG/PNG export and local experiment revisions. Notes, bookmarks and completion are device-local.
-- Ten roadmap units with short explanations and assessment questions. This is an introduction to each module. Most individual subtopics still need dedicated lessons.
-- Dataset studio, shared-split comparison, evaluation plots, starter math explorer and sandboxed Python with local runtime assets. Scikit-learn runs inside Pyodide or via fixed FastAPI endpoints. The API also serves binary subsets of four teaching datasets, plus forest, SVM and boosting decision grids.
-- Optional tutor uses Clerk, LangGraph, provider-configurable LangChain chat, Pinecone, Redis, PostgreSQL checkpoints and validated action proposals. Its local knowledge collection is small. No simulated AI success path.
-- Dockerfiles, Compose, CI and provider deployment configuration. No public infrastructure created or modified.
+## Current task
 
-## Decisions and limits
-
-- The original folder was empty within a parent Git repository. No nested Git repository, commits, external publishing or changes to neighboring projects.
-- Next 16.5.3 uses Webpack because the Turbopack development server panicked during responsive tests. Use Corepack with the pinned pnpm release. The local command line lacks a standalone pnpm binary.
-- The interactive dataset limit is 300 rows with two coordinates and an optional class. Comparison currently uses built-in datasets. Teaching subsets are binary. The UI does not support large production datasets.
-- Session snapshots record data, seed, coefficients, parameters, cursor and training history. Chart toggles and preprocessing recipes are not all captured. Only ordinary local persistence is expected across browser restarts.
-- The public rate limiter is per process and peer address. The tutor has hourly quotas, context size and response caps. Shared deployment requires proxy and service-level rate-limit verification. The SSE client reports progress and waits for the entire structured response. Browser code isolation has a time and output cap but no hard memory quota.
-- Frontend and API have independent test coverage. The hosted providers, Clerk OAuth return path, multi-user authorization, database persistence, live RAG, cloud deployment and Docker images have not been exercised. Secrets are absent. No AI capability should be described as live until tested against provisioned services.
-- External setup is in .env.example and README.md. Configure Clerk, a chat model, embeddings, Pinecone, PostgreSQL and Redis. Run the indexing script once before AI use. Public lessons and browser execution need none of these keys.
+Local implementation and verification. The next integration milestone is an authenticated tutor test with real provider settings. No hosted tenant has been connected.
 
 ## Verification
 
-- Local Windows production build, TypeScript, ESLint and Ruff passed.
-- Vitest passed 19 tests, including a React input test, analytical convergence, numerical gradients, seeded model reproducibility, ROC, silhouette and snapshot validation.
-- Pytest passed 15 tests, including input validation, missing authentication, controlled tools, teaching datasets, seven model endpoints and a graph run using test doubles.
-- Playwright passed all 17 production tests in 2.3 minutes at http://127.0.0.1:3100 with the local FastAPI service. The suite checks all page routes, desktop, tablet and mobile widths (1440, 820 and 390), model editing and training, diagnostics, CSV import, version restoration, bookmarks, theme, exports, divergence recovery and three Python examples including cancellation. No violations were reported by the two automated accessibility scans. Public Python package loading took a noticeable share of the suite.
-- Verified that the local Clerk, PostgreSQL checkpointer, Pinecone, model, embeddings and Redis SDKs import. No external provider was contacted for AI testing.
-- The scikit-learn comparison checks slope, intercept and MSE to ten decimal places on three seeded datasets. Browser checks use Chrome. Accessibility scans are automated WCAG A/AA checks on the home and linear lesson pages at desktop width. They are not a full accessibility audit.
+- Frontend unit tests passed 23 cases. Twenty new scratch and NumPy examples executed with local Python. The browser suite covers all three Linear Regression programs in Pyodide, including cancellation.
+- Backend passed 24 pytest cases and Ruff. Coverage includes all seven fit endpoints, validation, Clerk rejection, CORS, account and chapter isolation with in-memory checkpoints, REST payloads through the real Cloudflare adapter with mock HTTP, typed actions and SSE. These checks use no provider credentials.
+- Production build, TypeScript, ESLint and Ruff passed. The expanded browser suite covered 390, 820 and 1440 px layouts, two desktop accessibility scans and regression parity with scikit-learn. A separate 390 px inspection of all 12 Mathematics sections found no page overflow, inline math scrollbars or KaTeX errors.
+- The 23-case production run passed 22 tests. The new inline Python editor timed out once during startup and passed in isolation. Changed the example button to wait for a mounted code block before it becomes available. Rebuilt production and reran both affected workflows three times each in fresh Chrome contexts. All six passed, including executing the example and checking the 0.3 output. The other 21 tests were not rerun after this targeted fix.
+
+- A Chrome DevTools production comparison on /learn/knn#Playground swept the neighbor slider from 1 to 20 with one animation frame between changes and a 300 ms settling window. Main-thread ScriptDuration fell from 708.6 to 110.7 ms and TaskDuration from 835.4 to 152.4 ms. Plot descendants fell from 1,337 to 194. Single local observations on the default 75 rows exclude worker CPU time. Results do not establish a universal latency guarantee.
+- Ran all 17 concept Python snippets against local Python. Compared optimized KNN with a stable full sort on 300 rows including ties. Checked all 17 lesson pages and graded answers at 390 px, the downhill interaction and worker redraw.
+
+## Remaining work
+
+1. Provision the services below before live AI verification. Run the indexing command and check sign-in redirects, token streaming, two independent users, quota enforcement and a safe action on a disposable experiment. Check transitions across browser reloads and supplement contextual tools with richer model-specific actions.
+2. Continue the broader syllabus beyond the 12 core chapters. Add full chapter routing, implementations, assessments and saved state for the standalone advanced labs. Expand individual roadmap topics, preprocessing, ensembles, model selection, interpretation and the remaining traditional ML subjects. Add stepwise tree construction, deeper variable highlighting, regularization paths and repeated-split learning curves.
+3. Extend dataset and experiment support with reproducible preprocessing recipes, complete chart preference restoration, a pipeline editor, additional datasets, optional share links and profiling of remaining synchronous diagnostics. Keep imports compatible with version 1. For each new model add a trusted numerical fixture, edge case, MDX example, graded exercise and mobile browser check.
+4. Test container images, clean CI, hosted CORS and streaming, proxy limits, accessibility with assistive technology, performance, monitoring and operational recovery before any approved release.
+
+## Known issues and limits
+
+- Experiments hold up to 300 rows, two coordinates and a class. Three-dimensional teaching labs use generated data. Comparisons are supervised. Scaling in Dataset Studio operates on the entire sample, so fit transformations on training folds separately for rigorous validation.
+- Python is browser-local with a 60-second limit and an output cap, without a hard memory quota. Public request limits are per peer and process. Remaining intensive paths include large chart exports, direct manual training steps and some evaluation plots. The indexer updates changed sources and trims shortened chapters. Retired or renamed source files need explicit cleanup.
+- Local progress and drafts are origin-specific. Use the same host and port when restoring work. Only session storage carries AI handoff state. Without a Clerk publishable key, the guest modal explains setup. The server does not fabricate responses.
+
+## External dependencies
+
+Node 24, Corepack with pnpm 12.31.0, Python 3.12–3.14 and uv. First build retrieves Pyodide assets. Hosted AI needs Clerk, Cloudflare Workers AI, a 768-dimensional Pinecone index and PostgreSQL. Configure the two local environment files and run `uv run python index_content.py` from backend with the full checkout. Approval is still required for any external release.

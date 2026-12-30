@@ -1,26 +1,71 @@
 <Learn>
 
-## The idea
+## Reason from evidence
 
-Treat each coordinate as an independent clue given the class.
+A laboratory measures the length and width of seeds from two species. Before measuring a new seed you know how common each species is. After measuring it, ask how plausible these measurements would be under each species. Gaussian Naive Bayes combines the initial proportions with the evidence.
 
-## When it helps
+Review conditional probability, means and variance. A **prior** describes class frequency before looking at this sample. A **likelihood** describes how well a class explains the measurements. A **posterior** updates the class probability after observing them.
 
-A fast baseline. Correlated clues can produce overconfident probabilities.
+## What makes the model naive?
+
+The model assumes that within each class the feature densities multiply. Length and width may be associated across the complete sample even if they are independent within each species. Conversely, measuring length twice produces two strongly dependent readings. Multiplying their evidence can give unjustified confidence.
+
+Each class gets a bell curve per feature. Its mean locates the peak. Its variance controls the spread. In two dimensions their product produces axis-aligned elliptical contours. Different class variances can create curved decision boundaries. Logistic regression instead models log odds directly using a linear score.
+
+## Fit once and score each case
+
+Count the training examples per class and divide by the total for priors. Within each group compute every measurement’s mean and average squared deviation. Add a small positive variance floor to handle identical measurements. For a new example, add log densities to the log prior, normalize across classes and compare the positive score with a threshold.
+
+Working with logarithms replaces a long product of small numbers with a sum. A class absent from the training data has no empirical evidence or reliable variance estimate. Ensure every training fold contains both classes before interpreting fitted probabilities.
+
+## Evaluating the assumptions
+
+Compare held-out log loss with accuracy. A classifier can rank many cases correctly and still issue overconfident probabilities. Inspect errors by class, especially when the prior is imbalanced. Watch for changes in class frequency after deployment.
+
+For $n$ rows, $d$ measurements and $K$ classes, grouped sufficient statistics take $O(nd)$ time and $O(Kd)$ storage. New predictions take $O(Kd)$ time. This makes the method a useful small-sample baseline. Counts of words have a different distribution and often suit multinomial Naive Bayes better.
 
 <Experiment>
 
-Estimate each class prior, mean and variance per coordinate. Add log Gaussian densities to the log prior and normalize. A small variance floor handles constant columns.
+Compare the shape of the regions for two compact groups. Stretch one group along the horizontal axis by moving its outer points. Predict which class will gain territory far from the center and inspect the new scores.
 
 </Experiment>
+
+## Check your reasoning
+
+<details>
+<summary>If I duplicate the informative column, what happens?</summary>
+
+In this example the equal priors cancel and the same log evidence is added twice. The difference becomes 2, giving a probability near 0.881. The extra confidence came from counting one measurement twice.
+
+</details>
+
+**Further reading** · Murphy, *Machine Learning: A Probabilistic Perspective*, on generative classifiers and conditional independence.
 
 </Learn>
 
 <Maths>
 
-## Calculation
+## Combine conditional densities
 
-Estimate each class prior, mean and variance per coordinate. Add log Gaussian densities to the log prior and normalize. A small variance floor handles constant columns.
+The product rule gives $p(x,c)=p(x\mid c)P(c)=P(c\mid x)p(x)$. Sum over classes to obtain the denominator. Under conditional independence, with prior $\pi_c$ and univariate densities $f_{cj}$,
 
+$$
+P(c\mid x)=\frac{\pi_c\prod_j f_{cj}(x_j)}{\sum_a\pi_a\prod_j f_{aj}(x_j)}.
+$$
+
+For a normal density with variance $v$, the log contribution is $-\tfrac12[\log(2\pi v)+(x-\mu)^2/v]$. Summing gives class scores $s_c$. The common constant involving $2\pi$ cancels. In the binary case divide numerator and denominator by $e^{s_1}$ to get $P(1\mid x)=1/(1+e^{s_0-s_1})$.
+
+## Estimate the curves
+
+For $m$ values in one group, negative log likelihood up to constants is $(m/2)\log v+\sum_i(x_i-\mu)^2/(2v)$. Differentiation in $\mu$ gives $\sum_i(\mu-x_i)/v=0$, hence the sample mean. Differentiation in $v$ gives $m/(2v)-\sum_i(x_i-\mu)^2/(2v^2)=0$. The likelihood estimate divides the squared deviations by $m$. The simulator adds $10^{-8}$ for stability.
+
+## Work a one-feature example
+
+| Class | Measurements | Prior | Mean | Variance before smoothing |
+|---|---|---:|---:|---:|
+| 0 | 0, 2 | 1/2 | 1 | 1 |
+| 1 | 2, 4 | 1/2 | 3 | 1 |
+
+At $x=2.5$ the squared distances to the means are 2.25 and 0.25. Ignoring the tiny floor and cancelling equal constants, log scores are $-1.125$ and $-0.125$. Their difference is 1 in favor of class one. Its probability is $1/(1+e^{-1})=0.73106$. A second measurement with identical distributions in both groups cancels out of the ratio.
 
 </Maths>

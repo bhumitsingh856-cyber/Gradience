@@ -1,0 +1,19 @@
+A price estimate arrives with no explanation. Start with a baseline and show how each measurement changes the prediction. For complex models another option is to disturb one feature and measure the damage on unseen cases.
+
+## Make a prediction
+
+A house starts at 100 thousand. A room adds 15 and a garden adds 20. Vary room count while keeping the garden. Which contribution changes?
+
+<Demo />
+
+## Work it out
+
+For three rooms the model adds 45 and 20 to reach 165. Removing the garden lowers the prediction to 145. This is a statement about the fitted rule. It cannot tell us what landscaping would earn. Permuting a column breaks its connection with labels. A larger rise in held-out error suggests greater reliance, though correlated features can substitute for each other.
+
+## Try it in Python
+
+```python
+def price(rooms,garden):
+    return 100+15*rooms+20*garden
+print(price(3,1)-price(3,0))
+```

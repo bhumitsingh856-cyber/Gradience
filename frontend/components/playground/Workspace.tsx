@@ -1,8 +1,8 @@
 "use client";
-import {useSession} from "@/components/layout/auth";
+import { useSession } from "@/components/layout/auth";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import {
   Undo2,
@@ -12,7 +12,8 @@ import {
   PanelLeft,
   Save,
   Bookmark,
-  MessageSquareText, NotebookPen,
+  MessageSquareText,
+  NotebookPen,
   RotateCcw,
   ChevronRight,
   Check,
@@ -44,22 +45,46 @@ import { Scatter } from "@/components/visualization/Scatter";
 import { Controls, Toolbar } from "@/components/playground/Controls";
 import { Inspector } from "@/components/playground/Inspector";
 import { Contour, History } from "@/components/visualization/Loss";
-import {Chapter} from "@/components/Chapter";
+import { Chapter } from "@/components/Chapter";
 import { Practice, Evaluation } from "@/components/Lesson";
 const Surface = dynamic(() => import("@/components/visualization/Surface"), {
   ssr: false,
   loading: () => <p>Preparing surface…</p>,
 });
-const Code = dynamic(() => import("@/components/playground/Code"), { ssr: false });
-const Tutor = dynamic(() => import("@/components/playground/Tutor"), { ssr: false });
-const tabs=["Learn","Mathematics","Playground","Implementation","Practice"];
-export default function Workspace({ id,standalone }: { id: Id;standalone?:boolean }) {
-  const {token, login, ready}=useSession()
-  const authKey='gradience-auth-'+id
+const Code = dynamic(() => import("@/components/playground/Code"), {
+  ssr: false,
+});
+const Tutor = dynamic(() => import("@/components/playground/Tutor"), {
+  ssr: false,
+});
+function useReport(
+  c: Parameters<typeof evaluate>[0],
+  frame: Parameters<typeof evaluate>[1],
+) {
+  return useMemo(() => evaluate(c, frame), [c, frame]);
+}
+const tabs = [
+  "Learn",
+  "Mathematics",
+  "Playground",
+  "Implementation",
+  "Practice",
+];
+export default function Workspace({
+  id,
+  standalone,
+}: {
+  id: Id;
+  standalone?: boolean;
+}) {
+  const { token, login, ready } = useSession();
+  const authKey = "gradience-auth-" + id;
   const [lab] = useState(() => makeLab(id)),
     { run, playing, speed, undo, past, future, error, load } = lab(),
     { config: c } = run;
-  const [tab, switchTab] = useState(standalone?'Playground':'Learn'),[notesOpen,setNotesOpen]=useState(false),[evaluation,setEval]=useState(false),
+  const [tab, switchTab] = useState(standalone ? "Playground" : "Learn"),
+    [notesOpen, setNotesOpen] = useState(false),
+    [evaluation, setEval] = useState(false),
     [view, setView] = useState(id === "descent" ? "Contours" : "Model"),
     [full, setFull] = useState(false),
     [side, setSide] = useState(false),
@@ -72,43 +97,82 @@ export default function Workspace({ id,standalone }: { id: Id;standalone?:boolea
     [narrow, setNarrow] = useState(
       () => matchMedia("(max-width: 900px)").matches,
     );
-  function setTab(t:string){
-    if(!tabs.includes(t))return
-    if(t!=="Playground"){lab.setState({playing:false});setFull(false)}
-    switchTab(t)
-    history.replaceState(null,"","#"+t)
-    window.scrollTo(0,0)
-  }
-  useEffect(()=>{
-    if (!ai || token) return
-    const persist=()=>{
-      const {run,variable,selected}=lab.getState()
-      try{
-        sessionStorage.setItem(authKey,JSON.stringify({...run,version:1,tab,view,variable,selected,key:saved?.key}))
-      }catch{setNotice("Storage is full. Save your run before leaving this page.")}
+  function setTab(t: string) {
+    if (!tabs.includes(t)) return;
+    if (t !== "Playground") {
+      lab.setState({ playing: false });
+      setFull(false);
     }
-    persist()
-    window.addEventListener("pagehide",persist)
-    return ()=>window.removeEventListener("pagehide",persist)
-  },[ai,authKey,lab,token,tab,view,saved])
-  useEffect(()=>{
-    if (!ready || !token) return
-    const raw=sessionStorage.getItem(authKey)
-    if(!raw)return
-    sessionStorage.removeItem(authKey)
-    if(ai)return
-    try{
-      const value=JSON.parse(raw)
-      const restored=parseRun(value)
-      if(restored.config.id!==id)return
-      lab.getState().replace(restored,false)
-      lab.setState({selected:value.selected,variable:value.variable})
-      if(value.key)all().then(items=>{const item=items.find(i=>i.key===value.key);setSaved(item);if(item)setName(item.name)})
-      setView(value.view)
-      if(tabs.includes(value.tab))switchTab(value.tab)
-      setAi(true)
-    }catch{setNotice("Could not restore the previous AI session.")}
-  },[authKey,id,lab,ready,token,ai])
+    switchTab(t);
+    history.replaceState(null, "", "#" + t);
+    window.scrollTo(0, 0);
+  }
+  useEffect(() => {
+    if (!ai || token) return;
+    const persist = () => {
+      const { run, variable, selected } = lab.getState();
+      try {
+        sessionStorage.setItem(
+          authKey,
+          JSON.stringify({
+            ...run,
+            version: 1,
+            tab,
+            view,
+            variable,
+            selected,
+            key: saved?.key,
+          }),
+        );
+      } catch {
+        setNotice("Storage is full. Save your run before leaving this page.");
+      }
+    };
+    persist();
+    window.addEventListener("pagehide", persist);
+    return () => window.removeEventListener("pagehide", persist);
+  }, [ai, authKey, lab, token, tab, view, saved]);
+  useEffect(() => {
+    if (!ready || !token) return;
+    const raw = sessionStorage.getItem(authKey);
+    if (!raw) return;
+    sessionStorage.removeItem(authKey);
+    if (ai) return;
+    try {
+      const value = JSON.parse(raw);
+      const restored = parseRun(value);
+      if (restored.config.id !== id) return;
+      lab.getState().replace(restored, false);
+      lab.setState({
+        selected:
+          Number.isInteger(value.selected) &&
+          value.selected >= 0 &&
+          value.selected < restored.config.data.length
+            ? value.selected
+            : 0,
+        variable: ["w", "b", "x", "y", "ŷ", "α", "n", "L"].includes(
+          value.variable,
+        )
+          ? value.variable
+          : "w",
+      });
+      if (value.key)
+        all().then((items) => {
+          const item = items.find((i) => i.key === value.key);
+          setSaved(item);
+          if (item) setName(item.name);
+        });
+      if (
+        simple(id) &&
+        ["Model", "Contours", "3D surface"].includes(value.view)
+      )
+        setView(value.view);
+      if (tabs.includes(value.tab)) switchTab(value.tab);
+      setAi(true);
+    } catch {
+      setNotice("Could not restore the previous AI session.");
+    }
+  }, [authKey, id, lab, ready, token, ai]);
   const [panelLayout] = useState(() => {
     try {
       return (
@@ -130,7 +194,8 @@ export default function Workspace({ id,standalone }: { id: Id;standalone?:boolea
         const v = JSON.parse(raw),
           run = parseRun(v);
         if (run.config.id === id) {
-          lab.getState().replace(run, false);switchTab("Playground");
+          lab.getState().replace(run, false);
+          switchTab("Playground");
           if (v.key)
             all().then((items) => {
               const item = items.find((t) => t.key === v.key);
@@ -143,15 +208,15 @@ export default function Workspace({ id,standalone }: { id: Id;standalone?:boolea
       }
       sessionStorage.removeItem("resume");
     }
-    function sync(){
- const key=location.hash.slice(1)
- if(tabs.includes(key))switchTab(key)
- if(key==='Notes')setNotesOpen(true)
- if(key==='Visualize'||key==='Evaluation')switchTab('Playground')
- if(key==='Evaluation')setEval(true)
-}
-sync()
-window.addEventListener('hashchange',sync)
+    function sync() {
+      const key = location.hash.slice(1);
+      if (tabs.includes(key)) switchTab(key);
+      if (key === "Notes") setNotesOpen(true);
+      if (key === "Visualize" || key === "Evaluation") switchTab("Playground");
+      if (key === "Evaluation") setEval(true);
+    }
+    sync();
+    window.addEventListener("hashchange", sync);
     const m = matchMedia("(max-width: 900px)"),
       resize = () => setNarrow(m.matches);
     resize();
@@ -159,7 +224,8 @@ window.addEventListener('hashchange',sync)
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") setFull(false);
       if (
-        !document.querySelector(".work .toolbar") || e.target !== document.body ||
+        !document.querySelector(".work .toolbar") ||
+        e.target !== document.body ||
         e.ctrlKey ||
         e.metaKey ||
         !iterative(id)
@@ -177,7 +243,8 @@ window.addEventListener('hashchange',sync)
     window.addEventListener("keydown", key);
     return () => {
       m.removeEventListener("change", resize);
-      window.removeEventListener("keydown", key);window.removeEventListener("hashchange",sync);
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("hashchange", sync);
     };
   }, [id, lab]);
   useEffect(() => {
@@ -185,7 +252,7 @@ window.addEventListener('hashchange',sync)
     const t = setInterval(() => lab.getState().step(true), 1000 / speed);
     return () => clearInterval(t);
   }, [playing, speed, lab]);
-  const r = evaluate(c, current(run));
+  const r = useReport(c, current(run));
   const center = (
     <div className="stack">
       <div className="box flush">
@@ -252,12 +319,49 @@ window.addEventListener('hashchange',sync)
         ))}
       </div>
       {iterative(id) && <History run={run} />}
-      <details className="fold"><summary>Equation inspector</summary><Inspector lab={lab}/></details>
+      <details className="fold">
+        <summary>Guide this experiment</summary>
+        <p>
+          {registry[id][3]} Predict what will happen if you{" "}
+          {iterative(id)
+            ? "advance one step"
+            : "move a point near the edge of a group"}
+          . Try it and compare the first metric above with its previous value.
+          Select a point and open the inspector to explain the result.
+        </p>
+      </details>
+      <details className="fold">
+        <summary>Equation inspector</summary>
+        <Inspector lab={lab} />
+      </details>
     </div>
   );
-  const controls = <div className="stack"><Controls lab={lab} /><Button aria-pressed={evaluation} onClick={()=>{setEval(!evaluation);if(!evaluation)setTimeout(()=>document.getElementById('evaluation')?.scrollIntoView(),80)}}>Evaluation</Button></div>;
+  const controls = (
+    <div className="stack">
+      <Controls lab={lab} />
+      <Button
+        aria-pressed={evaluation}
+        onClick={() => {
+          setEval(!evaluation);
+          if (!evaluation)
+            setTimeout(
+              () => document.getElementById("evaluation")?.scrollIntoView(),
+              80,
+            );
+        }}
+      >
+        Evaluation
+      </Button>
+    </div>
+  );
   return (
-    <main className={"work " + (full ? "full" : "")+(tab==="Playground"?" inLab":" studying")}>
+    <main
+      className={
+        "work " +
+        (full ? "full" : "") +
+        (tab === "Playground" ? " inLab" : " studying")
+      }
+    >
       <div className="sectionhead">
         <div className="row muted">
           <Icon label="Curriculum" onClick={() => setSide(!side)}>
@@ -267,50 +371,72 @@ window.addEventListener('hashchange',sync)
           <ChevronRight size={14} />
           {registry[id][1]}
         </div>
-        <div className="row flex-wrap">
-          <Icon label="Notes" onClick={()=>setNotesOpen(true)}><NotebookPen/></Icon>{tab==="Playground"&&<><Icon label="Undo" disabled={!past.length} onClick={() => undo()}>
-            <Undo2 />
+        <div className="row flex-wrap labActions">
+          <Icon label="Notes" onClick={() => setNotesOpen(true)}>
+            <NotebookPen />
           </Icon>
+          {tab === "Playground" && (
+            <>
+              <Icon label="Undo" disabled={!past.length} onClick={() => undo()}>
+                <Undo2 />
+              </Icon>
+              <Icon
+                label="Redo"
+                disabled={!future.length}
+                onClick={() => undo(true)}
+              >
+                <Redo2 />
+              </Icon>
+              <Icon
+                label="Reset experiment"
+                onClick={() => {
+                  if (confirm("Restore the initial dataset and parameters?"))
+                    load(preset(id));
+                }}
+              >
+                <RotateCcw />
+              </Icon>
+            </>
+          )}
           <Icon
-            label="Redo"
-            disabled={!future.length}
-            onClick={() => undo(true)}
-          >
-            <Redo2 />
-          </Icon>
-          <Icon
-            label="Reset experiment"
-            onClick={() => {
-              if (confirm("Restore the initial dataset and parameters?"))
-                load(preset(id));
-            }}
-          >
-            <RotateCcw />
-          </Icon>
-          </>}<Icon
             label="Bookmark"
             aria-pressed={starred}
             onClick={() => mark("stars", id, true)}
           >
             <Bookmark fill={starred ? "currentColor" : "none"} />
           </Icon>
-          {tab==="Playground"&&<><Icon label="Toggle fullscreen" onClick={() => setFull(!full)}>
-            {full ? <Minimize2 /> : <Maximize2 />}
-          </Icon>
-          <Button onClick={() => setSaving(true)}>
-            <Save /> Save
-          </Button>
-          </>}<Button variant="primary" disabled={!ready} aria-expanded={ai} onClick={() => {
-    if(ai)sessionStorage.removeItem(authKey)
-    else if(!token){lab.setState({playing:false});login?.()}
-    setAi(!ai)
-  }}>
+          {tab === "Playground" && (
+            <>
+              <Icon label="Toggle fullscreen" onClick={() => setFull(!full)}>
+                {full ? <Minimize2 /> : <Maximize2 />}
+              </Icon>
+              <Button onClick={() => setSaving(true)}>
+                <Save /> Save
+              </Button>
+            </>
+          )}
+          <Button
+            variant="primary"
+            disabled={!ready}
+            aria-expanded={ai}
+            onClick={() => {
+              if (ai) sessionStorage.removeItem(authKey);
+              else if (!token) {
+                lab.setState({ playing: false });
+                login?.();
+              }
+              setAi(!ai);
+            }}
+          >
             <MessageSquareText /> Ask AI
           </Button>
         </div>
       </div>
       <div className="workhead sectionhead">
-        <h1>{standalone?'ML playground · ':''}{registry[id][0]}</h1>
+        <h1>
+          {standalone ? "ML playground · " : ""}
+          {registry[id][0]}
+        </h1>
         <button
           className="chip row"
           aria-pressed={done}
@@ -382,11 +508,26 @@ window.addEventListener('hashchange',sync)
                 </Panel>
               </Group>
             ))}
-          {tab==="Playground"&&evaluation&&<section id="evaluation"><Evaluation run={run}/></section>}
-          {(tab==="Learn"||tab==="Mathematics")&& <Chapter id={id} math={tab==="Mathematics"} go={setTab} lab={lab}/>}
+          {tab === "Playground" && evaluation && (
+            <section id="evaluation">
+              <Evaluation run={run} />
+            </section>
+          )}
+          {(tab === "Learn" || tab === "Mathematics") && (
+            <Chapter
+              id={id}
+              math={tab === "Mathematics"}
+              go={setTab}
+              lab={lab}
+            />
+          )}
           {tab === "Practice" && <Practice lab={lab} go={setTab} />}
-          
-          <Modal title="Notes" open={notesOpen} close={()=>setNotesOpen(false)}>
+
+          <Modal
+            title="Notes"
+            open={notesOpen}
+            close={() => setNotesOpen(false)}
+          >
             <label className="stack box">
               Private notes on this device
               <textarea
@@ -394,13 +535,22 @@ window.addEventListener('hashchange',sync)
                 value={notes}
                 onChange={(e) => write("note-" + id, e.target.value)}
               />
-            </label></Modal>
+            </label>
+          </Modal>
           <div hidden={tab !== "Implementation"}>
             {tab === "Implementation" && <Code run={run} />}
           </div>
         </div>
         {ai && (
-          <aside className="tutor"><Button onClick={()=>{sessionStorage.removeItem(authKey);setAi(false)}}>Close tutor</Button>
+          <aside className="tutor">
+            <Button
+              onClick={() => {
+                sessionStorage.removeItem(authKey);
+                setAi(false);
+              }}
+            >
+              Close tutor
+            </Button>
             <Tutor lab={lab} lesson={tab} />
           </aside>
         )}

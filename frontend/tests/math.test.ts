@@ -67,7 +67,6 @@ it("the demo descends", () => {
   expect(path.every((v, i) => i === 0 || v <= path[i - 1] + 1e-9)).toBe(true);
 });
 
-
 import { roc, silhouette } from "../algorithms/diagnostics";
 const data = [
   { x: 0, y: 0, c: 0 },
@@ -83,4 +82,54 @@ it("ranks examples and handles tied predictions", () => {
 it("measures cluster overlap", () => {
   expect(silhouette(data, [0, 0, 1, 1])).toBeGreaterThan(0.8);
   expect(silhouette(data, [0, 1, 0, 1])).toBeLessThan(0);
+});
+
+import { fitPlane, hierarchy, principal } from "../algorithms/advanced";
+it("fits an exact plane and rejects dependent features", () => {
+  expect(
+    fitPlane([
+      [0, 0, 1],
+      [1, 0, 3],
+      [0, 1, -2],
+      [1, 1, 0],
+    ]),
+  ).toEqual([2, -3, 1]);
+  expect(() =>
+    fitPlane([
+      [0, 0, 0],
+      [1, 1, 2],
+      [2, 2, 4],
+    ]),
+  ).toThrow();
+});
+it("projects a collinear 3D sample without loss", () => {
+  const result = principal([
+    [-1, 0, 1],
+    [0, 1, 3],
+    [1, 2, 5],
+  ]);
+  expect(result.fraction).toBeCloseTo(1, 10);
+  expect(result.loss).toBeCloseTo(0, 10);
+});
+it("distinguishes linkage rules on a line", () => {
+  const points = [0, 1, 4].map((x) => ({ x, y: 0 }));
+  expect(
+    ["single", "complete", "average"].map(
+      (m) => hierarchy(points, m).root.height,
+    ),
+  ).toEqual([3, 4, 3.5]);
+});
+
+import { knnScore, neighbors } from "../algorithms/models";
+it("fast nearest votes match a full stable sort including ties", () => {
+  const data = generate("Moons", 13, 300);
+  data[1] = { ...data[0], c: 1 };
+  for (const k of [1, 3, 20]) {
+    const vote = knnScore(data, k);
+    for (const p of data.slice(0, 32)) {
+      expect(vote(p)).toBe(
+        neighbors(data, p, k).reduce((s, r) => s + r.c, 0) / k,
+      );
+    }
+  }
 });

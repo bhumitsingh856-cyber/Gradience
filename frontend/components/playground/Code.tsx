@@ -1,4 +1,5 @@
 "use client";
+import { implementations } from "@/content/implementations";
 import Editor, { loader } from "@monaco-editor/react";
 import { useState, useEffect, useRef } from "react";
 import { useTheme } from "next-themes";
@@ -21,15 +22,23 @@ function examples({ config: { id, data, params: t } }: Run) {
       "pipeline.make_pipeline(preprocessing.PolynomialFeatures(" +
       t.degree +
       ", include_bias=False), linear_model.LinearRegression())",
-    knn: "neighbors.KNeighborsClassifier(n_neighbors=" + t.k + ")",
+    knn:
+      "neighbors.KNeighborsClassifier(n_neighbors=" +
+      Math.min(t.k, data.length) +
+      ")",
     tree:
       "tree.DecisionTreeClassifier(max_depth=" + t.depth + ",random_state=42)",
     bayes: "naive_bayes.GaussianNB()",
     dbscan: "cluster.DBSCAN(eps=" + t.eps + ", min_samples=" + t.min + ")",
-    kmeans: "cluster.KMeans(n_clusters=" + t.k + ", random_state=42)",
+    kmeans:
+      "cluster.KMeans(n_clusters=" +
+      Math.min(t.k, data.length) +
+      ", random_state=42)",
     pca: "decomposition.PCA(n_components=1)",
   };
-  const code: Record<string, string> = {};
+  const code: Record<string, string> = simple(id)
+    ? {}
+    : implementations({ id, data, params: t, seed: 42 });
   if (simple(id)) {
     code["From scratch"] =
       input +
@@ -96,11 +105,19 @@ function sandbox() {
  parent.postMessage({ready:true},'*')
  </script>`;
 }
-export default function Code({ run }: { run: Run }) {
-  const samples = examples(run),
-    [kind, setKind] = useState(Object.keys(samples)[0]),
+export default function Code(
+  props: { run: Run } | { snippet: string; lesson: string },
+) {
+  const key = "run" in props ? props.run.config.id : "concept-" + props.lesson;
+  const samples: Record<string, string> =
+      "run" in props
+        ? examples(props.run)
+        : { "Lesson example": props.snippet },
+    [kind, setKind] = useState(
+      () => sessionStorage.getItem("kind-" + key) || Object.keys(samples)[0],
+    ),
     [text, setText] = useState(
-      () => sessionStorage.getItem("code-" + run.config.id) || samples[kind],
+      () => sessionStorage.getItem("code-" + key) || samples[kind],
     ),
     [out, log] = useState(""),
     [busy, setBusy] = useState(false),
@@ -144,7 +161,8 @@ export default function Code({ run }: { run: Run }) {
   }, [busy, text]);
   function edit(s: string) {
     setText(s);
-    sessionStorage.setItem("code-" + run.config.id, s);
+    sessionStorage.setItem("code-" + key, s);
+    sessionStorage.setItem("draft-" + key + kind, s);
   }
   return (
     <div className="stack box">
@@ -155,8 +173,13 @@ export default function Code({ run }: { run: Run }) {
           aria-label="Implementation"
           value={kind}
           onChange={(e) => {
-            setKind(e.target.value);
-            edit(samples[e.target.value]);
+            const next = e.target.value;
+            setKind(next);
+            sessionStorage.setItem("kind-" + key, next);
+            const value =
+              sessionStorage.getItem("draft-" + key + next) ?? samples[next];
+            setText(value);
+            sessionStorage.setItem("code-" + key, value);
           }}
         >
           {Object.keys(samples).map((k) => (
@@ -169,7 +192,7 @@ export default function Code({ run }: { run: Run }) {
         <Button onClick={() => navigator.clipboard.writeText(text)}>
           Copy
         </Button>
-        <Button onClick={() => download(run.config.id + ".py", text)}>
+        <Button onClick={() => download(key + ".py", text)}>
           Download .py
         </Button>
         <Button
@@ -188,7 +211,7 @@ export default function Code({ run }: { run: Run }) {
         </Button>
       </div>
       <p>
-        Reset to load the latest observations. Each run starts a clean Python
+        Reset code restores the current example. Each run starts a clean Python
         session in your browser. Available packages include NumPy, SciPy and
         scikit-learn.
       </p>
@@ -219,7 +242,7 @@ export default function Code({ run }: { run: Run }) {
       <pre role="status">
         {out || "Run your program to inspect the output."}
       </pre>
-      {simple(run.config.id) && (
+      {"run" in props && simple(props.run.config.id) && (
         <details>
           <summary>Walk through the implementation</summary>
           <ol className="article">

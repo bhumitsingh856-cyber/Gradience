@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: gradience-api
+    runtime: python
+    rootDir: backend
+    autoDeployTrigger: off
+    buildCommand: pip install uv && uv sync --frozen --no-dev
+    startCommand: .venv/bin/uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.9"
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: WEB_ORIGIN
+        sync: false
+      - key: CLOUDFLARE_MODEL
+        value: "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+      - key: CLERK_SECRET_KEY
+        sync: false
+      - key: CF_ACCOUNT_ID
+        sync: false
+      - key: CF_AI_API_TOKEN
+        sync: false
+      - key: PINECONE_API_KEY
+        sync: false
+      - key: PINECONE_INDEX
+        sync: false
+      - key: DATABASE_URL
+        sync: false

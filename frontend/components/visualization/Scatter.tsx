@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, useMemo } from "react";
+import { useRef, useState, useMemo, useEffect } from "react";
 import {
   ZoomIn,
   ZoomOut,
@@ -137,28 +137,48 @@ export function Scatter({
   const optimum = fit(data),
     ticks = Array.from({ length: 11 }, (_, i) => i),
     vote = id === "knn" ? neighbors(data, data[selected], t.k) : [];
-  const heat = useMemo(() => {
-    if (!binary) return null;
-    const cols = 44,
-      rows = 26;
-    return Array.from({ length: cols * rows }, (_, i) => {
-      const x = ((i % cols) * W) / cols,
-        y = (Math.floor(i / cols) * H) / rows,
-        prob = r.predict(inv(x + W / cols / 2, y + H / rows / 2));
-      return (
-        <rect
-          key={i}
-          x={x}
-          y={y}
-          width={W / cols + 0.5}
-          height={H / rows + 0.5}
-          fill={palette[+(prob >= t.threshold)]}
-          opacity={+(0.075 + 0.18 * Math.abs(prob - t.threshold)).toFixed(4)}
-        />
-      );
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [r, binary, range, view, t.threshold]);
+  const worker = useRef<Worker | null>(null),
+    seq = useRef(0);
+  const [heat, setHeat] = useState<string>("");
+  useEffect(() => {
+    if (!binary) return;
+    const w = new Worker(new URL("./boundary.worker.ts", import.meta.url));
+    worker.current = w;
+    w.onmessage = ({ data }) => {
+      if (data.seq !== seq.current) return;
+      const canvas = document.createElement("canvas");
+      canvas.width = 80;
+      canvas.height = 48;
+      const ctx = canvas.getContext("2d")!;
+      data.values.forEach((p: number, i: number) => {
+        ctx.fillStyle = palette[+(p >= data.threshold)];
+        ctx.globalAlpha = 0.075 + 0.18 * Math.abs(p - data.threshold);
+        ctx.fillRect(i % 80, Math.floor(i / 80), 1, 1);
+      });
+      setHeat(canvas.toDataURL());
+    };
+    return () => {
+      w.terminate();
+      worker.current = null;
+    };
+  }, [binary]);
+  useEffect(() => {
+    if (!binary) return;
+    const next = ++seq.current;
+    const timer = setTimeout(
+      () =>
+        worker.current?.postMessage({
+          config: c,
+          frame: f,
+          range,
+          x: view.x,
+          y: view.y,
+          seq: next,
+        }),
+      id === "knn" ? 45 : 0,
+    );
+    return () => clearTimeout(timer);
+  }, [binary, c, f, range, view, id]);
   function exportChart(png = false) {
     const text = new XMLSerializer().serializeToString(svg.current!);
     if (!png) return download(id + ".svg", text, "image/svg+xml");
@@ -258,7 +278,9 @@ export function Scatter({
         onPointerCancel={() => (drag.current = null)}
       >
         <rect width={W} height={H} fill="#131513" />
-        {heat}
+        {binary && heat && (
+          <image href={heat} width={W} height={H} preserveAspectRatio="none" />
+        )}
         {ticks.map((i) => {
           const x = (i * W) / 10,
             y = (i * H) / 10,

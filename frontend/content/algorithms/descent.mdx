@@ -1,29 +1,118 @@
 <Learn>
 
-## The idea
+## Can a bad guess teach us something?
 
-Imagine walking downhill in fog. The local slope tells you which way is down, but not how far to step. Here the terrain is the MSE of a line.
+You predict a delivery will take zero minutes. It actually takes four. You could remember this one trip, but a courier needs a rule that works across thousands of trips. **Gradient descent** improves a rule by correcting its mistakes a little at a time.
 
-## When it helps
+Start with just one number, your guess. Draw the size of its mistake as a height. Guessing four puts you at ground level. Guess too high and you stand on the right slope. Guess too low and you stand on the left. Think of walking downhill in fog. You can feel the slope even when you cannot see the bottom.
 
-Optimize a differentiable objective when a direct solve is expensive. A large step can cross a valley and climb the opposite side.
+**Predict** where the first step will land. **Experiment** with a rate of 0.25 and increase the number of updates. Then try 0.75 and 1.1. **Observe** the green dot. Can crossing the bottom still improve the guess?
+
+<Hill />
+
+## Why the first jump lands at two
+
+The error is the guess minus four. Its square is our loss, a measure of how badly we missed.
+
+| Guess | Error | Loss |
+|---:|---:|---:|
+| 0 | −4 | 16 |
+| 2 | −2 | 4 |
+| 3 | −1 | 1 |
+| 4 | 0 | 0 |
+| 5 | 1 | 1 |
+
+For this bowl the slope is twice the error. At zero that is −8. Multiply by the learning rate, 0.25, and subtract the result from the guess. Zero minus negative two gives **two**. Now the slope is −4. The next correction adds one. The loss has fallen from 16 to 4 to 1.
+
+A negative slope tells us to increase the guess. A positive slope sends us left. A steeper slope makes a larger correction. At four the slope vanishes and we stop.
+
+## From a guess to a model
+
+A line has two adjustable numbers. Its slope tells us how much time a kilometre adds. Its intercept accounts for a fixed delay. We need a downhill direction for each number.
+
+Start with the idea of a derivative as rise divided by run over a tiny interval. In one dimension the derivative is a signed number. A positive slope means walking left initially lowers the height. In many dimensions collect one partial derivative per parameter. This vector is the **gradient**.
+
+## Reading the map
+
+The contour plot has weight on one axis and bias on the other. Every point represents a whole line in data space. Each ring connects parameters with equal mean squared error. Close rings mean rapid change in height. The steepest direction crosses a smooth ring at right angles.
+
+At each iteration, predict every row with the same parameters. Compute the average loss, accumulate the derivatives and update all parameters together. Repeat until a step budget runs out or improvement is negligible. For the resulting line the prediction at a new distance $x$ is $wx+b$.
+
+## Choosing a step
+
+The learning rate $\alpha$ controls the length of a step per unit of gradient. Animation speed controls how many steps you see per second. Start small and inspect successive losses. A long plateau can mean a tiny rate, a flat direction or a stationary point. A zigzag that grows is a warning to lower the rate.
+
+A feature measured in metres can produce much larger derivatives than the same distance in kilometres. Standardizing inputs with training statistics often makes the rings rounder. That lets one rate work across more directions.
+
+## Which gradient?
+
+| Method | Rows per update | Trade-off |
+|---|---:|---|
+| Full batch | all $n$ | stable direction, costly steps |
+| Stochastic | 1 | noisy, inexpensive steps |
+| Mini-batch | $m$ | efficient vector operations |
+
+The lab uses full batches. With $d$ features a dense step costs $O(nd)$ operations and $O(d)$ gradient storage beyond the data. Compare runs by passes through the data as well as steps. Evaluate validation error separately. A lower training objective can coincide with worse predictions.
+
+Least squares is convex. A stationary point minimizes the objective, though redundant features can give many minimizers. Neural networks may also have saddles and poor local minima. A small gradient alone cannot establish global success there.
 
 <Experiment>
 
-Evaluate the gradient at one position. Move in its negative direction, scaled by α. Flat directions slow convergence.
+Step three times on the contour map. Predict the next position, then double the rate and restart. Compare the motion in parameter space with the pivot of the fitted line in Model view.
 
 </Experiment>
+
+## Check your reasoning
+
+<details>
+<summary>Does crossing the minimum mean training has failed?</summary>
+
+Take curvature 3 and rate 0.5. The multiplier is −0.5. The sign alternates while the distance halves each time. At rate 1 it doubles instead. Try drawing both sequences from 1.
+
+</details>
+
+**Further reading** · Boyd and Vandenberghe, *Convex Optimization*, chapter 9 on unconstrained minimization.
 
 </Learn>
 
 <Maths>
 
-## Calculation
+## Where does twice the error come from?
 
-Evaluate the gradient at one position. Move in its negative direction, scaled by α. Flat directions slow convergence.
+Call the prediction $p$ and write $L=(p-4)^2$ for loss. Change the guess by a small amount $h$. The new squared error is $(p-4)^2+2h(p-4)+h^2$. Subtract the original loss and divide by the change $h$. This gives $2(p-4)+h$. As $h$ approaches zero, the local slope becomes $2(p-4)$.
 
-A gradient points in the direction of steepest local increase under Euclidean geometry. The step subtracts a positive multiple of that vector. Animation speed changes how many updates you see per second. The learning rate changes the updates themselves.
+Multiply that slope by a rate called $\alpha$ and subtract it from the old guess. The new prediction is $p-\alpha\,2(p-4)$. Repeat using each new prediction.
 
-For a quadratic with positive curvature λ along an eigenvector, error along that axis is multiplied by 1 − αλ. Magnitudes contract if 0 < αλ < 2. When αλ > 2, errors along that direction grow unless the initial component is exactly zero.
+<details>
+<summary>Go deeper · Why subtract the gradient in many dimensions?</summary>
+
+Let $\theta$ be a vector of parameters, $L$ a differentiable loss and $u$ a unit direction. For a small distance $h$ the tangent approximation is
+
+$$
+L(\theta+hu)\approx L(\theta)+h\nabla L(\theta)^Tu.
+$$
+
+The dot product is the product of lengths times the cosine of their angle. Its minimum occurs at angle $\pi$. For a nonzero gradient, take $u=-\nabla L/\|\nabla L\|$ and $h=\alpha\|\nabla L\|$. This gives $\theta'=\theta-\alpha\nabla L$. The predicted change is $-\alpha\|\nabla L\|^2$. The approximation loses accuracy for large steps.
+
+</details>
+
+## Compute a batch by hand
+
+Use rows $(1,2)$ and $(2,4)$ with $e_i=wx_i+b-y_i$. For $L=\sum e_i^2/2$, the chain rule gives derivatives $\sum e_ix_i$ and $\sum e_i$. At zero the errors are $-2,-4$, so $L=10$, $g_w=-2-8=-10$ and $g_b=-6$. Take $\alpha=0.1$.
+
+| Step | $w$ | $b$ | Errors | Loss |
+|---:|---:|---:|---|---:|
+| 0 | 0 | 0 | −2, −4 | 10 |
+| 1 | 1 | 0.6 | −0.4, −1.4 | 1.06 |
+| 2 | 1.32 | 0.78 | 0.1, −0.58 | 0.1732 |
+
+At step one the new derivatives are $-0.4-2.8=-3.2$ and $-1.8$. Subtracting a tenth of each produces the last row. The exact solution is $(2,0)$.
+
+<details>
+<summary>Go deeper · When does a quadratic converge?</summary>
+
+Along an eigenvector of a quadratic Hessian with positive curvature $\lambda$, write the displacement from the minimum as $s$. The varying part of the loss is $\lambda s^2/2$. Its derivative is $\lambda s$, so $s'=(1-\alpha\lambda)s$. Repeated multiplication shrinks a nonzero displacement precisely when $0<\alpha\lambda<2$. For all positive directions use $\alpha<2/\lambda_{\max}$. A zero curvature direction of a least-squares fit stays unchanged.
+
+</details>
 
 </Maths>

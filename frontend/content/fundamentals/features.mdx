@@ -1,0 +1,22 @@
+A city wants to predict commuting time. The raw hour makes midnight and 11 pm look far apart. A better feature can make the relationship simpler. For positive distances a logarithm can compress large gaps when the first few kilometres matter most.
+
+## Make a prediction
+
+Compare a route of length x with one twice as long. Does the change in their logarithms grow as x increases?
+
+<Demo />
+
+## Work it out
+
+At 2 and 4 km the raw gap is 2. Base-two logs are 1 and 2, a gap of 1. At 8 and 16 the raw gap is 8, but logs are 3 and 4. A doubling always adds one. 
+
+Ordinary logs require positive inputs. Encode unordered categories as separate indicators and use ranks only when order has meaning. Keep a feature if it improves validation across folds. Select it inside each training fold.
+
+## Try it in Python
+
+```python
+import numpy as np
+km = np.array([2,4,8,16])
+print(np.log2(km))
+print(np.diff(np.log2(km)))
+```

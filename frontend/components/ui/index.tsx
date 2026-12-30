@@ -77,4 +77,20 @@ export function Modal({
     </Dialog.Root>
   );
 }
-export function Brand(){return <Link href="/" className="brand"><svg width="35" height="35" viewBox="0 0 40 40" aria-hidden><g fill="none" stroke="var(--accent)" strokeWidth="3.4" strokeLinecap="round"><path d="M3 27C19 26 11 6 33 5M5 34C25 31 16 12 36 12M15 36C29 32 24 20 37 19"/></g></svg>Gradience</Link>}
+export function Brand() {
+  return (
+    <Link href="/" className="brand">
+      <svg width="35" height="35" viewBox="0 0 40 40" aria-hidden>
+        <g
+          fill="none"
+          stroke="var(--accent)"
+          strokeWidth="3.4"
+          strokeLinecap="round"
+        >
+          <path d="M3 27C19 26 11 6 33 5M5 34C25 31 16 12 36 12M15 36C29 32 24 20 37 19" />
+        </g>
+      </svg>
+      Gradience
+    </Link>
+  );
+}

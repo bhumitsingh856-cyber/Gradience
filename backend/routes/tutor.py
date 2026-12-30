@@ -38,7 +38,11 @@ class Context(BaseModel):
     iteration: int = Field(0, ge=0, le=1000)
     playing: bool = False
     parameters: dict[str, FiniteFloat | bool] = {}
-    weights: list[FiniteFloat] = []
+    weights: list[FiniteFloat] = Field(default_factory=list, max_length=8)
+    centers: list[dict[str, FiniteFloat]] = Field(default_factory=list, max_length=20)
+    class_counts: dict[str, int] = Field(default_factory=dict)
+    covariance: tuple[FiniteFloat, FiniteFloat, FiniteFloat] | None = None
+    rule: str | None = Field(None, max_length=800)
     bias: FiniteFloat = 0
     losses: list[FiniteFloat] = Field(default_factory=list, max_length=10)
     metrics: dict[str, FiniteFloat | None] = {}

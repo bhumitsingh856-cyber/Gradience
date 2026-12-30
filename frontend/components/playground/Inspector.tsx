@@ -41,10 +41,22 @@ export function Inspector({ lab }: { lab: Lab }) {
     e = a - p.y,
     o = fit(data),
     [x, set] = useState(2);
+  const chooseRow =
+    data.length > 1 ? (
+      <Range
+        label="Inspect row"
+        min={1}
+        max={data.length}
+        step={1}
+        value={i + 1}
+        onChange={(n) => lab.setState({ selected: n - 1 })}
+      />
+    ) : null;
   if (!simple(id))
     return (
       <div className="box stack">
         <h3>Inside the calculation</h3>
+        {chooseRow}
         <code>
           Observation {i + 1} · output {num(a)}
         </code>
@@ -109,8 +121,35 @@ export function Inspector({ lab }: { lab: Lab }) {
         )}
         {id === "bayes" && (
           <p>
-            Normalize the prior times the product of two Gaussian densities
-            across classes.
+            {([0, 1] as const).map((label) => {
+              const rows = data.filter((d) => d.c === label);
+              if (!rows.length)
+                return (
+                  <span key={label}>Class {label} has no observations. </span>
+                );
+              const density = (key: "x" | "y") => {
+                const m = rows.reduce((s, d) => s + d[key], 0) / rows.length;
+                const v =
+                  rows.reduce((s, d) => s + (d[key] - m) ** 2, 0) /
+                    rows.length +
+                  1e-8;
+                return (
+                  Math.exp(-((p[key] - m) ** 2) / (2 * v)) /
+                  Math.sqrt(2 * Math.PI * v)
+                );
+              };
+              const prior = rows.length / data.length;
+              return (
+                <span key={label}>
+                  Class {label} · prior {num(prior)} × density x{" "}
+                  {num(density("x"), 5)} × density y {num(density("y"), 5)} ≈{" "}
+                  {(prior * density("x") * density("y")).toPrecision(4)}
+                  <br />
+                </span>
+              );
+            })}
+            Divide the class 1 product by the sum of both products. Posterior
+            P(1) ≈ {num(a, 5)}.
           </p>
         )}
       </div>
@@ -152,6 +191,7 @@ export function Inspector({ lab }: { lab: Lab }) {
         <h3>Equation inspector</h3>
         <span className="muted">Observation {i + 1}</span>
       </div>
+      {chooseRow}
       <Formula
         tex={
           "\\hat y = wx+b = (" +

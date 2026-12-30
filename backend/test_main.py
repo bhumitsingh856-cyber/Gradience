@@ -22,6 +22,9 @@ def test_compute(model):
     if model == "linear":
         assert data["w"] == pytest.approx(2)
         assert data["loss"] == pytest.approx(0)
+    if model == "forest":
+        assert len(data["trees"]) == 30
+        assert all(0 <= tree["score"] <= 1 for tree in data["trees"])
     if "grid" in data:
         assert len(data["grid"]) == 61**2
 
@@ -84,8 +87,10 @@ def test_graph():
 def test_workers_graph(monkeypatch):
     """Exercise the real LangChain transport and graph without a provider account."""
     import json
+
     import httpx
-    from services.llm import model, DEFAULT_MODEL
+
+    from services.llm import DEFAULT_MODEL, model
 
     for key in ("CF_ACCOUNT_ID", "CF_AI_API_TOKEN"):
         monkeypatch.setenv(key, "offline")
@@ -118,11 +123,14 @@ def test_workers_graph(monkeypatch):
         llm = model()
         assert llm.bind_tools([Command]).kwargs["tools"]
         await llm.async_client.aclose()
-        async with httpx.AsyncClient(transport=httpx.MockTransport(transport)) as http:
+        async with httpx.AsyncClient(
+            base_url="https://api.cloudflare.com/client/v4",
+            transport=httpx.MockTransport(transport),
+        ) as http:
             llm.async_client = http
             initial = {
                 "context": {"algorithm": "ridge", "rows": 2, "losses": [1, 2]},
-                "question": "Help",
+                "question": "Please reduce my learning rate",
             }
             chunks = [
                 d
@@ -148,7 +156,9 @@ def test_workers_graph(monkeypatch):
 
 def test_clerk_origin_and_stream(monkeypatch):
     from types import SimpleNamespace
+
     from clerk_backend_api import Clerk
+
     from agents import tutor
     from routes import tutor as route
 
@@ -186,3 +196,76 @@ def test_clerk_origin_and_stream(monkeypatch):
     assert reply.status_code == 200
     assert "event: token" in reply.text and "event: answer" in reply.text
     assert reply.headers["content-type"].startswith("text/event-stream")
+
+
+def test_memory_scoped_by_actor_and_chapter(monkeypatch):
+    from contextlib import asynccontextmanager
+
+    from langgraph.checkpoint.memory import InMemorySaver
+
+    from agents import tutor
+
+    db = InMemorySaver()
+
+    @asynccontextmanager
+    async def connection(*args):
+        yield db
+
+    async def retrieve(s):
+        return {"passages": ["Fit a line."], "sources": ["linear.mdx"]}
+
+    async def respond(s):
+        return {"reply": {"answer": str(len(s.get("history", []))), "command": None}}
+
+    monkeypatch.setenv("DATABASE_URL", "offline")
+    monkeypatch.setattr(tutor.AsyncPostgresSaver, "from_conn_string", connection)
+    monkeypatch.setattr(tutor, "graph", lambda db: graph(db, retrieve, respond))
+
+    async def ask(actor, algorithm):
+        payload = {"question": "Count", "context": {"algorithm": algorithm}}
+        return [event async for event in tutor.events(actor, payload)][-1]
+
+    async def run():
+        assert '"answer": "0"' in await ask("alice", "linear")
+        assert '"answer": "2"' in await ask("alice", "linear")
+        assert '"answer": "0"' in await ask("bob", "linear")
+        assert '"answer": "0"' in await ask("alice", "tree")
+
+    asyncio.run(run())
+
+
+def test_cors_preflight():
+    from config.settings import origins
+
+    def preflight(origin):
+        return client.options(
+            "/tutor",
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "Authorization, Content-Type",
+            },
+        )
+
+    origin = origins()[0]
+    assert preflight(origin).headers["access-control-allow-origin"] == origin
+    assert (
+        "access-control-allow-origin"
+        not in preflight("https://untrusted.invalid").headers
+    )
+
+
+@pytest.mark.parametrize(
+    "question,route",
+    [
+        ("What is supervised learning?", "direct"),
+        ("Explain this equation", "read"),
+        ("Why is my loss increasing?", "inspect"),
+        ("Please pause training", "action"),
+        ("What happens if I increase my rate?", "inspect"),
+    ],
+)
+def test_tutor_intents(question, route):
+    from agents.graph import intent
+
+    assert intent({"question": question, "context": {"rows": 20}}) == route

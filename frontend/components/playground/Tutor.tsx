@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
 import { z } from "zod";
-import {api} from "@/lib/api";
+import { api } from "@/lib/api";
 import axios from "axios";
 import { type Lab, current } from "@/store";
 import {
@@ -92,11 +92,13 @@ export default function Tutor({
     [messages, append] = useState<string[]>([]),
     [pending, offer] = useState<Command | null>(null),
     [busy, status] = useState(""),
-    [partial,stream]=useState(""),
-    controller=useRef<AbortController|null>(null),
-    snapshot=useRef<ReturnType<Lab["getState"]>["run"]|undefined>(undefined),
+    [partial, stream] = useState(""),
+    controller = useRef<AbortController | null>(null),
+    snapshot = useRef<ReturnType<Lab["getState"]>["run"] | undefined>(
+      undefined,
+    ),
     sending = useRef(false);
-  useEffect(()=>()=>controller.current?.abort(),[]);
+  useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => {
     set(sessionStorage.getItem(key) || "");
   }, [key]);
@@ -104,8 +106,8 @@ export default function Tutor({
     if (!token || !question.trim() || sending.current) return;
     sending.current = true;
     status("Connecting…");
-    const request=new AbortController()
-    controller.current=request
+    const request = new AbortController();
+    controller.current = request;
     offer(null);
     const state = lab?.getState(),
       run = state?.run,
@@ -122,6 +124,16 @@ export default function Tutor({
             playing: state.playing,
             parameters: c.params,
             weights: f.weights,
+            centers: id === "kmeans" ? f.centers : undefined,
+            class_counts: c.data.reduce(
+              (counts, p) => {
+                counts[p.c] = (counts[p.c] || 0) + 1;
+                return counts;
+              },
+              {} as Record<number, number>,
+            ),
+            covariance: r.pc ? [r.pc.xx, r.pc.xy, r.pc.yy] : undefined,
+            rule: r.rule?.slice(0, 800),
             bias: f.b,
             losses: run.history
               .slice(Math.max(0, run.cursor - 9), run.cursor + 1)
@@ -149,39 +161,40 @@ export default function Tutor({
         {
           headers: { Authorization: "Bearer " + (await token()) },
           timeout: 85000,
-          adapter:"fetch",
-          signal:request.signal,
-          responseType:"stream"
+          adapter: "fetch",
+          signal: request.signal,
+          responseType: "stream",
         },
       );
-      const reader=(res.data as ReadableStream<BufferSource>).pipeThrough(new TextDecoderStream()).getReader()
-      let buffer="",reply:z.infer<typeof response>|undefined
-      status("Reviewing the experiment…")
-      while(true){
-        const {done,value}=await reader.read()
-        if(done)break
-        buffer+=value
-        const frames=buffer.split(/\r?\n\r?\n/)
-        buffer=frames.pop()||""
-        for(const frame of frames){
-          const [event,data]=frame.split(/\r?\n/)
-          if(!data?.startsWith("data: "))continue
-          const content=JSON.parse(data.slice(6))
-          if(event==="event: error")throw Error("Tutor failed")
-          if(event==="event: token"&&typeof content==="string")stream(s=>s+content)
-          if(event==="event: answer")reply=response.parse(content)
+      const reader = (res.data as ReadableStream<BufferSource>)
+        .pipeThrough(new TextDecoderStream())
+        .getReader();
+      let buffer = "",
+        reply: z.infer<typeof response> | undefined;
+      status("Reviewing the experiment…");
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += value;
+        const frames = buffer.split(/\r?\n\r?\n/);
+        buffer = frames.pop() || "";
+        for (const frame of frames) {
+          const [event, data] = frame.split(/\r?\n/);
+          if (!data?.startsWith("data: ")) continue;
+          const content = JSON.parse(data.slice(6));
+          if (event === "event: error") throw Error("Tutor failed");
+          if (event === "event: token" && typeof content === "string")
+            stream((s) => s + content);
+          if (event === "event: answer") reply = response.parse(content);
         }
       }
-      if(!reply)throw Error("Incomplete reply")
-      const {answer,sources}=reply
-      snapshot.current=run;
+      if (!reply) throw Error("Incomplete reply");
+      const { answer, sources } = reply;
+      snapshot.current = run;
       append((m) => [
         ...m,
         "You · " + question,
-        answer +
-          (sources.length
-            ? "\nSources · " + sources.join(", ")
-            : ""),
+        answer + (sources.length ? "\nSources · " + sources.join(", ") : ""),
       ]);
       offer(reply.command);
       set("");
@@ -194,7 +207,8 @@ export default function Tutor({
           : "Tutor unavailable. Check authentication and the API configuration, then retry. Your draft is saved.",
       ]);
     } finally {
-      stream("");status("");
+      stream("");
+      status("");
       sending.current = false;
       sessionStorage.removeItem(key + "-resume");
     }
@@ -207,9 +221,9 @@ export default function Tutor({
     <div className="box stack">
       <h3>AI Tutor</h3>
       <p>
-        Ask about {id!=="general" ? registry[id][0] : "a concept"}. Your question, progress
-        and active model summary are sent to the configured tutor. The
-        implementation tab includes a code excerpt.
+        Ask about {id !== "general" ? registry[id][0] : "a concept"}. Your
+        question, progress and active model summary are sent to the configured
+        tutor. The implementation tab includes a code excerpt.
       </p>
       {messages.map((m, i) => (
         <div className="whitespace-pre-wrap" key={i}>
@@ -221,8 +235,12 @@ export default function Tutor({
           <p>{pending.reason}</p>
           <Button
             onClick={() => {
-              if(lab.getState().run===snapshot.current)apply(lab,pending)
-              else append(m=>[...m,"The experiment has changed. Ask again for an updated suggestion."]);
+              if (lab.getState().run === snapshot.current) apply(lab, pending);
+              else
+                append((m) => [
+                  ...m,
+                  "The experiment has changed. Ask again for an updated suggestion.",
+                ]);
               offer(null);
             }}
           >
@@ -230,8 +248,9 @@ export default function Tutor({
           </Button>
         </>
       )}
-      {partial&&<div className="whitespace-pre-wrap">{partial}</div>}
-      <textarea disabled={!!busy}
+      {partial && <div className="whitespace-pre-wrap">{partial}</div>}
+      <textarea
+        disabled={!!busy}
         aria-label="Question"
         rows={4}
         maxLength={1600}

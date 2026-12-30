@@ -1,35 +1,80 @@
 <Learn>
 
-## The idea
+## From a measurement to a decision
 
-A linear score becomes a probability by passing through an S-shaped sigmoid.
+A sorting machine measures the length and width of a package. Should it divert the package for inspection? Record a positive case as $c=1$ and a negative case as $c=0$. Both coordinates $x,y$ are inputs. A target of 0.8 would make sense as an estimated chance of diversion, while a raw line could predict 1.4.
 
-## When it helps
+Review straight lines, odds and natural logarithms first. Logistic regression fits a linear expression for **log odds**. The sigmoid bends its output into a probability. For odds of three to one the probability is $3/(3+1)=0.75$.
 
-Use for binary outcomes when log odds are approximately linear. The threshold trades false alarms against misses.
+## What moves the boundary?
+
+The weights $w_1,w_2$ determine how each measurement contributes. The bias $b$ shifts the score of every package. A unit increase in $x$ multiplies the odds by $e^{w_1}$ at fixed $y$. Its effect on probability depends on where you start. Near the ends of the sigmoid even a large score change may barely move the probability.
+
+All points with the same score lie on a line perpendicular to the weight vector. Parallel lines represent other probabilities. A single line cannot isolate an island of positives surrounded by negatives. Compare KNN on rings, or add a squared-radius feature.
+
+## Fit first, choose an action second
+
+1. Initialize both weights and the bias to zero. Every probability starts at one half.
+2. For each row compare its probability with its label. Use the average gradient of log loss to update the parameters.
+3. Monitor held-out log loss. Choose a threshold using the relative cost of missed cases and unnecessary inspections.
+4. Freeze both model and threshold. Compute test precision, recall and a confusion matrix.
+
+A low threshold catches more positives but sends more items for inspection. Accuracy can mislead when positives are rare. A system that clears all 1,000 packages scores 99% accuracy if only ten need review, yet misses every positive.
+
+## When probabilities mislead
+
+Correlated observations can make a random split too optimistic. Split by shipment if packages from the same batch share defects. Check calibration by comparing predicted probabilities with observed rates in groups of similar scores. Extreme certainty on a wrong label carries a high loss.
+
+The model uses $O(d)$ learned numbers and $O(nd)$ work per full pass over $n$ packages with $d$ inputs. A prediction costs $O(d)$. On perfectly separable data unregularized likelihood can improve as the weight norm grows indefinitely. A penalty limits this growth. The reference scikit-learn example uses its default regularization.
 
 <Experiment>
 
-Compute z=w₁x+w₂y+b and p=1/(1+exp(−z)). Minimize average binary cross entropy. Each score derivative is p−c before averaging.
+Train until the regions separate. Keep the weights fixed and move the threshold from 0.5 to 0.8. Find a point that changes class and check which count changes in Evaluation.
 
 </Experiment>
+
+## Check your reasoning
+
+<details>
+<summary>If I lower the threshold, must precision fall?</summary>
+
+Recall cannot fall at fixed scores when positives exist. Precision can rise if the newly included group has a larger positive fraction than the previous group. Construct a ranked list with labels 1, 0, 1 and compare the first two with all three.
+
+</details>
+
+**Further reading** · James, Witten, Hastie and Tibshirani, *An Introduction to Statistical Learning*, chapter 4 on classification.
 
 </Learn>
 
 <Maths>
 
-## Calculation
+## Derive the sigmoid
 
-Compute z=w₁x+w₂y+b and p=1/(1+exp(−z)). Minimize average binary cross entropy. Each score derivative is p−c before averaging.
+Write $z=w_1x+w_2y+b$. Setting $\log(p/(1-p))=z$ implies $p=e^z(1-p)$. Collect the two terms involving $p$ and divide to get
 
-For two inputs, z = w₁x + w₂y + b. The positive-class probability is p = 1/(1 + exp(−z)). The boundary for threshold t is z = log(t/(1−t)) when 0 < t < 1. With the default threshold 0.5, the boundary is z = 0.
+$$
+p=\frac{e^z}{1+e^z}=\frac1{1+e^{-z}}.
+$$
 
-## Worked example
+For threshold $0<t<1$, predict one if $z\ge\log(t/(1-t))$. With $(x,y)=(2,1)$, weights $(1,-1)$ and zero bias, $z=1$ and $p=0.73106$. Threshold 0.8 requires a score of $\log 4=1.38629$. The decision becomes zero while the probability stays fixed.
 
-At x = 2, y = 1, w = (1, −1) and b = 0, the score is 1 and p is approximately 0.731. At threshold 0.8 this observation is classified as 0. The underlying score stays unchanged.
+## From likelihood to gradient
 
-## Learning
+The probability of observing class $c$ is $p^c(1-p)^{1-c}$. Multiplying across conditionally independent cases and taking a negative log gives a sum. Divide by $n$ to obtain mean binary cross-entropy.
 
-Differentiating the average negative Bernoulli log likelihood gives the average of (p−class) times each feature. The intercept has a feature value of one. A perfectly separable sample can drive unregularized weights to grow without a finite optimum.
+$$
+L=-\frac1n\sum_i[c_i\log p_i+(1-c_i)\log(1-p_i)].
+$$
+
+Differentiating the sigmoid gives $dp/dz=p(1-p)$. A single term has derivative $-c/p+(1-c)/(1-p)$ with respect to $p$. Multiply by $p(1-p)$ and simplify to $p-c$. Therefore $\partial L/\partial w_j$ is the average of $(p_i-c_i)x_{ij}$. Replace $x_{ij}$ with one for the bias derivative.
+
+## One full update
+
+| Input | Class | Initial $p-c$ | Weight contributions |
+|---|---:|---:|---|
+| (2,1) | 1 | −0.5 | −1, −0.5 |
+| (0,1) | 0 | 0.5 | 0, 0.5 |
+
+The mean weight gradient is $(-0.5,0)$ and the bias gradient is zero. With rate 0.2 the weights become $(0.1,0)$. Scores 0.2 and 0 give probabilities 0.54983 and 0.5. Loss falls from $\log 2$ to $(-\log 0.54983-\log 0.5)/2\approx0.64564$. For large scores use the equivalent stable expression $\max(z,0)-cz+\log(1+e^{-|z|})$ per row.
 
 </Maths>

@@ -1,0 +1,22 @@
+Two sensors follow the same moving object. Sending both readings may waste bandwidth. Projecting points onto a line keeps one number per observation. Store the direction once so the receiver can reconstruct the measurements.
+
+## Make a prediction
+
+Rotate an axis through the centered points (−1,−1) and (1,1). What angle keeps both points unchanged when projected?
+
+<Demo />
+
+## Work it out
+
+Along the horizontal axis the reconstructed points are (−1,0) and (1,0). Each loses squared distance 1. The original mean squared length is 2, so half the variation survives. A 45-degree line preserves both points exactly. PCA chooses the direction retaining most variation. High variance need not distinguish labels. 
+
+Fit the projection on training data only.
+
+## Try it in Python
+
+```python
+from sklearn.decomposition import PCA
+X = [[-1,-1],[1,1]]
+m = PCA(1).fit(X)
+print(m.inverse_transform(m.transform(X)))
+```

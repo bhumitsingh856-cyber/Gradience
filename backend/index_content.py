@@ -75,4 +75,7 @@ async def main():
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    # Psycopg requires a selector loop on Windows.
+    asyncio.run(
+        main(), loop_factory=asyncio.SelectorEventLoop if os.name == "nt" else None
+    )

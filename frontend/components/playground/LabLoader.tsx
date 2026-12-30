@@ -9,6 +9,12 @@ const Workspace = dynamic(() => import("@/components/playground/Workspace"), {
     </div>
   ),
 });
-export default function LabLoader({ id,standalone }: { id: Id;standalone?:boolean }) {
-  return <Workspace key={id} id={id} standalone={standalone}/>;
+export default function LabLoader({
+  id,
+  standalone,
+}: {
+  id: Id;
+  standalone?: boolean;
+}) {
+  return <Workspace key={id} id={id} standalone={standalone} />;
 }

@@ -137,17 +137,18 @@ export function Preview({ id }: { id: Id }) {
 export function Cards({ items }: { items: Id[] }) {
   return (
     <div className="cards">
-      {items.map((id,i) => (
+      {items.map((id, i) => (
         <Link key={id} href={"/learn/" + id} className={"card " + id}>
-          <span className="serial">{String(i+1).padStart(2,"0")}</span><Preview id={id} />
+          <span className="serial">{String(i + 1).padStart(2, "0")}</span>
+          <Preview id={id} />
           <div>
             <small>{registry[id][1]}</small>
-            <h3>
-              {registry[id][0]}
-              
-            </h3>
+            <h3>{registry[id][0]}</h3>
             <p>{registry[id][3]}</p>
-          </div><span className="level">{registry[id][4]}</span><ArrowUpRight size={19}/></Link>
+          </div>
+          <span className="level">{registry[id][4]}</span>
+          <ArrowUpRight size={19} />
+        </Link>
       ))}
     </div>
   );

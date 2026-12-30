@@ -176,65 +176,69 @@ export function Controls({ lab }: { lab: Lab }) {
       )}
       {simple(id) && <Convergence run={run} />}
       <hr />
-      <details><summary>Dataset</summary><div className="stack mt-4">
-      <p>
-        {data.length} observations · Seed {c.seed}
-      </p>
-      <select
-        aria-label="Preset"
-        value={kind}
-        onChange={(e) => set(e.target.value)}
-      >
-        {presets
-          .filter((p) => !isClass(id) || p !== "Clusters")
-          .map((p) => (
-            <option key={p}>{p}</option>
-          ))}
-      </select>
-      <Button
-        onClick={() => {
-          if (confirm("Replace the current dataset and reset training?"))
-            load({
-              ...c,
-              seed: c.seed + 1,
-              data: generate(kind, c.seed + 1, data.length),
-            });
-        }}
-      >
-        Regenerate data
-      </Button>
       <details>
-        <summary>Edit observations</summary>
-        <div className="tableScroll">
-          {data.map((p, i) => (
-            <div key={i} className="row">
-              <button onClick={() => lab.setState({ selected: i })}>
-                {i + 1}
-              </button>
-              {(["x", "y", "c"] as const)
-                .filter((a) => a !== "c" || isClass(id))
-                .map((a) => (
-                  <input
-                    key={a + String(p[a])}
-                    aria-label={a + " " + (i + 1)}
-                    type="number"
-                    defaultValue={p[a]}
-                    step="any"
-                    onBlur={(e) => {
-                      if (+e.target.value !== p[a])
-                        load({
-                          ...c,
-                          data: data.map((q, j) =>
-                            i === j ? { ...q, [a]: +e.target.value } : q,
-                          ),
-                        });
-                    }}
-                  />
-                ))}
+        <summary>Dataset</summary>
+        <div className="stack mt-4">
+          <p>
+            {data.length} observations · Seed {c.seed}
+          </p>
+          <select
+            aria-label="Preset"
+            value={kind}
+            onChange={(e) => set(e.target.value)}
+          >
+            {presets
+              .filter((p) => !isClass(id) || p !== "Clusters")
+              .map((p) => (
+                <option key={p}>{p}</option>
+              ))}
+          </select>
+          <Button
+            onClick={() => {
+              if (confirm("Replace the current dataset and reset training?"))
+                load({
+                  ...c,
+                  seed: c.seed + 1,
+                  data: generate(kind, c.seed + 1, data.length),
+                });
+            }}
+          >
+            Regenerate data
+          </Button>
+          <details>
+            <summary>Edit observations</summary>
+            <div className="tableScroll">
+              {data.map((p, i) => (
+                <div key={i} className="row">
+                  <button onClick={() => lab.setState({ selected: i })}>
+                    {i + 1}
+                  </button>
+                  {(["x", "y", "c"] as const)
+                    .filter((a) => a !== "c" || isClass(id))
+                    .map((a) => (
+                      <input
+                        key={a + String(p[a])}
+                        aria-label={a + " " + (i + 1)}
+                        type="number"
+                        defaultValue={p[a]}
+                        step="any"
+                        onBlur={(e) => {
+                          if (+e.target.value !== p[a])
+                            load({
+                              ...c,
+                              data: data.map((q, j) =>
+                                i === j ? { ...q, [a]: +e.target.value } : q,
+                              ),
+                            });
+                        }}
+                      />
+                    ))}
+                </div>
+              ))}
             </div>
-          ))}
+          </details>
         </div>
-      </details></div></details>
+      </details>
     </div>
   );
 }

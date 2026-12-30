@@ -75,12 +75,15 @@ for (const width of [390, 820, 1440])
     }
   });
 
-
 test("advanced classifiers fit real decision grids", async ({ page }) => {
   await page.goto("/advanced");
   for (const id of ["svm", "forest", "boosting"]) {
     await page.getByLabel("Advanced model").selectOption(id);
     await page.getByText("Fit classifier").click();
+    if (id === "forest")
+      await expect(
+        page.getByText("Forest votes for observation 1"),
+      ).toBeVisible({ timeout: 20000 });
     await expect(page.getByText(/Training accuracy/)).toBeVisible({
       timeout: 20000,
     });
@@ -107,16 +110,19 @@ test("inspection, drag, playback and practice", async ({ page }) => {
   await page.getByRole("button", { name: "Practice", exact: true }).click();
   await page.getByRole("button", { name: "Check result" }).click();
   await expect(page.getByText(/Challenge complete/)).toBeVisible();
+  await page
+    .getByPlaceholder("Round to three decimals if needed")
+    .fill("1.667");
+  await page.getByText("Check calculation", { exact: true }).click();
+  await expect(page.getByText(/Correct. Square 1/)).toBeVisible();
 });
 test("studio imports data into a workspace", async ({ page }) => {
   await page.goto("/datasets");
-  await page
-    .getByLabel("CSV file")
-    .setInputFiles({
-      name: "sample.csv",
-      mimeType: "text/csv",
-      buffer: Buffer.from("x,y\n1,3\n2,5\n3,7"),
-    });
+  await page.getByLabel("CSV file").setInputFiles({
+    name: "sample.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("x,y\n1,3\n2,5\n3,7"),
+  });
   page.once("dialog", (d) => d.accept());
   await page.getByText("Load selected columns").click();
   await page.getByText("Open in workspace").click();
@@ -132,12 +138,11 @@ test("diagnostic plots render for each model family", async ({ page }) => {
     ["logistic", "Active confusion matrix"],
     ["kmeans", "Elbow method"],
   ]) {
-    await page.goto("/learn/" + id+"#Playground");
+    await page.goto("/learn/" + id + "#Playground");
     await page.getByRole("button", { name: "Evaluation", exact: true }).click();
     await expect(page.getByText(title)).toBeVisible();
   }
 });
-
 
 import { ids } from "../algorithms";
 test("guest pages and all algorithms render", async ({ page: p }) => {
@@ -166,8 +171,21 @@ test("guest pages and all algorithms render", async ({ page: p }) => {
       timeout: 30000,
     });
     expect(response?.status(), path).toBe(200);
-    await expect(p.getByRole("heading", { level: 1 })).toBeVisible();
-    await p.waitForTimeout(300);
+    await expect(p.getByRole("heading", { level: 1 })).toBeVisible({
+      timeout: 30000,
+    });
+    if (path.startsWith("learn/")) {
+      for (const name of ["Learn", "Mathematics"]) {
+        await p.getByRole("button", { name, exact: true }).click();
+        await expect(p.locator(".prose>h2").first()).toBeVisible({
+          timeout: 20000,
+        });
+        await expect(p.locator(".katex-error"), path).toHaveCount(0);
+        expect(await p.locator(".prose").innerText()).not.toContain(
+          "Opening chapter",
+        );
+      }
+    } else await p.waitForTimeout(300);
     await expect(p.getByText("Something interrupted this lesson.")).toHaveCount(
       0,
     );
@@ -192,7 +210,6 @@ test("save, restore, edit and version", async ({ page: p }) => {
   await expect(p.getByText(/2 versions/)).toBeVisible();
 });
 
-
 test("public lessons persist notes and bookmarks without sign-in", async ({
   page,
 }) => {
@@ -215,7 +232,7 @@ test("light appearance survives navigation", async ({ page }) => {
   await page.getByLabel("Toggle theme").click();
   await expect(page.locator("html")).toHaveClass(/light/);
   await page.getByText("Start learning", { exact: true }).first().click();
-  await page.getByRole("button",{name:"Playground",exact:true}).click();
+  await page.getByRole("button", { name: "Playground", exact: true }).click();
   await expect(page.locator(".chart")).toBeVisible();
   await expect(page.locator("html")).toHaveClass(/light/);
   await expect(page.locator("main canvas")).toHaveCount(0);
@@ -256,4 +273,103 @@ test("divergence can be undone without losing the current data", async ({
   await expect(page.getByLabel("Jump to iteration")).toHaveValue("0");
   await page.getByRole("button", { name: "Evaluation", exact: true }).click();
   await expect(page.getByText(/validation fit diverged/)).toBeVisible();
+});
+
+test("worked data, guest sign-in, draft and section state", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/learn/linear#Mathematics");
+  await page.getByRole("button", { name: "Step 2", exact: true }).click();
+  await expect(page.locator(".prose")).toContainText("0.56147");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  page.once("dialog", (d) => d.accept());
+  await page.getByText("Load worked example").click();
+  await expect(page.locator(".controls")).toContainText("3 observations");
+  await page.getByLabel("Next iteration").click();
+  const loss = await page.locator(".panelhead code").innerText();
+  await page.getByRole("button", { name: "Ask AI", exact: true }).click();
+  await page.getByText("Continue as guest").click();
+  await page
+    .getByLabel("Question", { exact: true })
+    .fill("Explain the last update");
+  await page.getByText("Close tutor").click();
+  await page.getByText("Ask AI", { exact: true }).click();
+  await page.getByText("Continue as guest").click();
+  await expect(page.getByLabel("Question", { exact: true })).toHaveValue(
+    "Explain the last update",
+  );
+  await page.getByText("Close tutor").click();
+  await page.getByRole("button", { name: "Learn", exact: true }).click();
+  await page.getByRole("button", { name: "Playground", exact: true }).click();
+  await expect(page.locator(".panelhead code")).toHaveText(loss);
+});
+
+test("plane, projection and dendrogram respond to controls", async ({
+  page,
+}) => {
+  await page.goto("/advanced");
+  await page.getByText("Multiple regression", { exact: true }).click();
+  await page.getByText("Fit least-squares plane").click();
+  await expect(page.getByLabel("Weight 1 value")).not.toHaveValue("0.4");
+  await page.getByText("3D PCA", { exact: true }).click();
+  await page.getByText("Project onto axis").click();
+  await expect(page.getByText("Restore cloud")).toBeVisible();
+  await page.getByText("Hierarchical clustering", { exact: true }).click();
+  await page.getByLabel("Linkage").selectOption("single");
+  await page.getByLabel("Cut height value").fill("0");
+  await expect(page.getByText(/12 groups/)).toBeVisible();
+});
+
+test("studio shares its rows between comparison models", async ({ page }) => {
+  await page.goto("/datasets");
+  await page.getByText("Compare this dataset").click();
+  await expect(page.getByLabel("Use dataset from studio")).toBeChecked();
+  await expect(page.getByLabel("Task", { exact: true })).toBeDisabled();
+  await expect(page.locator("svg.chart")).toHaveCount(2);
+});
+
+import { course } from "../content/fundamentals/course";
+test("core lessons teach and grade at phone width", async ({ page }) => {
+  test.setTimeout(180000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const lesson of course) {
+    await page.goto("/course/" + lesson.id);
+    await expect(page.locator("figure.mini")).toBeVisible();
+    await expect(page.locator("pre")).toBeVisible();
+    await page.locator("form input").fill(lesson.answer);
+    await page.getByText("Check answer", { exact: true }).click();
+    await expect(page.getByText(/^Correct\./)).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      lesson.id,
+    ).toBeLessThanOrEqual(390);
+  }
+  await page.goto("/roadmap");
+  await expect(page.getByText("17 of 17 practiced")).toBeVisible();
+});
+test("guided descent and KNN worker redraw", async ({ page }) => {
+  await page.goto("/learn/descent");
+  await page.getByLabel("Learning rate value").fill("0.5");
+  await expect(page.locator(".mini")).toContainText("Squared error 0");
+  await page.goto("/learn/knn#Playground");
+  const layer = page.locator("svg.chart image");
+  await expect(layer).toHaveAttribute("href", /^data:image/);
+  const before = await layer.getAttribute("href");
+  await page.getByLabel("Neighbors · k value").fill("17");
+  await expect(layer).not.toHaveAttribute("href", before!);
+});
+
+test("concept code opens the lesson example in a disposable worker", async ({
+  page,
+}) => {
+  await page.goto("/course/paradigms");
+  await expect(page.locator("figure.mini")).toBeVisible();
+  await page.getByText("Edit and run this example").click();
+  await page.getByText("Run Python", { exact: true }).click();
+  await expect(page.locator("pre[role=status]")).toContainText("0.3", {
+    timeout: 60000,
+  });
 });

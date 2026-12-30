@@ -1,26 +1,73 @@
 <Learn>
 
-## The idea
+## When the residuals bend
 
-A straight line misses a U-shaped trend. Add powers of x as new columns so the line in feature space bends in the original plane.
+A greenhouse tracks yield against temperature. Cold days and very hot days both produce poor harvests. A line forced through the middle can leave negative residuals at both ends and positive ones near the center. A quadratic can represent a turning point.
 
-## When it helps
+Start with straight-line regression, powers and squared error. Give each observation several columns made from the same measurement. A degree-two fit sees temperature and its square. It learns one coefficient for each column and a shared intercept. It remains linear in the unknown coefficients, so the usual least-squares machinery still works.
 
-Use modest degrees for smooth trends. High powers magnify extrapolation error.
+## What degree controls
+
+A degree-one fit has a constant slope. A degree-two fit can turn once. A polynomial of degree $d$ has at most $d-1$ turning points because its derivative has degree at most $d-1$. These are possibilities, not required bends.
+
+Use a small degree first. Higher powers can follow noise, particularly near the edges where observations are sparse. A tiny training error says little about temperatures beyond the measured range. Compare validation RMSE and residual patterns. If plausible predictions must stay within tight physical bounds, a polynomial by itself offers no such guarantee.
+
+## Training in a different coordinate system
+
+The lab sets $u=x/4$ before expanding powers. At $x=4$, the eighth power drops from 65,536 to 1. This changes coefficient units and helps keep gradient steps manageable on the default dataset. It cannot fix every dataset. Fit a suitable scale using training data for real measurements.
+
+1. Lock the degree and transformation. Build powers from 1 through $d$ for every row.
+2. Initialize parameters, predict all rows and average their squared errors.
+3. Update every coefficient with its own column gradient. Check how the loss changes.
+4. Use the identical transformation for future observations. Library examples using raw powers have different coefficient units.
+
+## Cost and failure cases
+
+One gradient pass takes $O(nd)$ arithmetic with incremental powers. Stored features use $O(nd)$ memory or can be generated row by row with $O(d)$ working storage. Evaluate new points in $O(d)$ time using Horner’s rule. Repeated inputs cannot identify extra coefficients. Closely related columns can also make a fit unstable. Try a lower degree or ridge regularization.
 
 <Experiment>
 
-Build φⱼ=(x/4)ʲ for j=1…d and fit a weighted sum plus intercept. Each gradient step takes O(nd).
+Compare degrees one, two and six. Keep the sample fixed. Train each until its loss levels out. Look at the shape near the left and right limits as well as the validation error.
 
 </Experiment>
+
+## Check your reasoning
+
+<details>
+<summary>Will degree eight always reduce the displayed MSE?</summary>
+
+The minimum possible training MSE cannot increase because unused coefficients can equal zero. Finite gradient steps may leave the larger model far from that minimum. Validation MSE can also rise after convergence.
+
+</details>
+
+**Further reading** · James et al., *An Introduction to Statistical Learning*, chapter 7 on moving beyond linearity.
 
 </Learn>
 
 <Maths>
 
-## Calculation
+## From columns to gradients
 
-Build φⱼ=(x/4)ʲ for j=1…d and fit a weighted sum plus intercept. Each gradient step takes O(nd).
+Let $\phi(u)=(1,u,u^2,\ldots,u^d)$ and $\theta=(b,w_1,\ldots,w_d)$. Each row of the design matrix $A$ is one feature vector. For error $e_i=\phi(u_i)^T\theta-y_i$, differentiating the mean square gives
 
+$$
+\frac{\partial L}{\partial\theta_j}=\frac2n\sum_i e_iu_i^j,\qquad j=0,\ldots,d.
+$$
+
+Use $u^0=1$ for the intercept. Stacking the derivatives gives $2A^T(A\theta-y)/n$. At a minimum $A^TA\theta=A^Ty$. A full column rank matrix has a unique least-squares solution. Numerical implementations can solve directly by QR or SVD.
+
+## Fit three observations
+
+| $x$ | $u$ | $u^2$ | $y$ |
+|---:|---:|---:|---:|
+| −4 | −1 | 1 | 4 |
+| 0 | 0 | 0 | 1 |
+| 4 | 1 | 1 | 2 |
+
+At zero the errors are $(-4,-1,-2)$. Multiply them by each feature column and sum. The totals are $-7,2,-6$. Thus the gradient in intercept-first order is $(-14/3,4/3,-4)$. Rate 0.15 gives $(0.7,-0.2,0.6)$. The predictions become $1.5,0.7,1.1$, with MSE $(6.25+0.09+0.81)/3=2.3833$ down from 7.
+
+## Find the exact curve
+
+The middle row forces $b=1$. The others give $-w_1+w_2=3$ and $w_1+w_2=1$. Add them to obtain $2w_2=4$, then $w_1=-1$. The prediction at $x=2$ is $1-0.5+2(0.5)^2=1$. In raw units this curve is $1-x/4+x^2/8$. Its second derivative is $1/4$, so it bends upward everywhere.
 
 </Maths>

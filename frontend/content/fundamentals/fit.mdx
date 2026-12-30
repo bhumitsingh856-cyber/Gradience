@@ -1,0 +1,21 @@
+Imagine predicting next week’s sales from several small surveys. A constant guess ignores a real trend. A flexible rule may chase a different accident in every survey. The first problem is bias. The second is variance.
+
+## Make a prediction
+
+Three training samples give noisy target readings 6, 8 and 10 at a location where the true mean is 8. Blend each reading with a fixed baseline of 4. Predict which blend minimizes error against the true mean.
+
+<Demo />
+
+## Work it out
+
+At half strength the three predictions are 5, 6, 7. Their average is 6 so squared bias is (6 − 8)² = 4. Average squared distance from their own mean is (1 + 0 + 1) ÷ 3 = 0.667. Their sum equals mean squared error against 8. Future observations add irreducible noise. 
+
+In practice compare training and validation errors as complexity rises. Low training error alongside rising validation error suggests overfitting.
+
+## Try it in Python
+
+```python
+import numpy as np
+p = 4 + .5*(np.array([6,8,10])-4)
+print((p.mean()-8)**2,p.var(),((p-8)**2).mean())
+```

@@ -62,6 +62,16 @@ def compute(req: Fit):
     )
     return {
         "accuracy": m.score(x, y),
+        "trees": [
+            {
+                "score": float(tree.predict_proba(x[:1])[0, 1]),
+                "feature": int(tree.tree_.feature[0]),
+                "sample": indices[:6].tolist(),
+            }
+            for tree, indices in zip(m.estimators_, m.estimators_samples_, strict=True)
+        ]
+        if req.model == "forest"
+        else [],
         "grid": scores.tolist(),
         "support": getattr(m, "support_", np.array([])).tolist(),
         "importance": getattr(m, "feature_importances_", np.array([])).tolist(),

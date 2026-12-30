@@ -1,0 +1,21 @@
+Three independent reviewers estimate the chance that a message is spam. Two are barely convinced. One is strongly against. Whether you count votes or average confidence can reverse the decision.
+
+## Make a prediction
+
+Change the third score. The other two stay at 0.51 and 0.55. Compare the share of positive votes with the mean probability.
+
+<Demo />
+
+## Work it out
+
+At 0.02 the total is 1.08. Divide by three to get 0.36. Two of three votes are positive at 0.5. 
+
+A random forest averages tree probabilities. It samples rows with replacement and varies available features so that errors differ. Boosting fits corrections in sequence. Near-identical errors limit the benefit of averaging.
+
+## Try it in Python
+
+```python
+from statistics import mean
+p = [.51,.55,.02]
+print(mean(p),mean(x>=.5 for x in p))
+```

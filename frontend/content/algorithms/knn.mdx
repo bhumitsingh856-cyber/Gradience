@@ -1,27 +1,78 @@
 <Learn>
 
-## The idea
+## Borrow a label from nearby examples
 
-Predict by asking nearby observations to vote.
+A field scientist finds a leaf with unfamiliar markings. She looks up measured leaves of similar length and width, then counts their species. K-nearest neighbors (KNN) makes this comparison explicit. It stores labeled examples and delays most computation until a query arrives.
 
-## When it helps
+You need the Pythagorean theorem, sorting and proportions. Here the two axes are measurements and color is the class. Think of the plotted points as a reference collection. The task is to label a new location without assuming one straight boundary can separate the colors.
 
-A flexible local classifier. Rescale features so a large unit does not dominate distance.
+## What counts as nearby?
+
+1. Choose the distance and a positive integer $k$ using validation data.
+2. Measure the query’s distance from every training point. Sort from smallest to largest.
+3. Retain up to $k$ examples. Divide the number of positive labels by the number retained.
+4. Compare this score with a threshold. In regression the analogous prediction averages numerical targets.
+
+With one neighbor the nearest example owns a polygonal region. More neighbors combine adjacent regions into a vote. A single mislabel can carve out a small island at $k=1$. A very large neighborhood can swallow an entire rare class. In the limit of including all rows, every query receives the same score.
+
+## Units can change the answer
+
+Suppose length is measured in millimeters and width in meters. A 10 millimeter length difference contributes 100 to squared distance. A physically equal width difference contributes 0.0001. Fit a scaler on the training data, reuse it on each query and validate whether equal weighting is sensible. Remove constant features or assign them scale one.
+
+Euclidean proximity is useful when nearby cases tend to share labels. Irrelevant coordinates and high dimensions can make distances nearly indistinguishable. Logistic regression offers cheaper predictions when one linear boundary is sufficient.
+
+## Evaluating a memory-based model
+
+A training row is its own nearest neighbor. Perfect training accuracy can coexist with poor generalization. Use a held-out set or leave each query out of its reference collection. Compare recall and precision across values of $k$. An odd count avoids a balanced binary vote at threshold 0.5. Equidistant candidates can still tie for the last position.
+
+Storing $n$ rows of $d$ features costs $O(nd)$ memory. This implementation computes $O(nd)$ distances per query and spends $O(n\log n)$ time sorting, with $O(n)$ temporary space. Selection or a spatial index can reduce the work for larger collections.
 
 <Experiment>
 
-Sort Euclidean distances. The fraction of positive labels among the closest k estimates P(1). A query here costs O(n log n). Training points include themselves.
+Select a point near a color boundary. Increase the neighbor count from one to seven. Count positive neighbors at each setting. Check whether the displayed probability can change without a class change.
 
 </Experiment>
+
+## Check your reasoning
+
+<details>
+<summary>Could adding a useless feature change a prediction?</summary>
+
+Add a third coordinate of 100 to the first row and zero to the others and the query. The first squared distance becomes 10,001. The nearest three now contain only one positive. The label changes despite identical original measurements.
+
+</details>
+
+**Further reading** · James et al., *An Introduction to Statistical Learning*, chapter 2 on the bias–variance trade-off and KNN.
 
 </Learn>
 
 <Maths>
 
-## Calculation
+## Derive the vote
 
-Sort Euclidean distances. The fraction of positive labels among the closest k estimates P(1). A query here costs O(n log n). Training points include themselves.
+For binary label $c$ the expected value conditional on location is $0P(c=0\mid x)+1P(c=1\mid x)=P(c=1\mid x)$. Assume this probability varies little in a small neighborhood $N$. Estimate it with a constant $p$ by minimizing local squared loss.
 
-Distance between (a,b) and (c,d) is √((a−c)²+(b−d)²). Sort ascending, then average the closest k binary labels. Labels 1, 1 and 0 yield a positive score of 2/3. A query included in its own training set has zero self-distance, so check held-out data to measure generalization.
+$$
+J(p)=\sum_{i\in N}(p-c_i)^2,\qquad J'(p)=2|N|p-2\sum_{i\in N}c_i.
+$$
+
+The derivative vanishes at the label average and the second derivative is positive. With equal misclassification costs the expected cost of predicting one is $1-p$, versus $p$ for zero. Choose one at $p\ge 1/2$ under a positive tie rule.
+
+## Compute one query
+
+For $q=(1,1)$ use $d(q,x)=\sqrt{(q_1-x_1)^2+(q_2-x_2)^2}$. Square roots preserve ordering.
+
+| Row | Squared distance | Label |
+|---|---:|---:|
+| (1,2) | 0 + 1 = 1 | 1 |
+| (2,2) | 1 + 1 = 2 | 1 |
+| (3,1) | 4 + 0 = 4 | 0 |
+| (1,4) | 0 + 9 = 9 | 0 |
+
+For $k=3$, the score is $(1+1+0)/3=2/3$. At 0.5 predict one. At 0.7 predict zero. If false negatives cost three times as much as false positives, compare $3p$ with $1-p$. The implied threshold falls to $1/4$, assuming the scores are calibrated.
+
+## A geometric edge case
+
+Two identical coordinates with opposite labels both have distance zero. Taking only one makes the answer depend on ordering. Taking both gives a score of one half. Check duplicate measurements before interpreting the apparent certainty of a one-neighbor result.
 
 </Maths>

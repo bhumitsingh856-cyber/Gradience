@@ -1,0 +1,25 @@
+## Which separating boundary should win?
+
+Suppose two sets of points are separated by a gap. Many lines can classify the training set perfectly. A support vector machine chooses a boundary with room on both sides. The closest constraints determine that room. Their observations are called support vectors.
+
+Start with a dot product and a perpendicular distance. Convert the class labels from zero and one to $y_i\in\{-1,1\}$. With score $f(x)=w^Tx+b$ the class is determined by the sign. The signed confidence in a training label is the **functional margin** $y_i f(x_i)$. Multiplying the weights and bias by a positive constant leaves the line unchanged, so this quantity alone cannot measure physical distance.
+
+## Normalize the gap
+
+Move a point $x$ along $w$ by an amount $a$ to reach the boundary. Substitution gives $f(x-aw)=f(x)-a\|w\|^2=0$. Thus perpendicular distance is $|f(x)|/\|w\|$. Scale the nearest training scores to −1 and +1. The strip between these contours has width $2/\|w\|$. Maximizing that width is equivalent to minimizing $\|w\|^2/2$ subject to $y_if(x_i)\ge1$.
+
+Allow a shortfall $\xi_i\ge0$ per example and charge $C\xi_i$. The cheapest feasible shortfall is $\max(0,1-y_if(x_i))$. Substituting gives the soft-margin objective.
+
+$$
+\frac12\|w\|^2+C\sum_i\max(0,1-y_if(x_i)).
+$$
+
+For one-dimensional negatives at −3 and −1 and positives at 1 and 4, the widest separating strip has edges −1 and 1. Weight 1 and bias 0 yield width 2 and zero hinge loss. Add a positive at −0.5 and it contributes 1.5 to the hinge sum. A larger $C$ makes the optimizer more willing to narrow the strip to accommodate it.
+
+## Curves from similarities
+
+A kernel replaces dot products by similarities. The radial kernel $K(x,z)=\exp(-\gamma\|x-z\|^2)$ gives nearby points stronger influence. At distance two with $\gamma=0.5$, similarity is $e^{-2}\approx0.135$. Double gamma and the same value falls to approximately 0.018. The new score is a weighted sum of similarities to support vectors plus a bias. Dashed score contours in a nonlinear input plot need not have constant physical separation.
+
+Try Circles with a linear kernel. Then fit the radial kernel and vary gamma. Check whether an isolated training point gains its own region. Compare on held-out rows before choosing settings. Scale inputs within each training fold. Prediction with $s$ support vectors takes about $O(sd)$ work for $d$ features and a radial kernel. A full training kernel matrix would use $O(n^2)$ entries. Kernel solvers can cache portions to conserve memory.
+
+**Check** · If you double both weights and bias, which properties change? Scores double. The sign and perpendicular distances stay fixed. A decision score is not a calibrated probability.

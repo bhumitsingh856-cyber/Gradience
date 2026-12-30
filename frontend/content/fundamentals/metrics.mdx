@@ -1,0 +1,19 @@
+A detector scores images for signs of generation. An editor decides which images to review. The score ranks suspicion. The threshold turns that ranking into an action. Compare decisions with verified labels before treating a flag as evidence.
+
+## Make a prediction
+
+Real images score 0.2, 0.4 and 0.7. Generated images score 0.3, 0.8 and 0.9. Raise the threshold. Which mistake becomes less frequent?
+
+<Demo />
+
+## Work it out
+
+At 0.5 there are two true positives and one false alarm. One generated image slips through and two real ones pass correctly. Precision is 2 correct flags out of 3 flags. Recall is 2 found out of 3 generated. At 0.8 precision rises to one while recall stays the same. Scores can change with new generators, so retest on recent examples.
+
+## Try it in Python
+
+```python
+from sklearn.metrics import confusion_matrix
+s = [.2,.4,.7,.3,.8,.9]
+print(confusion_matrix([0,0,0,1,1,1],[v>=.5 for v in s]))
+```

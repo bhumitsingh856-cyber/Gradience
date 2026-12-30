@@ -1,26 +1,79 @@
 <Learn>
 
-## The idea
+## Pay for unstable slopes
 
-A large slope can make predictions fragile. Charge a quadratic cost for large weights.
+Imagine estimating energy use from two sensors that almost duplicate each other. One coefficient can rise while the other falls with little change in fitted values. A small measurement error might then swing both estimates wildly. Ridge regression puts a price on large coefficients.
 
-## When it helps
+Review the mean squared error of a line, variance and derivatives. The playground isolates the effect on one slope. In larger models the same principle stabilizes correlated features.
 
-Useful with noisy or correlated features. Scale columns first since penalties depend on units.
+## What the penalty buys
+
+Ordinary least squares optimizes the training fit. Ridge adds $\lambda$ times the sum of squared weights. The intercept stays free so changing the origin of the target does not change the price. At zero penalty we recover least squares. As $\lambda$ grows the slope moves toward zero and predictions approach the target mean.
+
+A biased slope can yield lower average test error because it varies less across training samples. This is the **bias–variance trade-off**. A large penalty can erase a real signal, so validation has to decide how much shrinkage is useful.
+
+## Choosing units and strength
+
+A weight of 10 per kilometer becomes 0.01 per meter. Squaring these numbers gives dramatically different penalties for the same relationship. Standardize every feature using training means and scales before comparing penalties. Handle constant columns separately.
+
+1. Reserve test observations and choose a grid of strengths including zero.
+2. Fit the scaler within each training fold. Fit ridge and score the held-out rows with RMSE.
+3. Compare average scores and their variation. Refit at the selected strength using all development data.
+4. Transform each new row with the stored scaler. Multiply by learned weights and add the intercept.
+
+The playground uses a mean loss. A library that sums squared errors needs a penalty multiplied by the training count. The Python reference applies this conversion.
+
+## Geometry and cost
+
+In two dimensions the set of coefficients with a fixed upper bound on squared length is a disk. Picture expanding loss ellipses until one touches it. A smooth boundary generally leaves both coefficients nonzero. Lasso has corners on the axes and often selects fewer variables.
+
+A gradient pass takes $O(nd)$ time and $O(d)$ parameter memory for $n$ rows and $d$ inputs. A dense normal-equation solve takes $O(nd^2+d^3)$ time and $O(d^2)$ extra storage. Prediction remains a dot product. Shrinkage alone cannot represent curvature or protect against gross target outliers.
 
 <Experiment>
 
-Add λw² to MSE. Its derivative adds 2λw to the gradient. The bias is unpenalized.
+Keep the noisy data fixed, train at zero penalty, then raise the strength. Compare slope, training MSE and the penalized objective separately. Does the predicted value near the mean input move as much as a prediction near the edge?
 
 </Experiment>
+
+## Check your reasoning
+
+<details>
+<summary>Does doubling the dataset change the answer?</summary>
+
+Duplicating every row leaves the mean loss and penalty unchanged. A solver using summed errors would require twice the regularization coefficient to obtain the same solution.
+
+</details>
+
+**Further reading** · Hastie, Tibshirani and Friedman, *The Elements of Statistical Learning*, section 3.4 on shrinkage methods.
 
 </Learn>
 
 <Maths>
 
-## Calculation
+## Derive the one-feature solution
 
-Add λw² to MSE. Its derivative adds 2λw to the gradient. The bias is unpenalized.
+Let $J=\sum_i(wx_i+b-y_i)^2/n+\lambda w^2$. Differentiation in $b$ still gives $b=\bar y-w\bar x$. Write $u_i=x_i-\bar x$ and $v_i=y_i-\bar y$. After substitution the residual in prediction-first order is $wu_i-v_i$.
 
+$$
+J'(w)=2w\left(\frac{\sum u_i^2}{n}+\lambda\right)-2\frac{\sum u_iv_i}{n}.
+$$
+
+Define $V=\sum u_i^2/n$ and $C=\sum u_iv_i/n$. Solving gives $w=C/(V+\lambda)$. Relative to the unpenalized slope, the shrinkage factor is $V/(V+\lambda)$ for $V>0$. At $V=0$ and positive penalty the optimum has zero slope.
+
+## Numbers you can verify
+
+Use $(0,1),(1,3),(2,5)$. Means are 1 and 3. The centered columns are $(-1,0,1)$ and $(-2,0,2)$. Then $V=2/3$ and $C=4/3$. With $\lambda=2/3$, the slope is 1 and bias 2.
+
+| Model | Predictions | MSE | Penalty | Total |
+|---|---|---:|---:|---:|
+| Exact fit | 1, 3, 5 | 0 | 8/3 | 8/3 |
+| Ridge | 2, 3, 4 | 2/3 | 2/3 | 4/3 |
+| Mean | 3, 3, 3 | 8/3 | 0 | 8/3 |
+
+At the ridge solution the MSE slope derivative is $2(Vw-C)=-4/3$. The penalty contributes $2\lambda w=4/3$. They cancel. During descent subtract the rate times their **sum**.
+
+## Many features
+
+For centered inputs $X$ and centered targets $v$, setting $2X^T(Xw-v)/n+2\lambda w=0$ yields $(X^TX+n\lambda I)w=X^Tv$. Each eigenvalue of the Gram matrix rises by $n\lambda$. With a positive penalty even a zero eigenvalue becomes positive. Solve the system, then restore the intercept from the means.
 
 </Maths>

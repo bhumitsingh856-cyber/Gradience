@@ -21,8 +21,8 @@ async def events(uid, payload):
         ):
             if kind == "custom":
                 yield event("token", change)
-            elif "retrieve" in change:
-                sources = change["retrieve"]["sources"]
+            elif "prepare" in change:
+                sources = change["prepare"]["sources"]
                 yield event("sources", sources)
             elif "explain" in change:
                 answer = change["explain"]["reply"]

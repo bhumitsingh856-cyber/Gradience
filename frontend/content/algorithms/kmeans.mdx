@@ -1,35 +1,70 @@
 <Learn>
 
-## The idea
+## Where should the depots go?
 
-Group observations around representative means. Think of repeatedly relocating meeting points to the centers of their assigned groups.
+A delivery team can build three depots. Each address will use its closest depot. Place pins on a map, color the addresses by their nearest pin, then move each pin to the center of its color group. Repeat. This is Lloyd’s algorithm for K-Means.
 
-## When it helps
+You need distances, averages and squared errors. No training labels are supplied. The user chooses the number $k$ of groups. The model learns $k$ locations called centroids. Each represents a typical location, which may fall between actual observations. Squared straight-line distance is a convenient cost. If streets or rivers determine travel time, it may be a poor business objective.
 
-Best for compact, similarly sized clusters. Outliers pull means away.
+## Two smaller problems
+
+Solving simultaneously for every assignment and location is hard. Freeze the locations and each address can independently minimize its bill. Freeze the assignments and each location becomes an average. These two exact solutions alternate until assignments stabilize or a step limit is reached.
+
+A future address uses the closest final centroid. Boundaries are perpendicular bisectors. Each region is convex, so two crescents that wrap around one another are a poor match. Compare DBSCAN when connectivity matters.
+
+## Initialization and evaluation
+
+Random starts can place several centers in one natural group. K-Means++ chooses the first point at random, then samples new points in proportion to squared distance from their nearest existing center. Remote areas get a better chance. Repeat across seeds because different starts can still reach different local minima.
+
+Inertia sums squared distances. Its best possible value cannot increase with $k$. Look for diminishing returns in the elbow chart, then compare group stability and silhouette scores. With mean within-cluster distance $a$ and smallest mean distance to another cluster $b$, silhouette is $(b-a)/\max(a,b)$ when defined. Near one suggests separation. Negative values flag a potentially better neighboring cluster. A single group cannot support this comparison.
+
+## Limits of the map
+
+Standardize features when their units would give one axis arbitrary dominance. Extreme points pull means away from dense groups. Duplicates can produce coincident centers. This simulator keeps an empty center in place. Some libraries relocate it, so final runs can differ. Group numbers are arbitrary.
+
+For $n$ points in $d$ dimensions, one assignment pass costs $O(nkd)$, then averaging costs $O(nd)$. Store $O(kd)$ center coordinates and $O(n)$ assignments beyond the data. One new address costs $O(kd)$.
 
 <Experiment>
 
-Assign to the nearest center then average each group. Empty centers stay fixed. Each step costs O(nk). Inertia cannot increase, but the result can be a local minimum.
+Start with two centers on three visible clouds. Step until inertia stabilizes. Repeat with three, then four. Which change produces a larger improvement? Compare two initializations before choosing.
 
 </Experiment>
+
+## Check your reasoning
+
+<details>
+<summary>Can zero inertia be a bad result?</summary>
+
+With a center at every distinct data point, every training cost is zero. There may be no useful compression or meaningful customer segmentation. Explain what the centers will be used for before picking their number.
+
+</details>
+
+**Further reading** · Hastie, Tibshirani and Friedman, *The Elements of Statistical Learning*, section 14.3 on cluster analysis.
 
 </Learn>
 
 <Maths>
 
-## Calculation
+## Why is the mean optimal?
 
-Assign to the nearest center then average each group. Empty centers stay fixed. Each step costs O(nk). Inertia cannot increase, but the result can be a local minimum.
+Let $z_i$ select the center for point $x_i$. Minimize $J=\sum_i\|x_i-\mu_{z_i}\|^2$. Fix the assignments. For one group $S$ the gradient with respect to its center is $2|S|\mu-2\sum_{i\in S}x_i$. Setting this to zero yields its mean $\bar x$. Positive curvature $2|S|$ along every coordinate proves a unique minimum for a nonempty group.
 
-Assign a point to the closest centroid using Euclidean distance. Move each nonempty center to the arithmetic mean of its assigned rows. The mean minimizes the within-group sum of squared distances. Reassignment cannot increase that objective, so inertia is nonincreasing in exact arithmetic.
+Equivalently, write $x_i-\mu=(x_i-\bar x)+(\bar x-\mu)$. The cross term vanishes when summed because centered points sum to zero. The extra cost of moving the center is exactly $|S|\|\bar x-\mu\|^2$.
 
-## Example
+## Assign, move, repeat
 
-For points (0,0), (2,0) and (9,0) with initial centers (0,0) and (9,0), the first two join center one. The new centers are (1,0) and (9,0). Inertia decreases from 4 to 2. The label numbers are arbitrary.
+Begin at $(0,0)$ and $(9,0)$. All second coordinates vanish, so the squared distances reduce to one-dimensional squares.
 
-## Picking k
+| Address | Cost to 0 | Cost to 9 | Group |
+|---:|---:|---:|---|
+| 0 | 0 | 81 | A |
+| 2 | 4 | 49 | A |
+| 9 | 81 | 0 | B |
 
-Evaluate several seeds and k values. Inertia usually falls with more centers, so decreasing inertia alone is not a model selection criterion. Look for diminishing returns and compare silhouette scores when defined.
+Initial inertia is $0+4+0=4$. Move A to $(0+2)/2=1$ and leave B at 9. Reassign using the new midpoint 5. The partition stays fixed and inertia drops to $1+1+0=2$. A new address at 6 goes to B because $9<25$ in squared distance.
+
+## Geometry of a tie
+
+Expand $\|x-u\|^2=\|x-v\|^2$ and cancel the shared $x^Tx$. The boundary is $2(v-u)^Tx=\|v\|^2-\|u\|^2$. Its normal points between the centers. The assignment and update steps each minimize with the other variable fixed, so the objective cannot rise in exact arithmetic. This argument gives no guarantee of finding the best joint partition.
 
 </Maths>

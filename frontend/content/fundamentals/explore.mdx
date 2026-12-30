@@ -1,0 +1,19 @@
+A café records five order amounts. Before forecasting sales, find out what a row means. Are refunds negative orders? Is each receipt counted once? A chart of raw values can reveal a bulk order hidden by a summary statistic.
+
+## Make a prediction
+
+Change the last receipt. Will the middle order react as strongly as the average?
+
+<Demo />
+
+## Work it out
+
+For 2, 3, 4, 5 and 36 the total is 50. The mean is 10, while the sorted middle value is 4. The mean uses every amount. The median depends on position. A large gap suggests inspecting the tail. Check receipts by store and time before discarding unusual values. A wholesale order may be valid and worth forecasting separately.
+
+## Try it in Python
+
+```python
+from statistics import mean, median
+sales = [2,3,4,5,36]
+print(sorted(sales),mean(sales),median(sales))
+```

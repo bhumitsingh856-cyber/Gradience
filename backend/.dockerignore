@@ -1,0 +1,15 @@
+node_modules
+.next
+.venv
+.cache
+.env*
+__pycache__
+.pytest_cache
+.ruff_cache
+public/python
+public/monaco
+test-results
+playwright-report
+coverage
+*.tsbuildinfo
+.git

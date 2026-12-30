@@ -1,0 +1,29 @@
+## Why combine trees?
+
+An individual decision tree is easy to follow. Replace just a few training observations and the first split can change, producing a different tree. A random forest tries to reduce that variability by averaging predictions from trees that make different errors.
+
+Imagine asking several survey teams to estimate support for a proposal. Each gets a sample of the survey responses. If every team sees exactly the same sample and uses the same rule, averaging adds little. In a forest we vary both the rows a tree sees and the features it considers at each split.
+
+## Sample with replacement
+
+Draw $n$ row indices independently from $n$ rows. A row can appear several times. Its probability of being omitted is $(1-1/n)^n$ because it must miss every draw. This tends toward $e^{-1}\approx0.368$. A row omitted by a particular tree can serve as a check for that tree. Averaging such predictions produces an out-of-bag estimate when enough trees omitted that row.
+
+For four observations A, B, C and D, a bootstrap sample might be C, B, B, A. Row D is available for checking. The duplicate changes impurity counts. At each node the lab’s two-feature classifier initially considers one randomly chosen feature, searching further if it cannot find a valid split.
+
+## Average the evidence
+
+Suppose three trees assign positive probabilities 0.51, 0.55 and 0.02 to the same case. Two trees vote positive, yet the mean probability is $1.08/3=0.36$. A classifier that averages leaf probabilities predicts zero at a half threshold. Open the forest votes after fitting and compare these two rules.
+
+For $B$ predictions with equal variance $\sigma^2$ and common pairwise correlation $\rho$, sum the $B$ variances and $B(B-1)$ covariances, then divide by $B^2$.
+
+$$
+\operatorname{Var}(\bar f)=\sigma^2\left(\rho+\frac{1-\rho}{B}\right).
+$$
+
+With variance 1 and correlation 0.2, a ten-tree average has variance 0.28. A hundred trees give 0.208. More trees reduce the independent component while shared error persists. This calculation describes variation in a score across repeated training samples.
+
+## Inspect and validate
+
+Compare shallow and deep forests on the same sample. Look for a jagged training boundary and check whether increasing tree count stabilizes it. Impurity importance accumulates weighted reductions in class mixing. It can favor features with more possible splits. Correlated features can share credit. A useful cross-check is to shuffle one feature in validation data and measure the score drop.
+
+One prediction visits at most $Bh$ splits for depth $h$. Storage grows with the total number of nodes. Independent trees can be fitted in parallel. The teaching API limits tree count, depth and parallel work to keep experiments small. For ordered data, reserve a later period for evaluation instead of relying on a random bootstrap alone.

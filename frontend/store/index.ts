@@ -44,7 +44,8 @@ export const validate = (c: Config) => {
   const safe = config.parse(c);
   if (isClass(c.id) && c.data.some((p) => p.c > 1))
     throw Error("Use binary classes 0 and 1.");
-  if (!Number.isFinite(init(safe).loss) || init(safe).loss > 1e12)
+  const loss = init(safe).loss;
+  if (!Number.isFinite(loss) || loss > 1e12)
     throw Error("Rescale the dataset before training.");
   return safe;
 };

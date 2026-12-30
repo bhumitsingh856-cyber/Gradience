@@ -1,0 +1,24 @@
+An online shop trains a delivery model using distance in kilometres. A new app sends metres. The model still returns numbers, but the predictions become meaningless. A pipeline packages transformations with the model. An input contract guards units and missing fields.
+
+## Make a prediction
+
+A training distance has mean 10 and standard deviation 5. Change a new distance. Compare the correct standardized value with one computed after accidentally using a new mean of 15.
+
+<Demo />
+
+## Work it out
+
+At 20 km the training transform gives (20 − 10) ÷ 5 = 2. Refitting the center to 15 gives 1. That change reaches every downstream coefficient. 
+
+Version the complete pipeline, validate ranges, monitor input drift and compare errors when actual outcomes arrive. A changed input distribution is a warning, not proof of a performance drop. Keep a previous version for rollback.
+
+## Try it in Python
+
+```python
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LinearRegression
+model = make_pipeline(StandardScaler(),LinearRegression())
+model.fit([[5],[15]],[12,32])
+print(model.predict([[20]]))
+```

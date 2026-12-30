@@ -26,7 +26,11 @@ import {
   type Saved,
   num,
 } from "@/lib/local";
-import { units } from "@/lib/path";
+import Vectors from "@/content/mathematics/vectors.mdx";
+import Validation from "@/content/fundamentals/general.mdx";
+import "katex/dist/katex.min.css";
+import { Curriculum } from "./Course";
+import { units } from "@/content/fundamentals/path";
 import { Cards } from "@/components/Cards";
 import { Button } from "@/components/ui";
 import { Range } from "@/components/ui/Range";
@@ -75,7 +79,8 @@ export function Explorer() {
   return (
     <>
       <Link className="link" href="/advanced">
-        Explore SVM, Random Forest and Gradient Boosting →
+        Advanced labs · Multiple regression, 3D PCA, hierarchical clustering,
+        SVM and ensembles →
       </Link>
       <input
         aria-label="Search algorithms"
@@ -119,6 +124,8 @@ export function Roadmap() {
     [answers, set] = useState<Record<number, number>>({});
   return (
     <>
+      <Curriculum />
+      <h2>Module reviews and algorithm labs</h2>
       {units.map(([name, topic, body, items, q, choices, correct], i) => (
         <details className="box" key={name} open={i === 0}>
           <summary>
@@ -129,6 +136,21 @@ export function Roadmap() {
             <small>{i ? "Builds on " + units[i - 1][0] : "Start here"}</small>
             <h3>{topic}</h3>
             <p>{body}</p>
+            {i === 8 && (
+              <article className="prose">
+                <Validation />
+              </article>
+            )}
+            {i === 0 && (
+              <Link className="link" href="/math">
+                Work through vectors and matrices →
+              </Link>
+            )}
+            {[5, 7, 9].includes(i) && (
+              <Link className="link" href="/advanced">
+                Try the advanced labs →
+              </Link>
+            )}
             <div className="row flex-wrap">
               {items.map((a) => (
                 <Link key={a} className="btn outlineBtn" href={"/learn/" + a}>
@@ -413,44 +435,52 @@ export function MathPage() {
     [y, setY] = useState(-1),
     r = linearStats(generate("Linear"), x, y);
   return (
-    <div className="split">
-      <div className="box stack">
-        <h2>Explore a vector</h2>
-        <Range label="x" value={x} onChange={setX} />
-        <Range label="y" value={y} onChange={setY} />
-        <svg viewBox="0 0 240 240" style={{ maxHeight: 270 }}>
-          <path d="M0 120h240M120 0v240" stroke="var(--muted)" />
-          <path
-            d={"M120 120l" + 20 * x + " " + -20 * y}
-            stroke="#f5a524"
-            strokeWidth="3"
-          />
-          <circle cx={120 + x * 20} cy={120 - y * 20} r="5" fill="#46b992" />
-        </svg>
-        <code>
-          ‖v‖ = √(x² + y²) ≈ {num(Math.hypot(x, y))} · v · (1, 2) ={" "}
-          {num(x + 2 * y)}
-        </code>
+    <>
+      <div className="split">
+        <div className="box stack">
+          <h2>Explore a vector</h2>
+          <Range label="x" value={x} onChange={setX} />
+          <Range label="y" value={y} onChange={setY} />
+          <svg viewBox="0 0 240 240" style={{ maxHeight: 270 }}>
+            <path d="M0 120h240M120 0v240" stroke="var(--muted)" />
+            <path
+              d={"M120 120l" + 20 * x + " " + -20 * y}
+              stroke="#f5a524"
+              strokeWidth="3"
+            />
+            <circle cx={120 + x * 20} cy={120 - y * 20} r="5" fill="#46b992" />
+          </svg>
+          <code>
+            ‖v‖ = √(x² + y²) ≈ {num(Math.hypot(x, y))} · v · (1, 2) ={" "}
+            {num(x + 2 * y)}
+          </code>
+        </div>
+        <div className="box stack">
+          <h2>From vectors to gradients</h2>
+          <p>
+            Interpret your two coordinates as a slope and intercept. For a row
+            with input t, the prediction is their dot product with (t, 1). Here
+            is the average loss on 36 seeded points.
+          </p>
+          <pre>
+            MSE = {num(r.loss)}
+            {"\n"}∇L = ({num(r.dw)}, {num(r.db)})
+          </pre>
+          <p>
+            Try moving each coordinate in the direction opposite its gradient. A
+            sufficiently small move decreases the loss.
+          </p>
+          <Link className="link" href="/learn/descent">
+            Inspect the loss landscape →
+          </Link>
+        </div>
       </div>
-      <div className="box stack">
-        <h2>From vectors to gradients</h2>
-        <p>
-          Interpret your two coordinates as a slope and intercept. For a row
-          with input t, the prediction is their dot product with (t, 1). Here is
-          the average loss on 36 seeded points.
-        </p>
-        <pre>
-          MSE = {num(r.loss)}
-          {"\n"}∇L = ({num(r.dw)}, {num(r.db)})
-        </pre>
-        <p>
-          Try moving each coordinate in the direction opposite its gradient. A
-          sufficiently small move decreases the loss.
-        </p>
-        <Link className="link" href="/learn/descent">
-          Inspect the loss landscape →
-        </Link>
-      </div>
-    </div>
+      <article
+        className="prose"
+        style={{ width: "100%", maxWidth: 760, margin: "36px auto" }}
+      >
+        <Vectors />
+      </article>
+    </>
   );
 }

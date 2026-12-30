@@ -1,0 +1,26 @@
+A recommendation system compares two shoppers using visits and dollars. A hundred dollars can overwhelm a difference of two visits just because the numbers are bigger. First resolve duplicate accounts, missing amounts and unit mismatches. Missing spending may mean a tracking failure, while zero means a recorded absence of spending.
+
+## Make a prediction
+
+Compare the two squared contributions to distance. Divide the money difference by a typical spread of 50 dollars. Which coordinate now dominates?
+
+<Demo />
+
+## Work it out
+
+A two-visit gap contributes 2² = 4. A 100-dollar gap contributes 10,000. After division by 50 it contributes 4. 
+
+Standardization subtracts the training mean then divides by training standard deviation. Centering cancels when subtracting two rows. 
+
+For a constant column use a safe scale of one. Fit imputers and scalers on training rows only.
+
+## Try it in Python
+
+```python
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler
+import numpy as np
+X = [[1,50],[2,np.nan],[3,150]]
+clean = SimpleImputer(strategy='median').fit_transform(X)
+print(StandardScaler().fit_transform(clean))
+```

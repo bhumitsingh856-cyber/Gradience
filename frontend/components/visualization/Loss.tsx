@@ -76,14 +76,18 @@ export function useGrid(run: Run) {
 }
 export function Contour({ run }: { run: Run }) {
   const { N, values, high, low, coord, goal, rw, rb } = useGrid(run);
-  const lines = contours()
-    .size([N, N])
-    .thresholds(
-      Array.from(
-        { length: 19 },
-        (_, i) => low + (high - low) * ((i + 1) / 20) ** 2,
-      ),
-    )(values);
+  const lines = useMemo(
+    () =>
+      contours()
+        .size([N, N])
+        .thresholds(
+          Array.from(
+            { length: 19 },
+            (_, i) => low + (high - low) * ((i + 1) / 20) ** 2,
+          ),
+        )(values),
+    [values, low, high, N],
+  );
   const path = run.history
     .slice(0, run.cursor + 1)
     .map((f) => coord(f.weights[0], f.b).map((a) => 30 + a * 29.5));

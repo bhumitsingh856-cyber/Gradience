@@ -1,0 +1,20 @@
+A courier predicts travel time from distance. A slope is a number learned from examples. A learning rate is a setting you choose to control the size of each correction. The distinction matters because the data help fit the slope, while validation helps select settings.
+
+## Make a prediction
+
+Train a constant time estimate on trips lasting 4 and 8 minutes. Start at zero. How much does a second pass help compared with the first?
+
+<Demo />
+
+## Work it out
+
+The best constant for squared error is the average, 6. Move halfway toward it per pass. Predictions go 0, 3, 4.5, 5.25. An epoch visits every training row once. An iteration updates parameters once. With 100 rows and batches of 20 there are five updates per epoch. Stop when validation stops improving. Longer training cannot make a constant predictor respond to distance.
+
+## Try it in Python
+
+```python
+prediction = 0
+for epoch in range(5):
+    prediction += 0.5*(6-prediction)
+    print(epoch+1,prediction)
+```

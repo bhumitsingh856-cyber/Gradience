@@ -117,3 +117,28 @@ export function neighbors(data: Point[], p: XY, k: number) {
     .sort((a, b) => a.d - b.d)
     .slice(0, k);
 }
+
+// Reuse k slots across queries. Insert after equal distances to preserve row order.
+export function knnScore(data: Point[], k: number) {
+  const n = Math.min(k, data.length),
+    distances = new Float64Array(n),
+    labels = new Uint8Array(n);
+  return (p: XY) => {
+    distances.fill(Infinity);
+    for (const q of data) {
+      const d = (q.x - p.x) ** 2 + (q.y - p.y) ** 2;
+      if (d >= distances[n - 1]) continue;
+      let j = n - 1;
+      while (j > 0 && distances[j - 1] > d) {
+        distances[j] = distances[j - 1];
+        labels[j] = labels[j - 1];
+        j--;
+      }
+      distances[j] = d;
+      labels[j] = q.c;
+    }
+    let sum = 0;
+    for (const label of labels) sum += label;
+    return sum / n;
+  };
+}

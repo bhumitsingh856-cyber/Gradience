@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
 import Section from "@/components/Section";
 const pages: Record<string, string> = {
-  advanced: "Advanced classifiers",
+  advanced: "Advanced labs",
   dashboard: "Learning dashboard",
   algorithms: "Explore algorithms",
-  roadmap: "Learning roadmap",
+  roadmap: "Learning path",
   math: "Mathematics explorer",
   playground: "ML playground",
   datasets: "Dataset studio",
@@ -22,7 +22,8 @@ export default async function Page({
   params: Promise<{ section: string }>;
 }) {
   const { section } = await params;
-  if (!Object.hasOwn(pages, section)) notFound();if(section==='playground')return <Section section={section}/>;
+  if (!Object.hasOwn(pages, section)) notFound();
+  if (section === "playground") return <Section section={section} />;
   return (
     <main className="page wrap stack">
       <div>

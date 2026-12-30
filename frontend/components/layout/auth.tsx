@@ -4,7 +4,8 @@ import {
   SignInButton,
   UserButton,
   Show,
-  useAuth, useClerk,
+  useAuth,
+  useClerk,
 } from "@clerk/nextjs";
 import { createContext, useContext, useState } from "react";
 import { Button, Modal } from "@/components/ui";
@@ -17,11 +18,13 @@ const Session = createContext<{
 export const useSession = () => useContext(Session);
 function Connected({ children }: { children: React.ReactNode }) {
   const { isLoaded, isSignedIn, getToken } = useAuth();
-  const clerk=useClerk();
+  const clerk = useClerk();
   return (
     <Session.Provider
       value={{
-        ready: isLoaded, login:()=>clerk.openSignIn({fallbackRedirectUrl:window.location.href}),
+        ready: isLoaded,
+        login: () =>
+          clerk.openSignIn({ fallbackRedirectUrl: window.location.href }),
         token: isSignedIn ? () => getToken() : undefined,
       }}
     >
@@ -30,21 +33,27 @@ function Connected({ children }: { children: React.ReactNode }) {
   );
 }
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [show,set]=useState(false);
+  const [show, set] = useState(false);
   return enabled ? (
     <ClerkProvider>
       <Connected>{children}</Connected>
     </ClerkProvider>
   ) : (
-    <Session.Provider value={{ready:true,login:()=>set(true)}}>{children}
+    <Session.Provider value={{ ready: true, login: () => set(true) }}>
+      {children}
       <Modal title="AI tutor sign-in" open={show} close={() => set(false)}>
-        <p>Clerk is not configured on this installation. Sign-in is only needed for AI assistance. All lessons, experiments and coding tools are open to guests.</p>
+        <p>
+          Clerk is not configured on this installation. Sign-in is only needed
+          for AI assistance. All lessons, experiments and coding tools are open
+          to guests.
+        </p>
         <Button onClick={() => set(false)}>Continue as guest</Button>
-      </Modal></Session.Provider>
+      </Modal>
+    </Session.Provider>
   );
 }
 export function Account({ ask = false }: { ask?: boolean }) {
-  const {login}=useSession();
+  const { login } = useSession();
   const button = (
     <Button className="signin" onClick={enabled ? undefined : login}>
       {ask ? "Sign in to ask" : "Sign in"}

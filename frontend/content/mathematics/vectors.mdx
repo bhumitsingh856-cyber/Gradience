@@ -1,0 +1,33 @@
+## From measurements to a direction
+
+A point records a location. A vector records a displacement. Move two units right and one down, then return along the opposite vector. Your net displacement is zero. The distance of the outward trip is $\sqrt{2^2+(-1)^2}=\sqrt5$ by Pythagoras. Try these coordinates above.
+
+## Dot products and projections
+
+Multiply corresponding entries, then sum. At $(2,-1)$ the dot product with $(1,2)$ is $2-2=0$. These nonzero vectors are perpendicular. Their lengths can change without changing this right angle. Try $(-4,2)$.
+
+For unit vector $u$, the signed length of the projection of $v$ on $u$ is $v^Tu$. For any nonzero direction $a$, normalize by its length first. Multiply by the unit direction again to get the vector shadow.
+
+$$
+\operatorname{proj}_a(v)=\frac{v^Ta}{a^Ta}a.
+$$
+
+The zero vector has no direction, so you cannot normalize it. In PCA a unit direction maximizes spread. In classification a dot product determines the signed score relative to a boundary.
+
+## A matrix is a collection of dot products
+
+A line with weight 2 and bias −1 predicts $2t-1$. Stack observations at $t=1,2,4$ and add a column of ones. Multiplication produces every prediction at once.
+
+$$
+\begin{bmatrix}1&1\\2&1\\4&1\end{bmatrix}
+\begin{bmatrix}2\\-1\end{bmatrix}=
+\begin{bmatrix}1\\3\\7\end{bmatrix}
+$$
+
+To check dimensions, count the two entries consumed by each row. There are three rows, so there must be three outputs. For targets $(1,4,6)$ the prediction errors are $(0,-1,1)$. Their mean is zero but the MSE is $2/3$. Squaring prevents cancellation.
+
+## Use the derivative to predict a change
+
+For $f(x)=x^2$ the difference quotient is $((x+h)^2-x^2)/h=2x+h$. As $h$ tends to zero the slope approaches $2x$. At $x=2$, increasing by 0.01 changes the square by approximately 0.04. The exact change is 0.0401.
+
+For a loss depending on two coordinates, hold one fixed and apply the same reasoning to the other. The pair of slopes is the gradient. Its dot product with a small displacement estimates the loss change. Check the sign against the live values before moving a slider.

@@ -1,6 +1,6 @@
 import { generate, mean, dist, type Point, type XY } from "./data";
 import { classification, regression, pca } from "./math";
-import { initial, nearest, tree, gaussian, neighbors, density } from "./models";
+import { initial, nearest, tree, gaussian, knnScore, density } from "./models";
 import { registry, isClass, isReg, iterative, type Id } from "./registry";
 export * from "./registry";
 export * from "./data";
@@ -54,13 +54,14 @@ export function evaluate(
     nb = id === "bayes" ? gaussian(data) : null;
   const score = (p: XY) =>
     features(id, p, t).reduce((s, x, i) => s + x * w[i], b);
+  const vote = id === "knn" ? knnScore(data, t.k) : null;
   const predict = (p: XY) =>
     dt
       ? dt.predict(p)
       : nb
         ? nb(p)
         : id === "knn"
-          ? mean(neighbors(data, p, t.k).map((q) => q.c))
+          ? vote!(p)
           : id === "logistic"
             ? 1 / (1 + Math.exp(-score(p)))
             : id === "kmeans"
