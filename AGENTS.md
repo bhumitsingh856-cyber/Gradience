@@ -1,0 +1,2 @@
+# Gradience
+Work only within this directory. Read PROGRESS.md and ARCHITECTURE.md before extending a module. Keep public experiments, lessons and code execution independent of authentication. Derive every view from the engine and test numerical invariants before adding visual effects. Never put secrets or untrusted code execution in the API. Run pnpm typecheck, test, lint, build, e2e and uv run pytest in apps/api. Update PROGRESS.md with actual results.

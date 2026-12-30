@@ -1,0 +1,35 @@
+<Learn>
+
+## The idea
+
+Group observations around representative means. Think of repeatedly relocating meeting points to the centers of their assigned groups.
+
+## When it helps
+
+Best for compact, similarly sized clusters. Outliers pull means away.
+
+<Experiment>
+
+Assign to the nearest center then average each group. Empty centers stay fixed. Each step costs O(nk). Inertia cannot increase, but the result can be a local minimum.
+
+</Experiment>
+
+</Learn>
+
+<Maths>
+
+## Calculation
+
+Assign to the nearest center then average each group. Empty centers stay fixed. Each step costs O(nk). Inertia cannot increase, but the result can be a local minimum.
+
+Assign a point to the closest centroid using Euclidean distance. Move each nonempty center to the arithmetic mean of its assigned rows. The mean minimizes the within-group sum of squared distances. Reassignment cannot increase that objective, so inertia is nonincreasing in exact arithmetic.
+
+## Example
+
+For points (0,0), (2,0) and (9,0) with initial centers (0,0) and (9,0), the first two join center one. The new centers are (1,0) and (9,0). Inertia decreases from 4 to 2. The label numbers are arbitrary.
+
+## Picking k
+
+Evaluate several seeds and k values. Inertia usually falls with more centers, so decreasing inertia alone is not a model selection criterion. Look for diminishing returns and compare silhouette scores when defined.
+
+</Maths>

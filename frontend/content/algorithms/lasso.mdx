@@ -1,0 +1,26 @@
+<Learn>
+
+## The idea
+
+Penalize absolute weight size to encourage exact zeros.
+
+## When it helps
+
+Useful for feature selection, though correlated predictors may compete.
+
+<Experiment>
+
+After a gradient step on MSE, shrink magnitude by αλ, flooring at zero. This proximal update handles the corner of |w|.
+
+</Experiment>
+
+</Learn>
+
+<Maths>
+
+## Calculation
+
+After a gradient step on MSE, shrink magnitude by αλ, flooring at zero. This proximal update handles the corner of |w|.
+
+
+</Maths>

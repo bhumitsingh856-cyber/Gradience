@@ -1,0 +1,309 @@
+<Learn>
+
+## What does a line predict?
+
+A courier needs a travel-time estimate before leaving the depot. The address gives us a distance, but traffic lights and queues make the time uncertain. We want a useful number even for a route we have never driven.
+
+This is **regression**. We predict a numerical quantity whose differences have meaning. A trip can take 3.2 or 3.25 minutes. Its duration is a continuous target, even if a watch rounds it to a whole minute. Predicting whether the parcel will arrive late would instead be classification.
+
+You need averages, coordinates and a little algebra for this chapter. The Mathematics section explains the derivatives from the beginning.
+
+## From observations to a model
+
+Consider three short trips. We treat distance as the independent variable, feature or input $x$. Travel time is the dependent variable, response or target $y$. The names indicate which quantity we use to predict the other. They do not establish that changing the route length causes a particular change in time.
+
+| Trip | Distance (km) | Time (min) |
+| --- | ---: | ---: |
+| A | 1 | 2 |
+| B | 2 | 3 |
+| C | 3 | 5 |
+
+Imagine drawing these points on graph paper. Many lines pass near them. We need a family of possible lines, a rule for judging a line and a way to find a good one. In machine learning these are called the **model**, the **loss** and the **optimizer**.
+
+The hypothesis function is the rule we are testing.
+
+$$
+h_{w,b}(x)=\hat y=wx+b
+$$
+
+- $x$ is a known input. The hat in $\hat y$ marks an estimate. We only know $y$ after timing the trip.
+- The weight $w$ is the slope. Increasing distance by one kilometer adds $w$ minutes to the prediction. Its units are minutes per kilometer.
+- The bias $b$ is the intercept, measured in minutes. The graph crosses the vertical axis at this value. It might capture preparation time, but we have no trip of length zero with which to check that interpretation.
+
+Keep the intercept fixed and change the slope. The line pivots around $(0,b)$. Now change just the intercept. Every prediction moves the same distance vertically.
+
+<FitExample />
+
+## Measuring a miss
+
+Try $w=1$ and $b=1$. The predicted times are 2, 3 and 4. The actual times are 2, 3 and 5. The third trip took a minute longer than predicted.
+
+A **residual** is $r_i=y_i-\hat y_i$. A positive residual means the model predicted too little. The equation inspector uses $e_i=\hat y_i-y_i=-r_i$ to simplify derivatives. Both conventions give the same squared error. The subscript $i$ identifies a row.
+
+Simply adding residuals is misleading. Missing by two minutes in opposite directions gives a sum of zero. Squaring makes each contribution nonnegative. It also gives larger misses disproportionate influence. A four-minute miss costs sixteen times as much as a one-minute miss.
+
+$$
+\mathrm{SSE}=\sum_{i=1}^{n}r_i^2,\qquad
+L=\mathrm{MSE}=\frac{\mathrm{SSE}}n
+$$
+
+Here $n=3$, the sum of squared errors is $0+0+1=1$ and the mean squared error is $1/3$ square minutes. Dividing by the number of trips lets us compare averages on samples of different sizes. With a fixed dataset, the best line is the same for either objective.
+
+> Ordinary least squares (OLS) chooses the coefficients that minimize SSE. It measures vertical errors because we predict time from a given distance. Minimizing perpendicular distance would answer another question.
+
+## Two ways to find the line
+
+A **direct fit** uses the means and the way the two columns vary together. For these trips it gives $w=1.5$ and $b=1/3$. The Mathematics section derives those values. The fitted line passes through the center of the data, $(2,10/3)$. It need not touch any observation.
+
+**Gradient descent** starts from a guess. It calculates how strongly the loss would change if we increased each coefficient a little. It then moves in the opposite direction. Picture a walker on a bowl-shaped surface. The horizontal coordinates are now the slope and intercept. The height is the cost of that pair.
+
+1. Start with $w=b=0$. All predicted times are zero.
+2. Predict every row and compute the signed errors.
+3. Average the error contributions for the two derivatives. Evaluate both at the same old line.
+4. Subtract the learning rate $\alpha$ times each derivative from the corresponding coefficient.
+5. Recompute the loss. Repeat until improvement is negligible or the step budget is exhausted.
+
+The weights are **parameters** learned from the data. The learning rate and iteration budget are **hyperparameters** chosen by us. In full-batch descent one update reads every row once. Playback speed only controls how quickly we display those updates.
+
+<Experiment example>
+
+Load these three trips at α = 0.05. Press Next iteration twice. The MSE should move from 12.66667 to 2.56519, then 0.56147. Compare the dashed analytical fit with the current line. Switch to Contours to follow the same updates in parameter space.
+
+</Experiment>
+
+## From training to prediction
+
+For a new distance of 2.5 km, the analytical model predicts $1.5(2.5)+1/3=4.0833$ minutes, about 4 minutes and 5 seconds. Prediction uses just one multiplication and an addition. It needs no labels and no further optimization.
+
+This estimate interpolates between observed distances. A journey of 80 km would be an extrapolation. The equation still returns a number, but highway speeds, stops and loading delays might change the relationship. A calculation can be precise even when the model is inappropriate.
+
+## Evaluating predictions
+
+Reserve genuinely unseen trips before making modeling decisions. Use the training set to estimate parameters, validation data to choose features or settings, and a final test set for reporting. For future deliveries, split chronologically. Repeated observations of the same customer may need a grouped split.
+
+- **MAE** averages absolute residuals. It reports a typical magnitude in minutes and penalizes each additional minute equally.
+- **MSE** averages squared residuals. Its smooth derivatives make optimization simple. It reacts sharply to unusual trips.
+- **RMSE** takes the square root of MSE. It returns to minutes while retaining the larger penalty for unusual misses.
+- **R²** compares squared errors with the variation around the evaluation sample mean. A value of 1 means perfect predictions. A negative value means predicting that sample mean would have given smaller squared error. Constant targets make the usual ratio undefined.
+
+For the three fitted trips, the residuals are $1/6,-1/3,1/6$. MAE is $2/9$ minutes. MSE is $1/18$ square minutes. RMSE is about 0.236 minutes. These are **training** scores on a tiny example. They say very little about tomorrow's deliveries.
+
+<Experiment>
+
+Open Evaluation inside the playground. Look at the signed residual plot. A visible curve suggests missing structure. A widening fan suggests error variance changes with distance. One isolated point merits checking the source data.
+
+</Experiment>
+
+## Assumptions and failure modes
+
+For the slope to summarize the conditional mean well, the expected target at a given input should be approximately linear. If an omitted factor such as congestion varies systematically with distance, the slope can mix several effects. Assuming a zero conditional mean for the error separates the predictable component from the noise.
+
+Independent observations with constant error variance support conventional standard errors. Correlated observations or unequal variance require suitable uncertainty estimates. Normally distributed errors help justify exact small-sample inference. Computing a least-squares line does not require a normal input distribution or normal errors.
+
+**Outliers and leverage.** A trip with a large vertical error has a large squared loss. A point far from the mean distance also has leverage over the slope. Check whether unusual records represent data mistakes or real conditions. Compare robust regression or an absolute-error objective when large misses dominate.
+
+**Underfitting and overfitting.** A straight line cannot bend around a U-shaped response. Adding a squared term may help. Adding many powers to fit three observations can reproduce measurement noise. Judge complexity on held-out data and compare regularized alternatives such as ridge.
+
+**Scaling.** Converting kilometers to meters divides the fitted slope by 1,000. Predictions stay the same for a properly refitted unpenalized model. Gradient sizes change substantially. Centering and standardizing features using training statistics can make the optimizer much easier to tune.
+
+## Taking the model into practice
+
+A direct one-feature fit takes linear time in the row count and constant extra space when accumulating summary statistics. A full-batch training run of $T$ steps takes $O(Tn)$ time. Recording a line for each step uses $O(T)$ additional space. The workspace also retains the dataset to display individual contributions.
+
+Start a delivery-time project by checking that features are available at dispatch. A recorded arrival timestamp would leak the answer. Establish a constant training-mean baseline, evaluate a line on later trips and inspect errors by route. Record the feature units and compare fresh errors when traffic patterns change.
+
+In Implementation, compute the gradients from scratch. Compare the result after 100 iterations with NumPy's least-squares solver and scikit-learn. If the parameters differ, check the stopping rule and feature units before assuming the formula is wrong.
+
+## Questions to test your understanding
+
+<details>
+<summary>Why does the fitted line pass through the sample means?</summary>
+
+With an unpenalized intercept, the optimum has zero average signed residual. Rearranging that condition yields $\bar y=w\bar x+b$. Forcing a line through the origin removes this guarantee.
+
+</details>
+
+<details>
+<summary>What happens if every distance is 2 km?</summary>
+
+Only $2w+b$ can be identified. Infinitely many pairs yield the mean response. This lab chooses a horizontal line at the mean. Adding trips at different distances gives information about the slope.
+
+</details>
+
+<details>
+<summary>Is the intercept the prediction error called bias?</summary>
+
+Here bias names the added constant. Statistical bias refers to a systematic difference between an estimator's expected result and the quantity it estimates. A model can have an intercept and still have zero statistical bias under the relevant assumptions.
+
+</details>
+
+**Key takeaway.** Fitting specifies a rule for trading off different errors. A low training loss answers the optimization question. Unseen examples answer the prediction question.
+
+For a deeper treatment of inference and multiple predictors, read chapter 3 of [An Introduction to Statistical Learning](https://www.statlearning.com/). For solver details, see [scikit-learn's linear models guide](https://scikit-learn.org/stable/modules/linear_model.html).
+
+</Learn>
+
+<Maths>
+
+## Set up the objective
+
+For $n$ pairs $(x_i,y_i)$, let $\hat y_i=wx_i+b$ and $e_i=\hat y_i-y_i$. The parameters $w$ and $b$ are the only unknowns in the optimization. Treat the observed features and targets as constants.
+
+$$
+L(w,b)=\frac1n\sum_{i=1}^n (wx_i+b-y_i)^2
+$$
+
+Picture one vertical line segment from each observation to its prediction. Squaring its length gives the area of a square. The objective is the mean of those areas in target units squared.
+
+<FitExample />
+
+## Differentiate one row
+
+A partial derivative asks how loss responds to one parameter while the other is held fixed. Increase the slope by a small amount $h$. The prediction changes by $hx_i$, so the change in squared error is
+
+$$
+(e_i+hx_i)^2-e_i^2=2he_ix_i+h^2x_i^2.
+$$
+
+Divide by $h$ and let $h$ approach zero. The second term becomes $hx_i^2$ and vanishes. The derivative is $2e_ix_i$. Changing the intercept adds $h$ directly to every prediction. The same argument gives $2e_i$.
+
+<details>
+<summary>See the chain rule version</summary>
+
+The outer function squares its input, so its derivative is $2e_i$. The inner function is $e_i=wx_i+b-y_i$. Its partial derivatives are $x_i$ and $1$. Multiply the outer derivative by each inner derivative and average over rows.
+
+</details>
+
+$$
+\frac{\partial L}{\partial w}=\frac2n\sum_i e_ix_i,\qquad
+\frac{\partial L}{\partial b}=\frac2n\sum_i e_i
+$$
+
+These two derivatives form the gradient. It points in the direction of steepest local increase in the chosen coordinates.
+
+## Solve the normal equations
+
+At a differentiable unconstrained minimum both partial derivatives vanish. First use the second condition.
+
+$$
+0=\sum_i(wx_i+b-y_i)=nw\bar x+nb-n\bar y
+$$
+
+Here $\bar x=\sum_i x_i/n$ and $\bar y=\sum_i y_i/n$ are the column means. Divide by $n$ and solve for the intercept to get $b=\bar y-w\bar x$. Substitute into the first condition.
+
+$$
+0=\sum_i x_i\big[w(x_i-\bar x)-(y_i-\bar y)\big]
+$$
+
+The bracket sums to zero. Subtracting $\bar x$ from each outside multiplier therefore leaves the sum unchanged. Distribute and collect the terms containing $w$.
+
+$$
+w\sum_i(x_i-\bar x)^2=\sum_i(x_i-\bar x)(y_i-\bar y)
+$$
+
+Provided the inputs vary, divide both sides by their centered sum of squares.
+
+$$
+w^*=\frac{\sum_i(x_i-\bar x)(y_i-\bar y)}{\sum_i(x_i-\bar x)^2},
+\qquad b^*=\bar y-w^*\bar x
+$$
+
+The numerator describes how the two variables move together. The denominator measures the available spread in the input. Their ratio is the covariance divided by the variance when both use the same divisor.
+
+## Solve the three trips by hand
+
+For $(1,2),(2,3),(3,5)$ the means are $\bar x=6/3=2$ and $\bar y=10/3$. Let $u_i=x_i-2$ and $v_i=y_i-10/3$.
+
+| $x_i$ | $y_i$ | $u_i$ | $v_i$ | $u_i v_i$ | $u_i^2$ |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 2 | −1 | −4/3 | 4/3 | 1 |
+| 2 | 3 | 0 | −1/3 | 0 | 0 |
+| 3 | 5 | 1 | 5/3 | 5/3 | 1 |
+| Sum | | 0 | 0 | 3 | 2 |
+
+Thus $w^*=3/2$ and $b^*=10/3-(3/2)2=1/3$. The predictions are $11/6,10/3,29/6$. Subtracting predictions from targets gives $1/6,-1/3,1/6$. These sum to zero. Multiplying by their corresponding inputs before summing also gives zero, which checks both equations.
+
+$$
+\mathrm{SSE}=\frac{1}{36}+\frac19+\frac{1}{36}=\frac16,
+\quad L^*=\frac{1}{18}
+$$
+
+## Walk through gradient descent
+
+Initialize $w_0=b_0=0$ and choose $\alpha=0.05$. Use the derivatives of the full MSE. Omitting the factor of two would change the effective learning rate.
+
+$$
+w_{t+1}=w_t-\alpha\,\partial_w L,\qquad
+b_{t+1}=b_t-\alpha\,\partial_b L
+$$
+
+**Update 1.** The errors are $(-2,-3,-5)$. Their sum is $-10$. The weighted sum is $-2-6-15=-23$. Multiply by $2/3$ to obtain gradients $-46/3$ and $-20/3$. Subtracting 0.05 times these numbers gives $w_1=23/30$ and $b_1=1/3$.
+
+**Update 2.** With that line, predictions are $1.1,1.86667,2.63333$. The errors sum to $-4.4$. Multiplying errors by inputs and summing gives $-10.26667$. The derivatives are approximately $-6.84444$ and $-2.93333$. We obtain $w_2=1.10889$ and $b_2=0.48$.
+
+**Update 3.** The next errors are approximately $-0.41111,-0.30222,-1.19333$. Their sum is $-1.90666$ after rounding. Their input-weighted sum is about $-4.59556$. This gives gradients $-3.06370$ and $-1.27111$ and the new pair $(1.26207,0.54356)$. The loss has dropped to about $0.16385$.
+
+<Iterations />
+
+<Experiment example>
+
+Reproduce each update in the playground. The table above rounds only for display. The engine keeps full floating-point values between updates.
+
+</Experiment>
+
+## Matrix view and geometry
+
+Stack input values into the first column of a design matrix $X$. The second column contains ones so the second coefficient contributes the same amount to every row. The parameter vector is $\theta=(w,b)^\top$. A superscript $\top$ denotes transpose.
+
+$$
+X=\begin{bmatrix}1&1\\2&1\\3&1\end{bmatrix},\quad
+y=\begin{bmatrix}2\\3\\5\end{bmatrix},\quad
+\hat y=X\theta
+$$
+
+Expand the squared Euclidean norm. The cross terms are equal because each is the transpose of the same scalar.
+
+$$
+nL=\theta^\top X^\top X\theta-2\theta^\top X^\top y+y^\top y
+$$
+
+The row derivatives derived above stack into $\nabla L=2X^\top(X\theta-y)/n$. Setting this vector equal to zero produces the **normal equation**.
+
+$$
+X^\top X\theta=X^\top y,\qquad
+\begin{bmatrix}14&6\\6&3\end{bmatrix}\theta=\begin{bmatrix}23\\10\end{bmatrix}
+$$
+
+Subtract twice the second equation from the first. This gives $2w=3$. Back substitution gives $b=1/3$. When $X$ has independent columns the solution can be written $(X^\top X)^{-1}X^\top y$. In numerical code prefer a least-squares solver using QR or SVD. Forming the inverse explicitly can magnify numerical error.
+
+The equation $X^\top(y-X\theta)=0$ means that the residual vector is perpendicular to every column of $X$. The fitted vector is the orthogonal projection of $y$ onto their span. This geometry lives in the space of all target vectors, distinct from the two-dimensional scatter plot.
+
+## Convexity and stable steps
+
+The matrix of second derivatives is $H=2X^\top X/n$. Along any direction $v$ the curvature is $v^\top Hv=2\lVert Xv\rVert^2/n\geq0$. This proves convexity. If the columns are independent the curvature is strictly positive in every nonzero direction. The stationary point is the unique global minimum.
+
+Subtract the optimality equation from the update rule. The remaining parameter error transforms as $\theta_{t+1}-\theta^*=(I-\alpha H)(\theta_t-\theta^*)$. Here $I$ is the identity. In an eigenvector direction of curvature $\lambda$, the error is multiplied by $1-\alpha\lambda$ each step.
+
+- A factor between zero and one shrinks the error without crossing the minimum.
+- A negative factor of magnitude below one alternates sides while converging.
+- Magnitude above one makes a nonzero error in that direction grow.
+
+For full column rank, a fixed rate satisfying $0<\alpha<2/\lambda_{\max}(H)$ gives convergence. Large feature scales can make the bound very small. Center and scale each feature using training statistics. Use those same statistics for new predictions.
+
+## Fit quality and model size
+
+Let $\mathrm{SST}=\sum_i(y_i-\bar y)^2$. Our three trips have $\mathrm{SST}=14/3$. Comparing the fitted SSE with this reference gives
+
+$$
+R^2=1-\frac{\mathrm{SSE}}{\mathrm{SST}}=1-\frac{1/6}{14/3}=\frac{27}{28}.
+$$
+
+In an in-sample ordinary least-squares comparison on the same rows, adding predictors cannot increase the minimum SSE. Adjusted R² penalizes the loss of residual degrees of freedom. With $p$ independent predictor columns excluding the intercept, $n>p+1$ and nonconstant targets,
+
+$$
+\bar R^2=1-(1-R^2)\frac{n-1}{n-p-1}.
+$$
+
+Here $n=3$ and $p=1$, so adjusted R² is $13/14$. This statistic does not replace validation. With one residual degree of freedom the result is especially fragile.
+
+</Maths>

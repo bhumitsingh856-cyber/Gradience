@@ -1,0 +1,28 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/api.Dockerfile
+    env_file:
+      - path: apps/api/.env
+        required: false
+    ports: ["127.0.0.1:8000:8000"]
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/web.Dockerfile
+      args:
+        NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:-}
+    depends_on: [api]
+    ports: ["127.0.0.1:3000:3000"]
+  postgres:
+    profiles: ["tutor"]
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes: [pg:/var/lib/postgresql/data]
+  redis:
+    profiles: ["tutor"]
+    image: redis:8-alpine
+volumes:
+  pg:

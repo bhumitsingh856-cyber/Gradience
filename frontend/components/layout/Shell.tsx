@@ -1,0 +1,30 @@
+"use client"
+import Link from 'next/link'
+import {useState,useEffect} from 'react'
+import {usePathname} from 'next/navigation'
+import {MotionConfig,motion} from 'motion/react'
+import {ThemeProvider,useTheme} from 'next-themes'
+import {Search,Sun,Moon,ChevronDown,ArrowUpRight,Menu} from 'lucide-react'
+import {Brand,Icon,Modal} from '@/components/ui'
+import {ids,registry} from '@/algorithms'
+import {AuthProvider,Account} from './auth'
+const tools=[['ML playground','playground'],['Dataset studio','datasets'],['Advanced classifiers','advanced'],['Model comparison','compare'],['Python laboratory','code'],['Mathematics','math']]
+const study=[['Dashboard','dashboard'],['Practice','practice'],['Notes & bookmarks','notes'],['Saved experiments','saved'],['AI tutor','tutor'],['Settings','settings']]
+export function ThemeSwitch(){const {resolvedTheme,setTheme}=useTheme();return <Icon label="Toggle theme" onClick={()=>setTheme(resolvedTheme==='light'?'dark':'light')}><Sun className="sun"/><Moon className="moon"/></Icon>}
+function Header(){
+const path=usePathname(),[menu,setMenu]=useState(''),[q,setQ]=useState('')
+useEffect(()=>{setMenu('');setQ('')},[path])
+useEffect(()=>{
+ const key=(e:KeyboardEvent)=>{if(e.key==='Escape')setMenu('');if((e.ctrlKey||e.metaKey)&&e.key==='k'){e.preventDefault();setMenu('Search')}}
+ const close=()=>setMenu('')
+ window.addEventListener('keydown',key);window.addEventListener('click',close)
+ return()=>{window.removeEventListener('keydown',key);window.removeEventListener('click',close)}
+},[])
+const links=(items:string[][])=>items.length?items.map(([label,url])=><Link onClick={()=>setMenu('')} href={'/'+url} key={url}>{label}<ArrowUpRight size={15}/></Link>):<p>No matching chapters or tools.</p>
+function drop(label:string,items:string[][]){return <div className="relative"><button aria-expanded={menu===label} onClick={()=>setMenu(menu===label?'':label)}>{label}<ChevronDown size={14}/></button>{menu===label&&<motion.div initial={{opacity:0,y:-4}} animate={{opacity:1,y:0}} className="dropdown listlinks">{links(items)}</motion.div>}</div>}
+return <header onClick={e=>e.stopPropagation()}><div className="wrap top"><Brand/>
+<nav aria-label="Main"><Link data-active={path.includes('/learn/')||path==='/algorithms'} href="/algorithms">Algorithms</Link><Link data-active={path==='/roadmap'} href="/roadmap">Learning path</Link>{drop('Labs',tools)}{drop('My learning',study)}</nav>
+<div className="row actions"><button className="searchBtn" aria-label="Search (Ctrl K)" onClick={()=>{setQ('');setMenu('Search')}}><Search size={16}/><span>Search</span><kbd>Ctrl K</kbd></button><ThemeSwitch/><Account/><div className="mobile"><Icon label="Menu" onClick={()=>{setQ('');setMenu('Menu')}}><Menu/></Icon></div></div></div>
+<Modal title={menu} open={menu==='Menu'||menu==='Search'} close={()=>setMenu('')}><input autoFocus aria-label="Search" placeholder="Find a chapter or lab" value={q} onChange={e=>setQ(e.target.value)}/><div className="listlinks">{links([['Algorithms','algorithms'],['Learning path','roadmap'],...tools,...study,...ids.map(id=>[registry[id][0],'learn/'+id])].filter(([label])=>label.toLowerCase().includes(q.toLowerCase())))}</div></Modal>
+</header>}
+export function Shell({children}:{children:React.ReactNode}){return <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}><MotionConfig reducedMotion="user"><AuthProvider><Header/>{children}</AuthProvider></MotionConfig></ThemeProvider>}

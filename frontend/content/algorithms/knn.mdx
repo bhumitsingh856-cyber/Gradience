@@ -1,0 +1,27 @@
+<Learn>
+
+## The idea
+
+Predict by asking nearby observations to vote.
+
+## When it helps
+
+A flexible local classifier. Rescale features so a large unit does not dominate distance.
+
+<Experiment>
+
+Sort Euclidean distances. The fraction of positive labels among the closest k estimates P(1). A query here costs O(n log n). Training points include themselves.
+
+</Experiment>
+
+</Learn>
+
+<Maths>
+
+## Calculation
+
+Sort Euclidean distances. The fraction of positive labels among the closest k estimates P(1). A query here costs O(n log n). Training points include themselves.
+
+Distance between (a,b) and (c,d) is √((a−c)²+(b−d)²). Sort ascending, then average the closest k binary labels. Labels 1, 1 and 0 yield a positive score of 2/3. A query included in its own training set has zero self-distance, so check held-out data to measure generalization.
+
+</Maths>
