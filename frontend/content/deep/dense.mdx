@@ -1,0 +1,73 @@
+Give every hidden detector its own copy of the scoring rule. A dense layer connects every input to every detector. Weights rotate and stretch features while a bias shifts the response.
+
+## Predict and experiment
+
+Three departments score the same two measurements. Read each highlighted row as two weights and a bias. Set the second feature to 2 and decide which department will be most sensitive to changing it.
+
+<Demo />
+
+## Follow the calculation
+
+1. The feature vector is [2,2]. Detector one uses weights [1,2] and offset 0, returning 2 + 4 = 6.
+
+2. Detector two uses [−1,1] plus 1. It responds to the difference between features and returns −2 + 2 + 1 = 1.
+
+3. Detector three uses [2,−1] minus 1. It returns 4 − 2 − 1 = 1. The same score can arise from very different decision rules.
+
+4. Increase only the second input to 3. The new scores are [8,2,0]. Their changes [2,1,−1] are exactly the second column of the weight matrix.
+
+## Why it works
+
+For B cases and D features, the input has shape (B,D). A layer with H outputs stores an H by D weight matrix. Right multiplication by its transpose gives (B,H). The bias of length H broadcasts across the batch. This sharing explains why adding training rows changes compute and activation memory while leaving parameter count unchanged.
+
+Two inputs feeding three outputs need six connections and three offsets. PyTorch computes x times the transpose of W plus b. A batch shares these nine parameters.
+
+<details>
+<summary>Go deeper · Recover every parameter gradient</summary>
+
+Let X hold examples as rows, W hold one row per detector and G hold the upstream derivatives of the same shape as the outputs. The forward map is $Y=XW^T+b$. One example contributes its input times its output sensitivity to a weight. Summing examples gives $\partial L/\partial W=G^TX$. Bias gradients sum G down the batch axis. The backward message to earlier layers is $GW$. If the loss already averaged the batch, G already includes that factor.
+
+</details>
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+for a, b, c in [(1, 2, 0), (-1, 1, 1), (2, -1, -1)]:
+    print(2 * a + 2 * b + c)
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+m = nn.Linear(2, 3)
+print(
+    m.weight.shape,
+    sum(p.numel() for p in m.parameters()),
+    m(torch.ones(4, 2)),
+)
+```
+
+## Practice
+
+A batch of 32 passes through a biased layer from 10 to 6. Count stored parameters, output elements and multiplications.
+
+<details>
+<summary>Show the worked solution</summary>
+
+There are 60 weights and 6 biases. The output holds 192 elements. Each uses ten multiplications, giving 1920 before additions.
+
+</details>
+
+Doubling batch size increases activations.
+
+<details>
+<summary>Interview question · Does it change the number of weights?</summary>
+
+No. Each example uses the same parameters. The number of intermediate values grows with batch size.
+
+</details>

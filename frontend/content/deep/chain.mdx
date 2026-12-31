@@ -1,0 +1,68 @@
+A shipping fee depends on package volume, which depends on size. Draw an arrow per dependency. Evaluate from inputs to cost, then walk backward multiplying local effects. Add contributions where paths meet.
+
+## Predict and experiment
+
+One input affects the bill directly and through a squared charge. Keep x at 3. Follow the two routes to the total, then step backward and predict where their contributions must be added.
+
+<Demo />
+
+## Follow the calculation
+
+1. Define a temporary variable z = 2x. At x = 3, z is 6. The full bill L = z² + x is 36 + 3 = 39. The direct charge is deliberately included here.
+
+2. Start the backward pass with sensitivity 1 at the output. Addition sends that sensitivity unchanged to both inputs, z² and x.
+
+3. The square multiplies the incoming sensitivity by 2z = 12. Doubling sends another factor 2 to x, giving 24 through the long path.
+
+4. The short path contributes 1, so the derivative is 25. Check with x = 3.001. The bill rises to 39.025004. Dividing the change by 0.001 gives 25.004.
+
+## Why it works
+
+A computational graph lets us reuse the value 6 instead of expanding every occurrence of 2x. At a fork, all downstream uses matter. At a chain, each local scaling acts on the previous one. These are exactly the rules needed to train a weight that feeds several later neurons. The simpler calculation below removes the direct charge for comparison.
+
+If z = 2x and L = z², at x = 3 the intermediate value is 6. A unit change in z changes loss locally by 12. Multiply by 2 to get 24 per unit x.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+def bill(x):
+    return (2 * x) ** 2 + x
+
+
+print((bill(3.001) - bill(2.999)) / 0.002)
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+x = torch.tensor(3.0, requires_grad=True)
+z = 2 * x
+z.retain_grad()
+(z * z).backward()
+print(z.grad, x.grad)
+```
+
+## Practice
+
+Replace the direct charge with 3x. What changes in the reverse pass at x = 3?
+
+<details>
+<summary>Show the worked solution</summary>
+
+The squared path still contributes 24. The other route now has slope 3, giving 27. An unchanged branch does not need a new derivative rule.
+
+</details>
+
+Reading the last derivative alone misses the upstream multiplier.
+
+<details>
+<summary>Interview question · What happens if x also contributes directly to L?</summary>
+
+Add the derivative of the direct path. For L = z² + x the derivative becomes 8x + 1.
+
+</details>

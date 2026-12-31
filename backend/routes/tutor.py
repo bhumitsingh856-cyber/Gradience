@@ -33,6 +33,9 @@ class Context(BaseModel):
         "bayes",
     ] = "general"
     lesson: str = "General"
+    track: Literal["deep", "fundamentals"] | None = None
+    chapter: str | None = Field(None, pattern=r"^[a-z0-9-]{1,64}$")
+    experiment: str | None = Field(None, max_length=1500)
     completed: str = ""
     code: str | None = Field(None, max_length=2200)
     iteration: int = Field(0, ge=0, le=1000)

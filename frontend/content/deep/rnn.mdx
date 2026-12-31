@@ -1,0 +1,68 @@
+Predict tomorrow’s demand by combining today’s observation with yesterday’s summary. Reuse the same weights at every step. The hidden state carries information forward, so swapping inputs can change the result.
+
+## Predict and experiment
+
+Treat the first observation as a sudden spike in demand. Keep retention at 0.5. Compare how the recurrent traces respond when the next two observations are zero. Track the RNN row first.
+
+<Demo />
+
+## Follow the calculation
+
+1. Initialize hidden state at zero. For observation 1, compute a weighted sum of the current reading and previous state. Here it is 1 + 0.5 × 0 = 1.
+
+2. Apply tanh to bound the state. The first stored value is approximately 0.7616. At time two, the input is zero, so the new preactivation is 0.3808. Tanh reduces it to about 0.3634.
+
+3. At time three the old evidence shrinks again to about 0.1797. The negative observation at time four now competes with a small positive memory. The state becomes negative.
+
+4. A readout could multiply each state by 10 to produce a prediction after every reading. For sequence classification, a different head might read only the last valid state.
+
+## Why it works
+
+A recurrent layer reuses weights, allowing variable-length inputs with a fixed number of parameters. The hidden state still needs a clear lifecycle. Reset between unrelated users. Carry it across consecutive segments of the same stream only when timestamps align. If padding is present, the last padded position may no longer represent the last real observation. The gated rows provide controls for the next two lessons.
+
+Start at zero and apply tanh(input + 0.5 × old state). Input 1 gives 0.762. Next input zero still gives about 0.364.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+from math import tanh
+
+for sequence in [[1, 0], [0, 1]]:
+    h = 0
+    for u in sequence:
+        h = tanh(u + 0.5 * h)
+    print(h)
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+r = nn.RNN(1, 4, batch_first=True)
+out, h = r(torch.tensor([[[1.0], [0.0], [0.0]]]))
+print(out, h)
+```
+
+## Practice
+
+Under the same rule compare sequences [1,0] and [0,1]. Both have mean 0.5. Do they end in the same state?
+
+<details>
+<summary>Show the worked solution</summary>
+
+The first ends near 0.3634, the second near 0.7616. A simple mean loses this ordering information.
+
+</details>
+
+Do not carry state between unrelated customers.
+
+<details>
+<summary>Interview question · Why does a fixed-size state make long histories difficult?</summary>
+
+New inputs compete with older information for the same finite set of coordinates.
+
+</details>

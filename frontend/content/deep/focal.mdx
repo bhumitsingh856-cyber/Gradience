@@ -1,0 +1,72 @@
+A detector sees thousands of easy background patches. Discount examples already handled well so difficult patches influence training. Keep validation precision and recall separate from this training objective.
+
+## Predict and experiment
+
+A detector has a hundred easy background windows and one difficult object. Try gamma zero first, then two. Predict which examples still command attention after reweighting.
+
+<Demo />
+
+## Follow the calculation
+
+1. For an easy example with true-class probability 0.9, ordinary cross-entropy is 0.1054. At gamma two the multiplier is 0.1² = 0.01, reducing the loss to 0.001054.
+
+2. For a hard example with probability 0.2 the ordinary cost is 1.609. Its multiplier is 0.8² = 0.64 and the result is 1.030.
+
+3. The hundred easy cases together cost about 10.54 before focusing and 0.105 afterward. The single hard case now dominates the sum.
+
+4. For a negative label and predicted positive probability 0.1, use true-class probability 0.9. Forgetting this complement accidentally emphasizes easy negatives.
+
+## Why it works
+
+Gamma changes difficulty weighting. An optional class coefficient alpha addresses class balance separately. Because the focusing multiplier depends on the prediction, its derivative also contributes during training. Multiplying gradients by a detached factor defines a different update. Tune using a held-out precision-recall curve and inspect hard cases for annotation errors.
+
+Multiply NLL by (1−p) raised to gamma for the true class. At gamma 2 and probability 0.9 the multiplier is 0.01. Gamma zero recovers NLL without class weights.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+from math import log
+
+for gamma in [0, 1, 2]:
+
+    def loss(p):
+        return -((1 - p) ** gamma) * log(p)
+
+    print(gamma, 100 * loss(0.9), loss(0.2))
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+ce = F.cross_entropy(
+    torch.tensor([[1.0, 3.0], [2.0, 1.0]]),
+    torch.tensor([1, 1]),
+    reduction="none",
+)
+print(((1 - (-ce).exp()) ** 2 * ce).mean())
+```
+
+## Practice
+
+At gamma one, compare the easy group and the hard case again. Which contributes more?
+
+<details>
+<summary>Show the worked solution</summary>
+
+The easy group contributes about 1.054. The hard example contributes about 1.288. Gamma one already shifts the balance in this example.
+
+</details>
+
+Too much focus can emphasize mislabeled rows.
+
+<details>
+<summary>Interview question · Why start with ordinary cross-entropy as a baseline?</summary>
+
+It establishes whether focusing difficult examples improves the chosen metric enough to justify tuning gamma.
+
+</details>

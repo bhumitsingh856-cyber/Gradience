@@ -12,17 +12,19 @@ import { Button, Modal } from "@/components/ui";
 const enabled = !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
 const Session = createContext<{
   token?: () => Promise<string | null>;
+  userId?: string;
   ready: boolean;
   login?: () => void;
 }>({ ready: true });
 export const useSession = () => useContext(Session);
 function Connected({ children }: { children: React.ReactNode }) {
-  const { isLoaded, isSignedIn, getToken } = useAuth();
+  const { isLoaded, isSignedIn, userId, getToken } = useAuth();
   const clerk = useClerk();
   return (
     <Session.Provider
       value={{
         ready: isLoaded,
+        userId: userId ?? undefined,
         login: () =>
           clerk.openSignIn({ fallbackRedirectUrl: window.location.href }),
         token: isSignedIn ? () => getToken() : undefined,

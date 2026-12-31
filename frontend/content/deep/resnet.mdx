@@ -1,0 +1,65 @@
+ResNet adds a correction to a previous image representation. DenseNet concatenates earlier channels so later blocks can reuse the original maps directly. Inspect the two merge operations.
+
+## Predict and experiment
+
+Begin with 16 channels and growth rate 4. Step through five blocks. Predict the input width of the fifth dense block before it contributes its own features. Compare with the residual stream.
+
+<Demo />
+
+## Follow the calculation
+
+1. In a residual block a 16-channel transformation produces a correction with the same shape as the input. Addition preserves 16 channels. At one location a value 2 and correction −0.5 become 1.5.
+
+2. A dense block appends four new maps. Its first output has 20 channels. The next transformation sees all 20 and returns another four, yielding 24.
+
+3. After four transformations the fifth receives 32 channels. It appends four to reach 36. The first 16 are still directly available within the dense block.
+
+4. For a simplified 3 by 3 operation producing four maps, the first transformation needs 576 weights and the fifth needs 1152. More shared features can raise later costs.
+
+## Why it works
+
+ResNet encourages refinement through addition. DenseNet preserves distinct earlier features through concatenation. The latter usually uses bottlenecks and transition layers to limit width and reduce resolution. Both designs provide short routes for gradients. When memory is the constraint, measure retained activations in addition to counting weights. A channel-wise addition also assumes aligned spatial meaning.
+
+Adding two 16-channel maps keeps 16 channels. Concatenating them gives 32. With growth rate 4, three dense steps add 12 channels before compression.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+c = 16
+for i in range(5):
+    print(i + 1, c, 9 * c * 4)
+    c += 4
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+x = torch.randn(1, 16, 8, 8)
+h = nn.Conv2d(16, 16, 3, padding=1)(x)
+print((x + h).shape, torch.cat([x, h], 1).shape)
+```
+
+## Practice
+
+For growth rate 8, how many channels enter block four? If a transition halves its output, what width leaves the transition?
+
+<details>
+<summary>Show the worked solution</summary>
+
+Three earlier blocks add 24 channels to 16, giving 40. The fourth gives 48 and compression leaves 24.
+
+</details>
+
+Feature reuse can consume activation memory.
+
+<details>
+<summary>Interview question · Why does a ResNet stage sometimes need a strided shortcut?</summary>
+
+The shortcut must reduce its resolution when the main branch downsamples the image.
+
+</details>

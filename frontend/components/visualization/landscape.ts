@@ -22,6 +22,11 @@ export function trail(rate: number) {
   }
   return path;
 }
+// Keep one projected surface per mounted canvas. Playback only changes the path.
+const surfaces = new WeakMap<
+  HTMLCanvasElement,
+  { angle: number; light: boolean; layer: HTMLCanvasElement }
+>();
 export function paint(
   canvas: HTMLCanvasElement,
   angle: number,
@@ -55,60 +60,62 @@ export function paint(
     ctx.strokeStyle = color;
     ctx.stroke();
   }
-  const axis = light ? "#78736980" : "#9c9d8977",
-    grid = light ? "#827d6936" : "#9c9d8936";
-  for (let i = -10; i <= 10; i++) {
-    line([project(-1, i / 10, 0), project(1, i / 10, 0)], grid, 0.7);
-    line([project(i / 10, -1, 0), project(i / 10, 1, 0)], grid, 0.7);
-  }
-  const a = project(-1, 1, 0),
-    b = project(1, 1, 0),
-    d = project(1, -1, 0);
-  line([project(-1, 1, 1.27), a, b, d], axis, 1);
-  ctx.font = "italic 17px Georgia";
-  ctx.fillStyle = light ? "#444439" : "#d9d8ce";
-  ctx.fillText("w₁", (a.x + b.x) / 2 - 10, (a.y + b.y) / 2 + 21);
-  ctx.fillText("w₂", (b.x + d.x) / 2 + 6, (b.y + d.y) / 2 + 15);
-  const N = 59,
-    mesh = Array.from({ length: N + 1 }, (_, i) =>
-      Array.from({ length: N + 1 }, (_, j) =>
-        project((i * 2) / N - 1, (j * 2) / N - 1),
-      ),
-    );
-  const cells = [];
-  for (let i = 0; i < N; i++)
-    for (let j = 0; j < N; j++)
-      cells.push([
-        mesh[i][j],
-        mesh[i + 1][j],
-        mesh[i + 1][j + 1],
-        mesh[i][j + 1],
-      ]);
-  cells.sort((a, b) => a[0].d - b[0].d);
-  for (const cell of cells) {
-    const p = cell[0],
-      z = p.z,
-      warm = Math.min(1, Math.max(0, z * 1.25)),
-      opacity = 0.56 + 0.39 * warm;
-    const stroke = light
-      ? "rgba(161,76,7," + opacity + ")"
-      : "rgba(" +
-        Math.round(159 + 96 * warm) +
-        "," +
-        Math.round(132 + 56 * warm) +
-        "," +
-        Math.round(62 - 6 * warm) +
-        "," +
-        opacity +
-        ")";
-    const fill = light
-      ? "rgba(252,232,192,.95)"
-      : "rgba(" +
-        Math.round(22 + 67 * z) +
-        "," +
-        Math.round(25 + 24 * z) +
-        ",19,.96)";
-    line(cell, stroke, 0.9, fill);
+  const cached = surfaces.get(canvas);
+  if (cached && cached.angle === angle && cached.light === light) {
+    ctx.drawImage(cached.layer, 0, 0, 690, 370);
+  } else {
+    const axis = light ? "#78736980" : "#9c9d8977",
+      grid = light ? "#827d6936" : "#9c9d8936";
+    for (let i = -10; i <= 10; i++) {
+      line([project(-1, i / 10, 0), project(1, i / 10, 0)], grid, 0.7);
+      line([project(i / 10, -1, 0), project(i / 10, 1, 0)], grid, 0.7);
+    }
+    const a = project(-1, 1, 0),
+      b = project(1, 1, 0),
+      d = project(1, -1, 0);
+    line([project(-1, 1, 1.27), a, b, d], axis, 1);
+    ctx.font = "italic 17px Georgia";
+    ctx.fillStyle = light ? "#444439" : "#d9d8ce";
+    ctx.fillText("w₁", (a.x + b.x) / 2 - 10, (a.y + b.y) / 2 + 21);
+    ctx.fillText("w₂", (b.x + d.x) / 2 + 6, (b.y + d.y) / 2 + 15);
+    const N = 59,
+      mesh = Array.from({ length: N + 1 }, (_, i) =>
+        Array.from({ length: N + 1 }, (_, j) =>
+          project((i * 2) / N - 1, (j * 2) / N - 1),
+        ),
+      );
+    const cells = [];
+    for (let i = 0; i < N; i++)
+      for (let j = 0; j < N; j++)
+        cells.push([
+          mesh[i][j],
+          mesh[i + 1][j],
+          mesh[i + 1][j + 1],
+          mesh[i][j + 1],
+        ]);
+    cells.sort((a, b) => a[0].d - b[0].d);
+    for (const cell of cells) {
+      const p = cell[0],
+        z = p.z,
+        warm = Math.min(1, Math.max(0, z * 1.25)),
+        opacity = 0.56 + 0.39 * warm;
+      const stroke = light
+        ? "rgba(37,91,73," + opacity + ")"
+        : "rgba(" +
+          Math.round(80 + 70 * warm) +
+          "," +
+          Math.round(144 + 75 * warm) +
+          ",176," +
+          opacity +
+          ")";
+      const fill = light ? "rgba(227,239,229,.96)" : "rgba(25,49,42,.96)";
+      line(cell, stroke, 0.9, fill);
+    }
+    const layer = cached?.layer ?? document.createElement("canvas");
+    layer.width = canvas.width;
+    layer.height = canvas.height;
+    layer.getContext("2d")!.drawImage(canvas, 0, 0);
+    surfaces.set(canvas, { angle, light, layer });
   }
   const path = steps.slice(0, Math.floor(index) + 1),
     last = path.at(-1)!,
@@ -123,7 +130,7 @@ export function paint(
     end = trail.at(-1)!;
   ctx.shadowColor = "#633400";
   ctx.shadowBlur = 0;
-  line(trail, light ? "#056a54" : "#baffdf", 3.3);
+  line(trail, light ? "#a8440e" : "#ffb37f", 3.3);
   function dot(p: Coord, r: number, color: string) {
     ctx.beginPath();
     ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
@@ -133,13 +140,13 @@ export function paint(
   trail.slice(0, -1).forEach((p, i) => {
     if (i % 2 === 0 || i < 10) {
       dot(p, 4.3, "#14221b");
-      dot(p, 3.1, light ? "#056a54" : "#efffee");
+      dot(p, 3.1, light ? "#a8440e" : "#ffe5c6");
     }
   });
   ctx.shadowBlur = 0;
   ctx.shadowColor = "#ffab36";
   dot(end, 14, "#46b99266");
   dot(end, 8, "#fff");
-  dot(end, 6, "#239e75");
+  dot(end, 6, "#c46028");
   ctx.shadowBlur = 0;
 }

@@ -1,0 +1,71 @@
+A multilayer perceptron is a feedforward artificial neural network. The input layer carries measurements, hidden layers detect combinations and the output layer converts them into predictions. Try making one hidden layer wider.
+
+## Predict and experiment
+
+Start with two hidden layers of three ReLU units. Step until the final prediction appears. Continue stepping toward the input. Compare a zero-valued hidden unit with an active one. Then change only the activation to tanh.
+
+<Demo />
+
+## Follow the calculation
+
+1. To reproduce the mechanism with fewer numbers, use input [2,1]. Let one hidden unit subtract the second input from the first. Let the other subtract the first from the second. Their preactivations are 1 and −1.
+
+2. After ReLU the hidden representation is [1,0]. A linear output with weights [2,3] and bias −0.5 returns 1.5. For target 1 the squared loss is 0.25.
+
+3. The output sensitivity is 2 × (1.5 − 1) = 1. Multiplying by the hidden vector gives output weight gradients [1,0]. Propagating toward the hidden layer gives [2,3] before the ReLU derivatives.
+
+4. The active unit passes 2, the inactive one blocks 3. The first hidden row therefore receives [4,2]. Enter [1,2] in the hand calculation and the active branch switches.
+
+## Why it works
+
+Width controls how many features a layer can describe together. Depth controls how many stages can recombine them. A narrow layer can erase information that no subsequent expansion recovers. The playground uses fixed deterministic weights so every step is reproducible. Its backward values are sensitivities to preactivations. They are not predictions, and playing a pass leaves those weights unchanged.
+
+Composing y = 2x + 1 and z = 3y gives 6x + 3. Any stack of affine maps collapses this way. Place a bend between maps to respond differently on opposite sides of a boundary.
+
+<details>
+<summary>Go deeper · Trace a complete hidden layer</summary>
+
+Denote the preactivation of layer l by $z_l=W_l h_{l-1}+b_l$ and its output by $h_l=f(z_l)$. Let δ denote a loss derivative with respect to a preactivation. The next layer sends $W_{l+1}^Tδ_{l+1}$ backward. Multiply each component by the local slope to obtain $δ_l$. Taking its outer product with the previous activations gives one example’s weight gradient. If a row of this outer product vanishes, check the unit’s slope as well as its inputs.
+
+</details>
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+x = [2.0, 1.0]
+h = [max(x[0] - x[1], 0), max(x[1] - x[0], 0)]
+p = 2 * h[0] + 3 * h[1] - 0.5
+print(h, p, (p - 1) ** 2, [2 * (p - 1) * v for v in h])
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+m = nn.Sequential(nn.Linear(2, 3), nn.ReLU(), nn.Linear(3, 1))
+print(m(torch.eye(2)), sum(p.numel() for p in m.parameters()))
+```
+
+## Practice
+
+For the same hand model, change only the target to 2. How do the output gradients change?
+
+<details>
+<summary>Show the worked solution</summary>
+
+The error changes sign. The output derivative becomes −1 and the gradient on the first output weight is −1. Its update now increases that weight.
+
+</details>
+
+Extra depth without nonlinearities cannot create new bends.
+
+<details>
+<summary>Interview question · What changes when you replace every activation with identity?</summary>
+
+The entire stack becomes one affine transformation, regardless of how many hidden layers remain.
+
+</details>

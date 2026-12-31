@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Range } from "./ui/Range";
+import { ensembleLabs } from "@/algorithms/ensemble";
 import { mean } from "@/algorithms";
 type Values = Record<string, number>;
 type Lab = [
@@ -13,6 +14,104 @@ type Lab = [
   string,
 ];
 const labs: Record<string, Lab> = {
+  encoding: [
+    "Largest order",
+    5,
+    120,
+    90,
+    1,
+    (x) => ({ Mean: (7 + x) / 3, Median: 5 }),
+    "The median ignores the size of the largest order.",
+  ],
+  "select-features": [
+    "Correlation",
+    -1,
+    1,
+    0.8,
+    0.05,
+    (x) => ({ "Explained fraction": x * x, Remaining: 1 - x * x }),
+    "The direction changes at zero. The squared association is symmetric.",
+  ],
+  robust: [
+    "Absolute miss",
+    0,
+    12,
+    6,
+    0.5,
+    (x) => ({
+      "Half squared": (x * x) / 2,
+      Huber: x < 2 ? (x * x) / 2 : 2 * x - 2,
+    }),
+    "The robust branch grows by two per unit after the cutoff.",
+  ],
+  kernel: [
+    "Gamma",
+    0,
+    3,
+    0.5,
+    0.05,
+    (x) => ({ "Distance 1": Math.exp(-x), "Distance 2": Math.exp(-4 * x) }),
+    "Both similarities use the same kernel.",
+  ],
+  linkage: [
+    "Third position",
+    3,
+    12,
+    4,
+    0.5,
+    (x) => ({ Single: x - 1, Complete: x, Average: x - 0.5 }),
+    "Each linkage uses the same two cross-group distances.",
+  ],
+  isolation: [
+    "Spike position",
+    3.1,
+    15,
+    9,
+    0.1,
+    (x) => ({ "Isolate first": (x - 3) / (x - 1), "Other split": 2 / (x - 1) }),
+    "A wider empty interval makes isolation easier.",
+  ],
+  nested: [
+    "Candidates",
+    1,
+    25,
+    2,
+    1,
+    (x) => ({ "Inner fits": 12 * x, Refits: 4, Total: 12 * x + 4 }),
+    "One refit follows each inner search.",
+  ],
+  cost: [
+    "Fraud probability",
+    0,
+    1,
+    0.3,
+    0.05,
+    (x) => ({ Alert: 2 * (1 - x), Pass: 8 * x }),
+    "Prefer the smaller expected cost.",
+  ],
+  permutation: [
+    "Rotation",
+    0,
+    4,
+    1,
+    1,
+    (x) => ({
+      Baseline: 0,
+      "Shuffled MAE": mean(
+        [0, 1, 2, 3].map((i) => 2 * Math.abs(i - ((i + x) % 4))),
+      ),
+    }),
+    "Four positions return the column to its original order.",
+  ],
+  drift: [
+    "Mobile fraction",
+    0,
+    1,
+    0.6,
+    0.05,
+    (x) => ({ Training: 0.3, Live: x, Distance: Math.abs(x - 0.3) }),
+    "The shift measures a change in mix, not accuracy.",
+  ],
   paradigms: [
     "Flags",
     0,
@@ -208,6 +307,100 @@ const labs: Record<string, Lab> = {
   ],
 };
 export function Demo({ id }: { id: string }) {
+  return ensembleLabs[id] ? <EnsembleDemo id={id} /> : <SimpleDemo id={id} />;
+}
+function EnsembleDemo({ id }: { id: string }) {
+  const lab = ensembleLabs[id];
+  const [v, set] = useState(lab.start),
+    [seed, draw] = useState(7);
+  const { bars, rows, note } = lab.run(v, seed);
+  const scale = Math.max(0.001, ...Object.values(bars).map(Math.abs));
+  return (
+    <figure className="mini">
+      <small>Teaching model · calculated in your browser</small>
+      <Range
+        label={lab.label}
+        value={v}
+        min={lab.min ?? 1}
+        max={lab.max}
+        step={lab.step ?? 1}
+        onChange={set}
+      />
+      {[
+        "bootstrap",
+        "bagging",
+        "forest-lab",
+        "extra-trees",
+        "oob",
+        "catboost",
+        "selection",
+      ].includes(id) && (
+        <button className="btn outlineBtn" onClick={() => draw(seed + 1)}>
+          Resample · seed {seed}
+        </button>
+      )}
+      {Object.entries(bars).map(([k, value], i) => (
+        <div key={k} className="bar">
+          <span>{k}</span>
+          <div>
+            <i
+              style={{
+                width: (Math.abs(value) / scale) * 100 + "%",
+                background: i % 2 ? "var(--green)" : "var(--accent)",
+              }}
+            />
+          </div>
+          <code>{+value.toFixed(3)}</code>
+        </div>
+      ))}
+      <figcaption>{note}</figcaption>
+      {rows && (
+        <div className="tableScroll">
+          <table>
+            <thead>
+              <tr>
+                {rows[0].map((h) => (
+                  <th key={h}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.slice(1).map((row, i) => (
+                <tr key={i}>
+                  {row.map((val, j) => (
+                    <td key={j}>{val}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {[
+        "bootstrap",
+        "bagging",
+        "forest-lab",
+        "extra-trees",
+        "oob",
+        "gradient-boost",
+        "xgboost",
+        "lightgbm",
+        "selection",
+      ].includes(id) && (
+        <details>
+          <summary>See the shared training data</summary>
+          <p>
+            Day 1 through 12 · promotion index is 7 times the zero-based row
+            number modulo 11. Demand is 2, 3, 2, 7, 6, 9, 8, 13, 12, 11, 17, 18.
+            Boosting and growth examples use day alone. These tiny trees
+            illustrate mechanics. Library examples use larger samples.
+          </p>
+        </details>
+      )}
+    </figure>
+  );
+}
+function SimpleDemo({ id }: { id: string }) {
   const [name, min, max, start, step, calc, why] = labs[id];
   const [x, set] = useState(start);
   const values = Object.entries(calc(x)),

@@ -1,0 +1,63 @@
+Add a separate calibration offset to each sensor without storing a copy per day. Align shapes from the right. Matching sizes or a singleton dimension allow expansion.
+
+## Predict and experiment
+
+A weather export stores readings day by day. Try reshape and transpose in turn. Predict where the number 4 lands before selecting either rule. Then broadcast an offset and watch which entries are reused.
+
+<Demo />
+
+## Follow the calculation
+
+1. Write the stream 1, 2, 3, 4, 5, 6 on paper. Grouping every three numbers produces days [1,2,3] and [4,5,6].
+
+2. Reshape by grouping every two numbers. The new rows are [1,2], [3,4], [5,6]. Each number keeps its position in the logical reading order.
+
+3. Transpose the original instead. The rows become [1,4], [2,5], [3,6]. The first now contains both days from station one. The dimensions match the reshape but the question answered is different.
+
+4. Add station offsets [10,20,30]. Alignment from the right pairs each offset with one column, giving [11,22,33] and [14,25,36]. No offset is learned separately for the second day.
+
+## Why it works
+
+A transpose can share storage with its source using different strides. A later reshape may need a copy. Check both shape and strides when investigating memory. A common silent failure is subtracting targets shaped (B,) from predictions shaped (B,1). Broadcasting forms a B by B table of pairwise errors instead of B matched differences.
+
+A 2 by 3 matrix plus a length-three vector adds the same row twice. Reshape preserves element order and total count. Transpose swaps axes, so the second sensor becomes the second row.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+a = [[1, 2, 3], [4, 5, 6]]
+print(list(zip(*a)))
+print([[v + d for v, d in zip(r, [10, 20, 30])] for r in a])
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+x = torch.arange(6).reshape(2, 3)
+print(x + torch.tensor([1, 2, 3]), x.T, x.reshape(3, 2))
+```
+
+## Practice
+
+Predict the result of subtracting targets [1,4] from a column containing 2 and 5. Repair the shapes before averaging squared errors.
+
+<details>
+<summary>Show the worked solution</summary>
+
+Broadcasting gives rows [1,−2] and [4,1]. Their mean square is 5.5. Pairing each example with its own label gives [1,1] and MSE 1. Use matching column shapes or squeeze only the known singleton axis.
+
+</details>
+
+A length-two offset will fail against three columns.
+
+<details>
+<summary>Interview question · How would a 2 by 1 offset change the operation?</summary>
+
+The single column expands across sensors. Each day now receives its own common adjustment.
+
+</details>

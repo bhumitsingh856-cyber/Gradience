@@ -1,0 +1,63 @@
+A pet remains a pet when reflected. Generate plausible variants after splitting data and apply random transforms to training cases. Preserve label meaning and transform position annotations with the image.
+
+## Predict and experiment
+
+A camera sees a small asymmetric corner. Follow a reflection, a translation and a rotation. Track the bright pixel count to see when the transform loses content. Decide which operations preserve your intended label.
+
+<Demo />
+
+## Follow the calculation
+
+1. Index a three-column image at columns 0, 1 and 2. Reflection maps a column c to 2−c. A bright point at row 1, column 2 moves to row 1, column 0.
+
+2. Translate right by one. The point moves to column 1. Any point that starts the translation at column 2 disappears under zero padding. A crop can change whether an object is visible.
+
+3. A clockwise quarter turn maps (row,column) to (column,2−row). A centered pixel stays centered. A horizontal stripe becomes vertical, which changes an orientation label.
+
+4. If flips occur independently with probability 0.5, forty images produce twenty flips in expectation. A particular epoch can contain more or fewer than twenty.
+
+## Why it works
+
+Define invariance for the task before choosing transformations. Classification may keep a label unchanged, while segmentation requires the identical geometric transform on the mask. Use nearest-neighbor interpolation for categorical masks. Split by subject before generating variants and keep validation preprocessing deterministic. An improvement measured against near-duplicates is misleading.
+
+A three-column row [1,2,3] becomes [3,2,1]. Flipping twice restores the original. At probability 0.5 expect about half a batch to be reflected.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+image = [[0, 0, 1], [0, 1, 1], [0, 0, 0]]
+mirror = [r[::-1] for r in image]
+print(mirror, [[0] + r[:-1] for r in mirror])
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+x = torch.arange(24).reshape(4, 1, 2, 3)
+print(torch.where(torch.rand(4, 1, 1, 1) < 0.5, x.flip(-1), x))
+```
+
+## Practice
+
+An object occupies columns 0 and 1 of a width-five image. Where is its reflected bounding interval, using inclusive pixel coordinates?
+
+<details>
+<summary>Show the worked solution</summary>
+
+Map the endpoints to 4 and 3, then put them in ascending order. The reflected interval is [3,4].
+
+</details>
+
+Flipping printed text can invalidate labels.
+
+<details>
+<summary>Interview question · Why keep augmented copies of one subject in the same split?</summary>
+
+A validation copy of training content can reward memorization instead of generalization to new subjects.
+
+</details>

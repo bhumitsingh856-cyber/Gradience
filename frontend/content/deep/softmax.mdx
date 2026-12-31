@@ -1,0 +1,74 @@
+A camera must choose one animal. Exponentiate class scores and divide by their sum. Temperature divides the scores first. Lower temperatures concentrate probability on the highest score.
+
+## Predict and experiment
+
+Three scores compete for one unit of probability. Set temperature to 1, step through increases in the last score, then reset and double the temperature. Predict whether ranking and confidence behave in the same way.
+
+<Demo />
+
+## Follow the calculation
+
+1. For scores [0,1,2] subtract the largest to get [−2,−1,0]. The new exponentials are approximately [0.135,0.368,1].
+
+2. Their sum is 1.503. Divide each by that total to obtain [0.090,0.245,0.665]. The last class wins but substantial uncertainty remains.
+
+3. At temperature 2, first divide the original scores by 2. The new probabilities are approximately [0.186,0.307,0.506]. The winner stays the same.
+
+4. If the top score increases slightly, its own probability changes at rate p(1−p) for unit temperature. Other probabilities fall at rates −pᵢpⱼ. Their changes must cancel because the total stays one.
+
+## Why it works
+
+Subtracting a shared constant multiplies every exponential by the same factor, which cancels on normalization. This prevents overflow for large positive logits. Use log-softmax or cross-entropy directly when a loss needs log probabilities. Softmax creates a relative distribution even when every class is a poor match. It cannot decide on its own that none of the offered labels is appropriate.
+
+Scores 0 and log 3 give weights 1 and 3, so the second gets 0.75. Subtract the maximum before exponentiating to avoid overflow. Each own-score derivative is p(1−p) at unit temperature.
+
+<details>
+<summary>Go deeper · Derive the coupled derivative</summary>
+
+Write $S=\sum_j e^{z_j}$ and $p_i=e^{z_i}/S$. Increasing score i changes both its numerator and the denominator. The quotient rule gives $p_i-p_i^2$. Increasing a different score changes only the denominator, giving $-p_i p_j$. For three classes the derivatives in each column sum to zero. This is a direct consequence of keeping the total probability fixed.
+
+</details>
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+from math import exp
+
+for t in [1, 2]:
+    e = [exp((z - 2) / t) for z in [0, 1, 2]]
+    print([v / sum(e) for v in e])
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+s = torch.tensor([0.0, 3.0]).clone()
+s[1] = s[1].log()
+e = (s - s.max()).exp()
+print(e / e.sum(), s.softmax(0))
+```
+
+## Practice
+
+Suppose a fourth class duplicates the highest score. What happens to the winning probability at temperature 1?
+
+<details>
+<summary>Show the worked solution</summary>
+
+The denominator grows from about 1.503 to 2.503. Each top class now receives about 0.399, illustrating competition between mutually exclusive alternatives.
+
+</details>
+
+When labels can coexist use separate sigmoids.
+
+<details>
+<summary>Interview question · Why does adding a common offset leave probabilities unchanged?</summary>
+
+The common exponential factor cancels between numerator and denominator.
+
+</details>

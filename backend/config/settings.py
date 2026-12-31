@@ -30,3 +30,12 @@ def configured():
             "CLERK_SECRET_KEY",
         )
     )
+
+
+def database_url() -> str:
+    """Psycopg accepts a libpq URL, not a SQLAlchemy driver qualifier."""
+    url = os.environ["DATABASE_URL"]
+    for scheme in ("postgresql+asyncpg://", "postgresql+psycopg://"):
+        if url.startswith(scheme):
+            return "postgresql://" + url[len(scheme) :]
+    return url

@@ -133,3 +133,135 @@ it("fast nearest votes match a full stable sort including ties", () => {
     }
   }
 });
+
+import { ensembleLabs } from "../algorithms/ensemble";
+it("withholds row six from OOB voters and uses only the prior on the first category", () => {
+  for (const seed of [7, 8, 9]) {
+    const rows = ensembleLabs.oob.run(12, seed).rows!;
+    for (const [, ids, , vote] of rows.slice(1)) {
+      expect(vote === "Excluded").toBe(ids.split(" ").includes("6"));
+    }
+    expect(Object.values(ensembleLabs.catboost.run(2, seed).bars)[0]).toBe(0.5);
+  }
+});
+it("scores all three stump methods against identical held-out observations", () => {
+  const { rows, bars } = ensembleLabs.selection.run(7, 8);
+  expect(rows).toHaveLength(4);
+  for (const [label, a, b, c] of rows!.slice(1)) {
+    expect(bars[label]).toBeCloseTo(
+      (Math.abs(+a - 2) + Math.abs(+b - 9) + Math.abs(+c - 11)) / 3,
+      2,
+    );
+  }
+});
+it("keeps every ensemble demonstration finite across control limits", () => {
+  for (const lab of Object.values(ensembleLabs)) {
+    for (const v of [lab.min ?? 1, lab.start, lab.max]) {
+      for (const seed of [7, 8, 9]) {
+        const result = lab.run(v, seed);
+        expect(JSON.stringify(result)).not.toMatch(
+          /NaN|Infinity|null|undefined/,
+        );
+      }
+    }
+  }
+});
+it("redistributes AdaBoost mass and lowers squared loss over boosting rounds", () => {
+  for (let misses = 1; misses <= 4; misses++) {
+    const weights = Object.values(ensembleLabs.adaboost.run(misses, 7).bars);
+    expect(weights.reduce((x, y) => x + y, 0)).toBeCloseTo(1);
+    expect(weights.slice(0, misses).reduce((x, y) => x + y, 0)).toBeCloseTo(
+      0.5,
+    );
+  }
+  for (const id of ["gradient-boost", "xgboost"]) {
+    const losses = Object.values(ensembleLabs[id].run(4, 7).bars);
+    expect(losses.length).toBeGreaterThan(1);
+    losses.slice(1).forEach((loss, i) => expect(loss).toBeLessThan(losses[i]));
+  }
+});
+
+import { activate, simulate, optimize, controls } from "../algorithms/deep";
+import { deep } from "../content/deep/path";
+import { reading } from "../content/reading";
+it("resolves teaching resources and every DL frame", () => {
+  expect(new Set(deep.map((l) => l.id)).size).toBe(deep.length);
+  expect(new Set(deep.map((l) => l.sim)).size).toBe(deep.length);
+  for (const l of deep) {
+    for (const key of l.refs) expect(reading[key][4]).toMatch(/^https:/);
+    for (let k = 0; k <= 24; k++) {
+      const f = simulate(l.sim, k, controls[l.sim]?.[4] ?? 1, 0, 3, 2);
+      expect(JSON.stringify(f)).not.toMatch(/null|NaN|Infinity/);
+    }
+  }
+});
+it("checks network derivatives, moment updates, masking, convolution and matrix products", () => {
+  const run = (s: string, k = 0, x = 1, m = 0) => simulate(s, k, x, m, 3, 2);
+  expect(activate(0, 4)).toBe(0.5);
+  expect(run("graph", 0, 2).values).toEqual([2, 2, 4, 16, 8, 16]);
+  expect(run("graph", 6, 2).values[3]).toBeCloseTo(5.76);
+  expect(run("attention", 0, 2, 1).values).toEqual([1, 0, 0]);
+  expect(run("matrix", 0, 4).values).toEqual([8, 3, 11]);
+  expect(run("conv", 1).values[0]).toBe(8);
+  expect(run("pool", 0, 2).values[0]).toBe(2);
+  const paths = optimize(0.1, 2, false);
+  expect(paths[0][2]).toBeCloseTo(1.92);
+  expect(paths[1][2]).toBeCloseTo(1.38);
+  expect(paths[5][1]).toBeCloseTo(2.9);
+  expect(paths[6][1]).toBeCloseTo(2.87);
+});
+
+it("checks reverse-mode hidden gradients against whole-network finite differences", () => {
+  for (const mode of [0, 4, 5, 6, 7]) {
+    const run = (x: number, step: number) =>
+      simulate("network", step, x, mode, 3, 2);
+    const f = run(0.7, 6);
+    const analytic = f.values.reduce(
+      (total, v, i) => total + v * f.links![0][i][0],
+      0,
+    );
+    const loss = (x: number) => (run(x, 3).values[0] - 1) ** 2;
+    expect(analytic).toBeCloseTo((loss(0.70001) - loss(0.69999)) / 0.00002, 5);
+  }
+});
+
+it("steps through distinct calculations with finite results at both control limits", () => {
+  for (const [id, [, min, max, , initial, last]] of Object.entries(controls)) {
+    const first = simulate(id, 0, initial, 0, 3, 2);
+    const next = simulate(id, 1, initial, 0, 3, 2);
+    expect(next, id).not.toEqual(first);
+    for (const value of [min, max]) {
+      for (let k = 0; k <= last; k++) {
+        const f = simulate(id, k, value, 0, 3, 2);
+        expect(JSON.stringify(f), id).not.toMatch(/NaN|Infinity|null/);
+        if (f.trace) expect(f.trace[k][2], id).toBe(f.values[0]);
+        if (f.grid)
+          for (const j of f.hot ?? [])
+            expect(f.grid.flat()[j], id).toBeDefined();
+        if (f.lines && f.active !== undefined)
+          expect(f.lines[0][f.active], id).toBeDefined();
+      }
+    }
+  }
+});
+it("matches lesson solutions for independent architecture and optimizer calculations", () => {
+  const output = (id: string, k: number, v: number) =>
+    simulate(id, k, v, 0, 3, 2).values[0];
+  expect(output("partials", 4, 2)).toBe(10);
+  expect(output("chain", 5, 3)).toBe(25);
+  expect(output("autograd", 4, 2)).toBe(8);
+  expect(output("neuron", 4, 0.2)).toBe(0);
+  expect(output("kl", 3, 0.8)).toBeCloseTo(0);
+  expect(output("lenet", 5, 32)).toBe(400);
+  expect(output("inception", 3, 16)).toBe(12800);
+  expect(output("mobile", 3, 16)).toBeCloseTo(200 / 1152);
+  expect(output("bptt", 5, 0.8)).toBeCloseTo(1.92);
+  expect(output("lstm", 5, 0.75)).toBeCloseTo(0.8 * Math.tanh(2));
+  expect(output("gru", 4, 0.8)).toBeCloseTo(0.751016);
+  expect(output("bert", 4, 2)).toBeCloseTo(0.3132617);
+  expect(output("denoise", 4, 1)).toBeCloseTo(0.0625);
+  expect(output("module", 3, 4)).toBe(17);
+  expect(output("checkpoint", 4, 2)).toBe(1);
+  expect(simulate("vit", 4, 1, 0, 3, 2).grid!.at(-1)).toEqual([4, 0, 2, 2]);
+  expect(simulate("project", 3, 0.1, 0, 3, 2).values[2]).toBeCloseTo(0.0625);
+});

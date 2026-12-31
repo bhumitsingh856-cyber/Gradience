@@ -1,0 +1,75 @@
+A motion detector can ignore negative evidence. ReLU keeps positive inputs unchanged. Leaky ReLU retains a fixed negative slope, PReLU learns it and ELU smoothly saturates below zero for unit scale.
+
+## Predict and experiment
+
+Start at −2 and compare the negative branches before crossing zero. Which function leaves a learning signal for a negative input? Which permits a different negative slope to be learned for each channel?
+
+<Demo />
+
+## Follow the calculation
+
+1. A neuron has input 2, weight −1 and zero bias. Its score is −2. ReLU outputs zero. With loss slope 3 arriving from the next layer, the derivative reaching the weight is 3 × 0 × 2 = 0.
+
+2. Leaky ReLU with slope 0.1 returns −0.2. The same incoming slope yields a weight gradient of 3 × 0.1 × 2 = 0.6.
+
+3. PReLU with initial slope 0.25 returns −0.5. Its derivative with respect to that slope on a negative input is the input itself. The slope parameter receives 3 × (−2) = −6.
+
+4. Unit ELU returns exp(−2) − 1. Its local derivative exp(−2) is about 0.135. As inputs become very negative this branch also flattens.
+
+## Why it works
+
+At the ReLU corner the mathematical derivative is undefined. PyTorch uses zero there. One zero activation is normal. A dead unit is inactive across the data it sees over time. Inspect preactivations by channel, check the bias and learning rate, and compare active fractions before changing the architecture. A very large update can push a previously useful detector below zero on every example.
+
+At −2, ReLU gives zero and a leak of 0.1 gives −0.2. ELU gives exp(−2) − 1, about −0.865. A ReLU that never sees a positive score gets zero local gradient.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+from math import exp
+
+for x in [-2, 0, 2]:
+    print(
+        max(0, x),
+        max(0.1 * x, x),
+        max(0.25 * x, x),
+        x if x >= 0 else exp(x) - 1,
+    )
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+x = torch.tensor([[-2.0, 0.0, 2.0]])
+for f in [
+    nn.ReLU(),
+    nn.LeakyReLU(0.1),
+    nn.PReLU(init=0.1),
+    nn.ELU(),
+]:
+    print(f(x))
+```
+
+## Practice
+
+For input −4 and incoming slope 2, what reaches a Leaky ReLU input at slope 0.05? What reaches the slope if it is learned?
+
+<details>
+<summary>Show the worked solution</summary>
+
+The input gets 2 × 0.05 = 0.1. A learned slope gets 2 × (−4) = −8. These are derivatives with respect to different quantities.
+
+</details>
+
+Check the fraction of active units before increasing width.
+
+<details>
+<summary>Interview question · What could revive a dead unit if its inputs change?</summary>
+
+A shift in upstream features can make its preactivation positive again. A negative slope also allows updates below zero.
+
+</details>

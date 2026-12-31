@@ -1,0 +1,34 @@
+A review team pays for false alarms and loses more when it misses a fraudulent order. An automatic threshold of one half assumes a particular cost balance. Use expected cost to choose an action and validate it against a realistic stream.
+
+## Predict and experiment
+
+Move the estimated fraud probability. Compare the expected cost of flagging an honest buyer with the expected cost of letting fraud through.
+
+<Demo />
+
+## Work through the numbers
+
+At probability 0.3 an alert costs 2 × 0.7 = 1.4 in expectation. Passing costs 8 × 0.3 = 2.4. Alerting wins. Equating both costs gives a threshold of 0.2. This assumes calibrated probabilities and zero cost for correct actions.
+
+## Decisions and common mistakes
+
+Class weights change the training objective. They need not produce calibrated probabilities. Oversampling before splitting can leak duplicates. Resample inside training folds, then check precision, recall and review volume on the unaltered population.
+
+<details>
+<summary>Interview question · Should the threshold change when staffing falls?</summary>
+
+A capacity constraint can require reviewing only the highest expected benefits. Track the missed cost and revisit the policy.
+
+</details>
+
+## Try it in Python
+
+```python
+import numpy as np
+p=np.array([.05,.15,.25,.8])
+y=np.array([0,1,1,0])
+for t in [.2,.5]:
+    alert=p>=t
+    print(t,2*sum(alert & (y==0))+8*sum(
+alert & (y==1)))
+```

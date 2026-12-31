@@ -1,0 +1,68 @@
+A mountain pass rises east and falls north. A flat gradient can hide an escape direction. Compare a bowl and a saddle along perpendicular slices.
+
+## Predict and experiment
+
+Hold x at zero and step y through zero. The bowl and saddle have the same value and slope there. Predict where the next move sends each surface and test x = 1 as a second slice.
+
+<Demo />
+
+## Follow the calculation
+
+1. For the bowl B = x² + y² at (0,0), both partials vanish. A move to (0,0.1) raises the value to 0.01. A move to (0.1,0) does the same.
+
+2. For S = x² − y² those same moves yield −0.01 and 0.01. The origin has a downhill escape along y even though its gradient is zero.
+
+3. The second derivative matrix records curvature. The bowl has diagonal [2,2]. The saddle has [2,−2]. Opposite signs identify directions bending in opposite ways.
+
+4. Gradient descent at rate 0.1 multiplies x by 0.8 but y by 1.2 on the saddle. Tiny nonzero y grows as the trajectory leaves the origin.
+
+## Why it works
+
+A stationary point can also be flat in some directions. Zero curvature in one direction leaves higher-order terms unresolved. In large networks a two-dimensional plot is only a slice. Use it to reason about a specific perturbation. Avoid declaring an optimum simply because a training curve flattened or one projection looks bowl-shaped.
+
+At the origin x²−y² has gradient (2x,−2y) = (0,0). Moving one unit along x raises loss by 1 while moving along y lowers it by 1.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+x, y = 1.0, 0.5
+for _ in range(4):
+    print(x, y, x * x - y * y)
+    x, y = 0.8 * x, 1.2 * y
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+p = torch.zeros(2, requires_grad=True)
+print(
+    torch.autograd.functional.hessian(
+        lambda v: v[0] ** 2 - v[1] ** 2, p
+    )
+)
+```
+
+## Practice
+
+At x = 1 and y = 0.5 calculate the saddle gradient and the next point at rate 0.1.
+
+<details>
+<summary>Show the worked solution</summary>
+
+Gradient [2,−1] moves the point to [0.8,0.6]. The objective falls from 0.75 to 0.28.
+
+</details>
+
+A tiny gradient alone does not certify a minimum.
+
+<details>
+<summary>Interview question · How can noise help near a saddle?</summary>
+
+A small perturbation can move away from a flat point into a direction of falling loss.
+
+</details>

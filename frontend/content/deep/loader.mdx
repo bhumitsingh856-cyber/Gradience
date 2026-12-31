@@ -1,0 +1,68 @@
+Package sensor readings with labels. A dataset returns one transformed case. The loader samples indices and stacks compatible cases into batches. Fit any scaling on training data only.
+
+## Predict and experiment
+
+A sensor archive has five rows. Set batch size to 3. Follow the shuffled row indices into the actual measurements, then compare the first batch mean with the training mean after centering.
+
+<Demo />
+
+## Follow the calculation
+
+1. Assign row IDs 0 through 4 to readings [2,4,6,8,10]. The training mean is 6. Store it once as part of the preprocessing recipe.
+
+2. A sampler proposes order [3,0,4,1,2]. The first three IDs select [8,2,10]. Labels must follow these same indices. Shuffling features and labels independently destroys supervision.
+
+3. Subtract 6 to get [2,−4,4]. The batch mean is 2/3, even though the whole centered training set averages zero. This is expected for a small shuffled subset.
+
+4. The last two IDs yield [4,6] and centered values [−2,0]. Collation stacks each field into a batch. With variable-length sequences you may need padding plus a mask instead of ordinary stacking.
+
+## Why it works
+
+A map-style Dataset defines length and indexed access. A sampler chooses positions. The DataLoader combines examples and optionally overlaps fetching with computation. Start with zero worker processes while debugging so exceptions are easy to locate. On Windows guard multiprocessing entry points when adding workers. Keep random augmentation inside training and reuse only the fitted deterministic transforms on validation.
+
+Readings 2 and 4 have training mean 3. Subtract that same 3 from validation value 8 to get 5. Keep validation order stable for debugging.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+readings = [2, 4, 6, 8, 10]
+order = [3, 0, 4, 1, 2]
+for start in range(0, 5, 3):
+    print([readings[j] - 6 for j in order[start : start + 3]])
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+x = torch.arange(12.0).reshape(6, 2)
+data = torch.utils.data.TensorDataset(
+    x - x.mean(0), torch.arange(6)
+)
+for a, b in torch.utils.data.DataLoader(data, 4, shuffle=True):
+    print(a.shape, b)
+```
+
+## Practice
+
+A fresh validation reading is 14. What value reaches the model? What would go wrong if it were centered using its own one-row split?
+
+<details>
+<summary>Show the worked solution</summary>
+
+Using the stored mean gives 8. Centering on the new row would always give zero and discard the magnitude the model needs.
+
+</details>
+
+Randomly splitting overlapping time windows can leak targets.
+
+<details>
+<summary>Interview question · How would you split by date instead?</summary>
+
+Train on earlier observations and validate on later ones. Leave a gap if forecast targets overlap across the boundary.
+
+</details>

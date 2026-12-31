@@ -26,12 +26,16 @@ export function History({ run }: { run: Run }) {
       >
         <path d="M6 6h586M6 43h586M6 81h586" stroke="var(--border)" />
         <polyline
-          stroke="#46b992"
+          stroke="var(--green)"
           strokeWidth="2.4"
           fill="none"
           points={h.map((_, j) => coords(j).join(",")).join(" ")}
         />
-        <circle cx={coords(i)[0]} cy={coords(i)[1]} r={5} fill="#fcb864" />
+        <circle cx={coords(i)[0]} cy={coords(i)[1]} r={5} fill="var(--copper)">
+          <title>
+            Step {i} · loss {num(h[i].loss)}
+          </title>
+        </circle>
       </svg>
       <div className="sectionhead muted">
         Step 0<span>{h.length - 1} iterations</span>
@@ -95,7 +99,9 @@ export function Contour({ run }: { run: Run }) {
     <div>
       <svg
         viewBox="0 0 60 60"
-        style={{ maxHeight: 385, width: "100%", background: "#141614" }}
+        role="img"
+        aria-label="Loss contours and optimization path"
+        style={{ maxHeight: 385, width: "100%", background: "var(--panel)" }}
       >
         {lines.map((c, i) => (
           <path
@@ -111,15 +117,22 @@ export function Contour({ run }: { run: Run }) {
             stroke="#639bef"
             strokeWidth=".11"
             fillRule="evenodd"
-          />
+          >
+            <title>Loss {num(c.value)}</title>
+          </path>
         ))}
         <polyline
           points={path.map((p) => p.join(",")).join(" ")}
           fill="none"
-          stroke="#ffbf67"
+          stroke="var(--copper)"
           strokeWidth=".4"
         />
-        <circle cx={path.at(-1)![0]} cy={path.at(-1)![1]} r=".8" fill="white" />
+        <circle
+          cx={path.at(-1)![0]}
+          cy={path.at(-1)![1]}
+          r=".8"
+          fill="var(--ink)"
+        />
       </svg>
       <p>
         Weight → {num(goal.w - rw)} to {num(goal.w + rw)} · Bias ↑{" "}

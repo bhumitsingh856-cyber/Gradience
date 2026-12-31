@@ -1,0 +1,76 @@
+Use lower precision for suitable matrix operations and higher precision for sensitive reductions. Scaling the loss before backward helps small float16 gradients survive. Undo the scale before clipping.
+
+## Predict and experiment
+
+Follow a gradient of one hundred-millionth through a simulated half-precision rounding step. Set the exponent to zero first. Then choose ten. Compare the number that reaches the optimizer after unscaling.
+
+<Demo />
+
+## Follow the calculation
+
+1. Near zero the binary16 subnormal spacing is 2⁻²⁴, about 5.96 × 10⁻⁸. A gradient of 10⁻⁸ is less than half that spacing. Rounding to nearest gives zero.
+
+2. Multiply the loss by 1024 before backward. Every derivative receives this factor, so the tiny gradient becomes 0.00001024. This is about 171.8 subnormal steps.
+
+3. Round to 172 steps and divide by 1024 again. The result is about 1.001 × 10⁻⁸. The optimizer now receives a nonzero value close to the intended scale.
+
+4. If a large scaled gradient becomes infinite, a dynamic scaler can skip the update and reduce its scale. Unscale before measuring or clipping a norm so the threshold refers to the original objective.
+
+## Why it works
+
+Autocast selects precision per operation. The example keeps sensitive loss arithmetic in full precision. Loss scaling addresses limited exponent range and cannot recover precision already lost in a forward operation. The simulation assumes gradual underflow and illustrates only very small quantities. Actual hardware and bfloat16 behavior differ. Use the CPU path as a correctness baseline before timing a CUDA run.
+
+Multiplying a gradient of 0.001 by 1024 gives 1.024. Dividing again restores its intended size. The script enables scaling only on CUDA and keeps the CPU baseline in full precision.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+unit = 2**-24
+for s in [1, 1024]:
+    print(round(1e-8 * s / unit) * unit / s)
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+gpu = torch.cuda.is_available()
+device = "cuda" if gpu else "cpu"
+m = nn.Linear(2, 1).to(device)
+opt = torch.optim.AdamW(m.parameters())
+scaler = torch.amp.GradScaler("cuda", enabled=gpu)
+with torch.autocast(device_type=device, enabled=gpu):
+    loss = (
+        m(torch.ones(8, 2, device=device)).float().square().mean()
+    )
+scaler.scale(loss).backward()
+scaler.unscale_(opt)
+nn.utils.clip_grad_norm_(m.parameters(), 1.0)
+scaler.step(opt)
+scaler.update()
+print(device, loss.item())
+```
+
+## Practice
+
+A gradient norm of 2 is scaled by 1024. What happens if you clip at 1 before unscaling?
+
+<details>
+<summary>Show the worked solution</summary>
+
+The scaled norm 2048 becomes 1 and unscaling reduces it to 1/1024. Correct ordering gives a final norm of 1. The premature clip suppresses learning.
+
+</details>
+
+Mixed precision does not halve every allocation.
+
+<details>
+<summary>Interview question · Why check accuracy and throughput on the target device?</summary>
+
+Kernel support and rounding vary by device. Measure end-to-end speed and compare outputs against full precision.
+
+</details>

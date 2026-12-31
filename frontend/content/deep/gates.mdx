@@ -1,0 +1,65 @@
+Instead of cutting off negative evidence, multiply the signal by a smooth gate. GELU uses the standard normal cumulative probability. SiLU uses sigmoid. These are common hidden units in text and vision models.
+
+## Predict and experiment
+
+Set the signal to −1. Follow the positive gate value and then the signed product. Compare with +1. How can a gate bounded by zero and one produce a negative output?
+
+<Demo />
+
+## Follow the calculation
+
+1. For SiLU at −1, sigmoid gives about 0.269. Multiplying by the original input yields −0.269. At +1 the result is about 0.731.
+
+2. For GELU the gate is the probability that a standard normal variable lies below the input. At −1 this is about 0.159, so the result is −0.159.
+
+3. Differentiate a product xg(x) by considering both changes. The signal contributes g(x), and the changing gate contributes xg′(x). At zero the second term vanishes, leaving 0.5.
+
+4. At −2 the SiLU slope is approximately 0.119 − 2 × 0.119 × 0.881 = −0.091. A negative slope explains why the left tail is not monotone.
+
+## Why it works
+
+A smooth activation can retain small negative values while changing gradually through zero. Compare GELU in a transformer feed-forward layer and SiLU in a convolutional block using identical data and similar training budgets. An approximate implementation of GELU may use tanh for speed. A tiny numerical difference near zero need not reflect an implementation error.
+
+At 1 the gates give about 0.841 and 0.731. For x times gate g, the product rule gives slope g + xg′. Both slopes equal 0.5 at zero and can turn slightly negative below zero.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+from math import erf, exp, sqrt
+
+for x in [-2, -1, 0, 1]:
+    print(x / (1 + exp(-x)), x * (1 + erf(x / sqrt(2))) / 2)
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+x = torch.linspace(-3, 3, 7, requires_grad=True)
+for f in [F.gelu, F.silu]:
+    print(f(x), torch.autograd.grad(f(x).sum(), x)[0])
+```
+
+## Practice
+
+At x = 0 what happens if the incoming gradient is −4? Compare both gates with the ReLU convention.
+
+<details>
+<summary>Show the worked solution</summary>
+
+Both smooth gates transmit −2. ReLU uses slope zero at the corner and transmits zero.
+
+</details>
+
+A smooth hidden output is not a probability.
+
+<details>
+<summary>Interview question · Why compare throughput as well as validation loss?</summary>
+
+Smooth gates have additional operations. A small improvement may be too expensive on the intended hardware.
+
+</details>

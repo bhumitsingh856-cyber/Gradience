@@ -1,0 +1,62 @@
+One thermometer gives a scalar. Line up three stations for a vector, record two days for a matrix and stack weeks for a higher rank tensor. Name each axis before calculating.
+
+## Predict and experiment
+
+Imagine finding one faulty thermometer in a two-week report. Set its reading to 12. As the display gains axes, predict which index will locate it. Does changing a measurement ever change the shape?
+
+<Demo />
+
+## Follow the calculation
+
+1. Start with the number 12. Its value tells us nothing about where it was recorded. A scalar has shape (), which differs from a one-element list with shape (1,).
+
+2. Group three simultaneous readings as [2,12,3]. Name the only axis station. Index 1 retrieves the middle station because counting starts at zero.
+
+3. Stack a second day [4,6,5] below it. Shape (2,3) now means day by station. The average across stations on day one is 17/3. The second station’s average across days is (12 + 6)/2 = 9.
+
+4. Stack another week on the outside. In shape (2,2,3), position [0,0,1] points to the original 12. Selecting a week removes one axis. Selecting a slice of weeks preserves it.
+
+## Why it works
+
+A reduction summarizes the axis you name. If a batch of images has shape (8,3,32,32), averaging the final two axes leaves eight sets of three channel means. Averaging the first axis instead creates a single average image. Both operations are legal, so a successful program alone cannot establish that the intended quantity was computed.
+
+Two rows of three readings contain 2 × 3 = 6 numbers. Indexing row zero returns a length-three vector. A scalar has zero axes even when its value is zero.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+week = [[2, 12, 3], [4, 6, 5]]
+print([sum(col) / len(col) for col in zip(*week)])
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+x = torch.arange(6).reshape(2, 3)
+print(x, x[0], x[0, 0], torch.stack([x] * 4).shape)
+```
+
+## Practice
+
+For two weeks of two days and three stations, first average over days and then over weeks. How many numbers remain and what do they measure?
+
+<details>
+<summary>Show the worked solution</summary>
+
+The intermediate table has two rows of three values. Averaging those two rows leaves one mean per station. Equal day counts make this equivalent to averaging all four days together.
+
+</details>
+
+A batch of one still needs its batch axis.
+
+<details>
+<summary>Interview question · What information might an unrestricted squeeze remove?</summary>
+
+It can remove a batch or channel axis of length one. Specify the intended dimension so a single example keeps the expected rank.
+
+</details>

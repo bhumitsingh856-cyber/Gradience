@@ -1,0 +1,37 @@
+A bakery predicts the same average demand every day. The forecast runs low on holidays and high on quiet weekdays. Rather than throwing out the estimate, train another tree to predict the errors. Add part of that correction and look again.
+
+## Predict and experiment
+
+Start with the mean of twelve daily targets. Each round fits a two-leaf tree to actual demand minus current prediction. Raise the round count. Look at the left and right corrections in the table. Why do later rounds often need smaller changes?
+
+<Demo />
+
+## Work through the numbers
+
+Suppose two days reaching one leaf have residuals 4 and 2. Their average is 3. At learning rate 0.4 the tree adds 1.2 to each prediction. Residuals become 2.8 and 0.8. Their squared errors fall from 20 to 8.48. For half squared error the derivative with respect to the prediction is prediction minus target. Its negative is exactly the residual. Other losses produce other correction targets.
+
+## Decisions and common mistakes
+
+Use shallow trees to limit interaction depth. Smaller learning_rate typically needs more estimators. Compare staged validation loss and stop when extra rounds hurt. Sequential dependence limits parallelism across rounds. Squared error can chase anomalous demand, so compare robust losses when extreme values are suspect.
+
+<details>
+<summary>Interview question · Why not train all residual trees at once?</summary>
+
+Each new target depends on the current ensemble. Simultaneous learners would repeat the same correction.
+
+</details>
+
+## Try it in Python
+
+```python
+from sklearn.ensemble import GradientBoostingRegressor
+from sklearn.datasets import make_friedman1
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_absolute_error
+X,y=make_friedman1(n_samples=600,noise=1,random_state=7)
+a,b,c,d=train_test_split(X,y,test_size=.25,random_state=11)
+model=GradientBoostingRegressor(n_estimators=40,max_depth=2,learning_rate=.1,random_state=7)
+model.fit(a,c)
+print('Test MAE',mean_absolute_error(d,model.predict(b)))
+print([round(mean_absolute_error(d,p),2) for p in model.staged_predict(b)][::10])
+```

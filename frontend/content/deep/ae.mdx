@@ -1,0 +1,63 @@
+Compress a pair of related measurements into a single coordinate. An encoder maps data to a code and a decoder reconstructs it. Train both to reduce reconstruction error.
+
+## Predict and experiment
+
+Two sensor readings must travel through one storage slot. Set the center to 3 and step until the sweep reaches its middle. Predict which two readings the decoder will restore. Can the error ever vanish for this pair?
+
+<Demo />
+
+## Follow the calculation
+
+1. Start with x = [2,4]. The encoder takes the mean, giving latent coordinate z = 3. The decoder copies that scalar into both positions, yielding [3,3].
+
+2. The residuals are +1 and −1. Squaring before averaging gives reconstruction MSE 1. Signed errors would cancel and hide the lost information.
+
+3. Try z = 2. The first reading is exact but the second misses by two. The new MSE is (0 + 4)/2 = 2. The same happens at z = 4.
+
+4. For any z, expand the average of (z−2)² and (z−4)². Completing the square gives (z−3)² + 1. The lowest possible error is 1 under this decoder.
+
+## Why it works
+
+A learned encoder and decoder can discover a different line or a curved manifold. If training examples always have second reading two above the first, a decoder [z,z+2] can reconstruct both from a single number. The bottleneck is useful only relative to regularities in the data. Evaluate reconstruction on unseen examples and inspect which information is discarded before using codes for another task.
+
+Encoding [2,4] by its mean gives 3. Decoding to [3,3] loses a difference, giving mean squared error 1. Move the coordinate and compare reconstructions.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+for z in [2, 3, 4]:
+    print(z, ((z - 2) ** 2 + (z - 4) ** 2) / 2)
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+m = nn.Sequential(nn.Linear(2, 1), nn.Linear(1, 2))
+x = torch.tensor([[2.0, 4.0]])
+print(F.mse_loss(m(x), x))
+```
+
+## Practice
+
+Can [2,4] and [1,5] be distinguished by the mean encoder? Which example pays the larger error?
+
+<details>
+<summary>Show the worked solution</summary>
+
+Both map to 3. The first costs 1 and the second costs 4. No deterministic decoder using that code alone can recover both originals.
+
+</details>
+
+An overly expressive model can copy inputs.
+
+<details>
+<summary>Interview question · Why might reconstruction error miss a novel sample?</summary>
+
+A flexible decoder may reconstruct anomalies too. Validate a threshold on representative abnormal examples.
+
+</details>

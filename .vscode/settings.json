@@ -14,5 +14,12 @@
     "**/*.tsbuildinfo": true,
     "frontend/public/monaco": true,
     "frontend/public/python": true
-  }
+  },
+  "python-envs.pythonProjects": [
+    {
+      "path": "backend",
+      "envManager": "ms-python.python:venv",
+      "packageManager": "ms-python.python:pip"
+    }
+  ]
 }

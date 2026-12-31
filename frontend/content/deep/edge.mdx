@@ -1,0 +1,97 @@
+Build a tiny quality inspector for striped fabric. Create horizontal and vertical examples with noise, train two filters and inspect held-out accuracy. Increase noise and compare with a majority baseline. Inspect wrong images before adding capacity.
+
+## Predict and experiment
+
+Inspect a four-pixel-wide textile sample. Step from vertical to horizontal stripes and compare pooled neighbor differences. Lower contrast toward zero and predict when a classifier loses all orientation evidence.
+
+<Demo />
+
+## Follow the calculation
+
+1. A vertical stripe pattern alternates 0 and 1 across columns. There are four rows and three adjacent column pairs per row. All twelve absolute differences are one, so the vertical-edge score is one.
+
+2. Adjacent rows are identical. All twelve row differences are zero. The horizontal-edge score is zero. Taking absolute differences makes the result independent of which stripe comes first.
+
+3. Rotate by a quarter turn. The two scores exchange roles. Reflection preserves orientation, but this rotation changes the correct label. At contrast zero both scores tie and a confident answer would be unjustified.
+
+4. The project replaces these fixed comparisons with two learned filters. ReLU keeps positive responses. Global average pooling condenses each map into a single number. A final learned head maps those two numbers to class scores.
+
+## Why it works
+
+Run the synthetic baseline with the supplied seed. Keep a validation subset from the training rows for choosing noise, width and epochs. Inspect a few wrong cases, compare with the 50 percent balanced majority baseline and evaluate the frozen choice once on untouched rows. Repeat under lower contrast. A high score on generated stripes does not establish reliability on real fabric with lighting changes and camera artifacts.
+
+A 3 by 3 filter has nine weights per grayscale input. Pool each channel over space to get a short description. The linear head returns two competing scores. Randomize stripe phase to avoid position shortcuts.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+a = [[0, 1, 0, 1] for _ in range(4)]
+
+
+def edges(rows):
+    return (
+        sum(abs(r[i] - r[i - 1]) for r in rows for i in range(1, 4))
+        / 12
+    )
+
+
+print(edges(a), edges(list(zip(*a))))
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+y = torch.arange(160) % 2
+r = torch.arange(8) % 2
+x = torch.stack([r.expand(8, 8), r[:, None].expand(8, 8)])[
+    y
+].float()
+x = (x - torch.randint(2, (160, 1, 1))).abs()[
+    :, None
+] + 0.2 * torch.randn(160, 1, 8, 8)
+m = nn.Sequential(
+    nn.Conv2d(1, 2, 3),
+    nn.ReLU(),
+    nn.AdaptiveAvgPool2d(1),
+    nn.Flatten(),
+    nn.Linear(2, 2),
+)
+opt = torch.optim.Adam(m.parameters(), lr=0.05)
+for _ in range(60):
+    opt.zero_grad()
+    loss = F.cross_entropy(m(x[:120]), y[:120])
+    loss.backward()
+    opt.step()
+m.eval()
+with torch.inference_mode():
+    print(
+        "accuracy",
+        (m(x[120:]).argmax(1) == y[120:]).float().mean(),
+        m[0].weight,
+    )
+```
+
+## Practice
+
+What happens if every pixel receives the same brightness offset? How could you test whether the learned network behaves similarly?
+
+<details>
+<summary>Show the worked solution</summary>
+
+Adjacent differences cancel a common offset. Compare logits on paired examples before and after adding a fixed amount. Learned filters with nonzero weight sums need not have this invariance.
+
+</details>
+
+Rotating a sample ninety degrees swaps its class.  Use real, separately collected photos before considering deployment.
+
+<details>
+<summary>Interview question · Which augmentations preserve this task?</summary>
+
+Reflections and small translations preserve stripe orientation. A quarter turn changes the correct label.
+
+</details>

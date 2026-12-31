@@ -291,13 +291,19 @@ test("worked data, guest sign-in, draft and section state", async ({
   await page.getByLabel("Next iteration").click();
   const loss = await page.locator(".panelhead code").innerText();
   await page.getByRole("button", { name: "Ask AI", exact: true }).click();
-  await page.getByText("Continue as guest").click();
+  await page
+    .getByRole("button", { name: /^(Continue as guest|Close modal)$/ })
+    .click();
+  await expect(page.getByText("Sign in to ask", { exact: true })).toBeVisible();
   await page
     .getByLabel("Question", { exact: true })
     .fill("Explain the last update");
   await page.getByText("Close tutor").click();
   await page.getByText("Ask AI", { exact: true }).click();
-  await page.getByText("Continue as guest").click();
+  await page
+    .getByRole("button", { name: /^(Continue as guest|Close modal)$/ })
+    .click();
+  await expect(page.getByText("Sign in to ask", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Question", { exact: true })).toHaveValue(
     "Explain the last update",
   );
@@ -348,7 +354,9 @@ test("core lessons teach and grade at phone width", async ({ page }) => {
     ).toBeLessThanOrEqual(390);
   }
   await page.goto("/roadmap");
-  await expect(page.getByText("17 of 17 practiced")).toBeVisible();
+  await expect(
+    page.getByText(course.length + " of " + course.length + " practiced"),
+  ).toBeVisible();
 });
 test("guided descent and KNN worker redraw", async ({ page }) => {
   await page.goto("/learn/descent");
@@ -372,4 +380,178 @@ test("concept code opens the lesson example in a disposable worker", async ({
   await expect(page.locator("pre[role=status]")).toContainText("0.3", {
     timeout: 60000,
   });
+});
+
+test("ensemble path, regularization, native download and shared benchmark", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await page.goto("/ensembles");
+  await page.locator('a[href="/course/xgboost"]').first().click();
+  const results = page.locator("figure.mini tbody");
+  await expect(results).toBeVisible();
+  const previous = await results.innerText();
+  await page.locator("figure.mini input[type=range]").press("End");
+  await expect.poll(() => results.innerText()).not.toBe(previous);
+  const file = page.waitForEvent("download");
+  await page.getByText("Download Python script").click();
+  expect((await file).suggestedFilename()).toBe("xgboost_lesson.py");
+  await page.keyboard.press("Control+k");
+  await page.getByRole("textbox", { name: "Search" }).fill("LightGBM");
+  await page.locator('.listlinks a[href="/course/lightgbm"]').click();
+  await expect(page.locator("figure.mini")).toContainText("Level order");
+  await page.goto("/course/selection");
+  await page.getByText("Edit and run this example").click();
+  await page.getByText("Run Python", { exact: true }).click();
+  await expect(page.locator("pre[role=status]")).toContainText(
+    "GradientBoostingRegressor",
+    { timeout: 60000 },
+  );
+});
+
+import { deep } from "../content/deep/path";
+test("deep lessons step and grade independently on mobile", async ({
+  page,
+}) => {
+  test.setTimeout(240000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const lesson of deep) {
+    await page.goto("/deep/" + lesson.id);
+    const f = page.locator("figure.dlLab");
+    await expect(f).toBeVisible();
+    await f.getByRole("button", { name: "Step", exact: true }).click();
+    await expect(f).toContainText("step 1 /");
+    await expect(f).toHaveAttribute("data-animation", lesson.sim);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    await expect(page.getByText("Show the worked solution")).toBeVisible();
+    await expect(page.locator("article pre").first()).toContainText(
+      "# Manual calculation",
+    );
+    const trace = f.locator(".traceSteps button");
+    if (await trace.count()) {
+      await trace.last().click();
+      await expect(trace.last()).toHaveAttribute("aria-current", "step");
+    }
+    await expect(page.locator("iframe")).toHaveCount(0);
+    await expect(page.locator(".further a")).toHaveCount(2);
+    await page.locator("form input").fill(lesson.answer);
+    await page.getByText("Check answer", { exact: true }).click();
+    await expect(page.getByText(/^Correct\./)).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      lesson.id,
+    ).toBeLessThanOrEqual(390);
+  }
+  await page.goto("/deep");
+  await expect(
+    page.getByText(deep.length + " of " + deep.length + " practiced"),
+  ).toBeVisible();
+  await page.goto("/roadmap");
+  await expect(
+    page.getByText("0 of " + course.length + " practiced"),
+  ).toBeVisible();
+});
+test("DL network controls and opt-in media", async ({ page }) => {
+  await page.goto("/deep/mlp");
+  await page.getByLabel("Hidden layers value").fill("3");
+  await expect(page.locator("figure circle")).toHaveCount(12);
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(page.locator("figure")).toContainText("step 1 /");
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await page.getByText("Ask about this lesson").click();
+  await expect(page.getByText(/Ask about ANN/)).toBeVisible();
+  const issues = (
+    await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()
+  ).violations;
+  expect(issues.map((v) => v.id)).toEqual([]);
+  await page.goto("/deep/neuron");
+  await page.getByText("Watch here").click();
+  await expect(page.locator("iframe")).toHaveAttribute(
+    "src",
+    /youtube-nocookie/,
+  );
+});
+
+test("deep calculations run offline and gate animations follow the active lesson", async ({
+  page,
+}) => {
+  await page.goto("/deep/lstm");
+  await page.getByLabel("Forget gate value").fill(".5");
+  await page.getByRole("button", { name: /4 · Cell/ }).click();
+  await expect(page.locator(".traceSteps [aria-current] code")).toHaveText(
+    "1.5",
+  );
+  await page.getByText("Try the manual calculation in Python").click();
+  await page.getByText("Run Python", { exact: true }).click();
+  await expect(page.locator("pre[role=status]")).toContainText("0.7712", {
+    timeout: 60000,
+  });
+  await page.goto("/deep/gpt");
+  await page.locator("figure").getByText("Step", { exact: true }).click();
+  await expect(page.locator(".dlWords span")).toHaveCount(2);
+  await page.goto("/deep/bert");
+  await expect(page.locator(".dlWords")).toContainText("[MASK]");
+  await page.goto("/deep/vit");
+  await expect(page.locator(".dlCells")).toHaveCount(5);
+});
+
+test("system appearance, lesson navigation and resume", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.goto("/settings");
+  await page.getByLabel("Appearance", { exact: true }).selectOption("system");
+  await expect(page.locator("html")).toHaveClass(/light/);
+  await page.goto("/deep/tensors");
+  await expect(page.locator("html")).toHaveClass(/light/);
+  await expect(page.locator("#implementation")).toBeVisible();
+  for (const link of await page.locator(".sectionJumps a").all()) {
+    const anchor = await link.getAttribute("href");
+    await expect(page.locator(anchor!)).toHaveCount(1);
+  }
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator(".railToggle")).not.toHaveAttribute("open", "");
+  await page.locator(".railToggle>summary").click();
+  await expect(page.locator(".indexRail [aria-current=page]")).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: /Resume ·/ })).toHaveAttribute(
+    "href",
+    "/deep/tensors",
+  );
+});
+
+test("lazy lessons keep distinct outline targets", async ({ page }) => {
+  const duplicates: string[] = [];
+  page.on("console", (message) => {
+    if (message.text().includes("same key")) duplicates.push(message.text());
+  });
+  for (const path of ["/deep/tensors", "/course/ensemble"]) {
+    await page.goto(path);
+    const links = page.locator(".outlineRail a[href^='#']");
+    await expect(links.first()).toHaveAttribute("href", "#section-0");
+    await expect(
+      links.filter({ hasText: "Check your understanding" }),
+    ).toHaveAttribute("href", "#knowledge-check");
+    for (const link of await links.all()) {
+      const target = await link.getAttribute("href");
+      await expect(page.locator(target!)).toHaveCount(1);
+    }
+  }
+  expect(duplicates).toEqual([]);
+});
+
+test("tutor suggestions keep lesson drafts separate", async ({ page }) => {
+  await page.goto("/deep/tensors");
+  await page.getByText("Ask about this lesson").click();
+  const prompt = "Walk me through the current simulation.";
+  await page.getByRole("button", { name: prompt }).click();
+  const field = page.getByRole("textbox", { name: "Question", exact: true });
+  await expect(field).toHaveValue(prompt);
+  await page.getByText("Close tutor").click();
+  await page.goto("/course/ensemble");
+  await page.getByText("Ask about this lesson").click();
+  await expect(field).toHaveValue("");
+  await page.goto("/deep/tensors");
+  await page.getByText("Ask about this lesson").click();
+  await expect(field).toHaveValue(prompt);
 });

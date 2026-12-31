@@ -1,0 +1,73 @@
+Read a handwritten digit. LeNet alternates local feature extraction with downsampling before dense classification. Hidden channels can specialize in different strokes. Build a small modernized grayscale version.
+
+## Predict and experiment
+
+Set the image side to 32. Predict the width of the flattened code. Change to a 28-pixel digit and find the first layer whose parameter shape must change in the example.
+
+<Demo />
+
+## Follow the calculation
+
+1. Start with one grayscale 32 by 32 plane. The first six 5 by 5 filters each have 25 coefficients and a bias. They produce six 28 by 28 maps, using 156 learned numbers.
+
+2. Average pooling halves each side. There are now 6 × 14 × 14 = 1176 activations. Pooling has no trainable weights in this implementation.
+
+3. The next 16 filters read six channels each. The spatial output is 10 by 10. Their parameter count is 16 × (6 × 25 + 1) = 2416.
+
+4. A second pool leaves 16 × 5 × 5 = 400 values. A direct ten-way head needs 4000 weights and ten biases. It returns ten logits for each example.
+
+## Why it works
+
+This is a compact LeNet-inspired classifier. The historical network had additional dense stages and different connectivity. The useful design principle is gradual conversion of spatial detail into channel evidence. Flatten only after preserving the batch axis. If image dimensions vary, consider resizing or an adaptive pooling stage before the head. Both decisions change what details the model can retain.
+
+A 32-wide input through an unpadded 5-wide filter becomes 28, then pooling halves it to 14. A second filter and pool leave 5 by 5 maps across 16 channels, or 400 inputs.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+for side in [32, 28]:
+    a = (side - 4) // 2
+    b = (a - 4) // 2
+    print(side, a, b, 16 * b * b)
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+m = nn.Sequential(
+    nn.Conv2d(1, 6, 5),
+    nn.Tanh(),
+    nn.AvgPool2d(2),
+    nn.Conv2d(6, 16, 5),
+    nn.Tanh(),
+    nn.AvgPool2d(2),
+    nn.Flatten(),
+    nn.Linear(400, 10),
+)
+print(m(torch.rand(2, 1, 32, 32)).shape)
+```
+
+## Practice
+
+Follow a 28 by 28 input through the same layers. What must replace the 400 in the final linear layer?
+
+<details>
+<summary>Show the worked solution</summary>
+
+Widths are 24, 12, 8 and 4. The head should accept 16 × 4 × 4 = 256 features. The convolution kernels still accept the same channel counts.
+
+</details>
+
+Flatten from the feature axis onward.
+
+<details>
+<summary>Interview question · What happens if the batch dimension is flattened too?</summary>
+
+Different images become part of one long vector and no longer correspond to individual labels.
+
+</details>

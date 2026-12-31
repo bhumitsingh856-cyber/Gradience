@@ -1,0 +1,67 @@
+A fraud alarm combines signals such as unusual distance and transaction size. Multiply each signal by its importance, add a bias and compare with a threshold. A perceptron changes its weights after mistakes.
+
+## Predict and experiment
+
+A screening rule missed a suspicious transaction with feature value 2. Set the rate to 0.2. Trace the mistake from the old score to the new decision and find the smallest rate on the dial that changes the prediction.
+
+<Demo />
+
+## Follow the calculation
+
+1. Begin with weight −0.5 and bias 0. The score is −1, below the positive threshold. The model predicts zero while the known label is one.
+
+2. Subtract prediction from target. The signed error is +1. Multiplying this by the input tells us which direction increases the score for this example.
+
+3. At rate 0.2, add 0.2 × 1 × 2 = 0.4 to the weight and 0.2 to the bias. The updated weight is −0.1.
+
+4. The new score is −0.2 + 0.2 = 0. With a strict positive threshold that is still negative-class territory. At rate 0.3 the new score becomes 0.5 and the decision flips.
+
+## Why it works
+
+The bias is equivalent to a weight on a permanent input of one. It lets the threshold move away from the origin. A perceptron learns from classification errors directly. It does not require a derivative through the discontinuous hard threshold. Cycling through separable examples can find a separating boundary, but contradictory labels can keep the updates going indefinitely.
+
+Inputs 2 and 1 with weights 0.5 and −1 give zero. Bias 0.2 turns the alarm on. For a missed positive example add the learning rate times each input to its weight.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+for rate in [0.1, 0.2, 0.3]:
+    score = 2 * (-0.5 + 2 * rate) + rate
+    print(rate, round(score, 8), round(score, 8) > 0)
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+x = torch.tensor([2.0, 1.0])
+w = torch.zeros(2)
+for _ in range(3):
+    error = 1 - float(w @ x > 0)
+    w += 0.1 * error * x
+print(w, w @ x)
+```
+
+## Practice
+
+A mistaken positive prediction occurred on x = 3 with true label zero. At rate 0.1, what corrections should be made?
+
+<details>
+<summary>Show the worked solution</summary>
+
+The signed error is −1. Subtract 0.3 from the weight and 0.1 from the bias, reducing this example’s score by 1.0.
+
+</details>
+
+One line cannot separate opposite corners of XOR.
+
+<details>
+<summary>Interview question · Why is a hard step awkward for gradient descent?</summary>
+
+Its slope is zero almost everywhere and undefined at the jump. A smoother surrogate supplies a usable learning signal.
+
+</details>

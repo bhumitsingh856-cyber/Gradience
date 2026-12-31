@@ -1,13 +1,11 @@
-import os
-
 from psycopg import AsyncConnection
+
+from config.settings import database_url
 
 
 # Atomic per-user hourly budget, shared by all Render processes.
 async def reserve(uid):
-    async with await AsyncConnection.connect(
-        os.environ["DATABASE_URL"], connect_timeout=6
-    ) as conn:
+    async with await AsyncConnection.connect(database_url(), connect_timeout=6) as conn:
         cur = await conn.execute(
             """INSERT INTO gradience_usage AS u (uid,period,requests)
            VALUES (%s,date_trunc('hour',now()),1)

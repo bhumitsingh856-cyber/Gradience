@@ -24,3 +24,11 @@ X = [[1,50],[2,np.nan],[3,150]]
 clean = SimpleImputer(strategy='median').fit_transform(X)
 print(StandardScaler().fit_transform(clean))
 ```
+## Practice
+
+<details>
+<summary>Interview question · When should scaling statistics be learned?</summary>
+
+Fit on each training fold. Validation statistics reveal information that would be unavailable for the next real prediction. Compare both estimates on a split with shifted values.
+
+</details>

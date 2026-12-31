@@ -17,3 +17,11 @@ from sklearn.linear_model import Ridge
 X = [[-1],[1]]
 print(Ridge(alpha=2).fit(X,[-4,4]).coef_)
 ```
+## Practice
+
+<details>
+<summary>Interview question · Why scale before applying a penalty?</summary>
+
+A feature measured in thousands can need a tiny coefficient. Changing its units changes its penalty even for the same prediction. Try a rescaled feature and compare coefficients.
+
+</details>

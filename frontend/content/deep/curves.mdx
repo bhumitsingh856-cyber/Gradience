@@ -1,0 +1,104 @@
+A student memorizes practice answers while new scores fall. If both errors remain high check capacity or optimization. If validation worsens as training improves, retain the best earlier checkpoint.
+
+## Predict and experiment
+
+Before playing, choose a checkpoint rule. Step through the illustrative train and validation losses. Move the penalty center to 7 and see whether your rule changes the selected epoch.
+
+<Demo />
+
+## Follow the calculation
+
+1. Suppose four trials give training losses [6,3,2,1] and validation losses [7,4,4.2,5]. Training improves continuously. The best observed validation point is epoch 2.
+
+2. Start patience at zero after each improvement. Epochs 3 and 4 both fail to improve the best score. With patience two, stop at 4 and reload the saved weights from 2.
+
+3. Compare a narrower model whose training and validation losses both stall near 6. It may lack capacity, but first check that gradients are nonzero and the learning rate permits progress.
+
+4. Tune width, learning rate and weight decay using the same validation split. A test set reserved from the outset estimates performance only after these choices are fixed.
+
+## Why it works
+
+Validation noise can make a tiny improvement meaningless. Define the metric direction and minimum meaningful change in advance. Store a copy of the best parameters because a reference to a live training state can keep changing. For imbalanced decisions monitor the operational metric too. A falling average loss can coexist with a poor threshold.
+
+Validation losses 5, 3, 4, 6 reach their minimum at epoch 2. With patience two, stop after epoch 4 and restore epoch 2. Choose width, rate and decay on validation and test only after selection.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+best = float("inf")
+for epoch, value in enumerate([7, 4, 4.2, 5], 1):
+    if value < best:
+        best, chosen = value, epoch
+    print(epoch, chosen, best)
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+# Compare widths on the same split and initialization seeds.
+x = torch.linspace(-2, 2, 80).reshape(-1, 1)
+y = x.square() + 0.1 * torch.randn_like(x)
+order = torch.randperm(len(x))
+train, valid, test = order[:48], order[48:64], order[64:]
+trials = []
+for width in [2, 8, 32]:
+    torch.manual_seed(7)
+    model = nn.Sequential(
+        nn.Linear(1, width), nn.ReLU(), nn.Linear(width, 1)
+    )
+    optimizer = torch.optim.Adam(model.parameters(), lr=0.03)
+    best = float("inf")
+    for epoch in range(120):
+        model.train()
+        optimizer.zero_grad()
+        loss = F.mse_loss(model(x[train]), y[train])
+        loss.backward()
+        optimizer.step()
+        model.eval()
+        with torch.no_grad():
+            score = F.mse_loss(model(x[valid]), y[valid]).item()
+        if score < best:
+            best, chosen = score, epoch
+            state = {
+                k: v.clone() for k, v in model.state_dict().items()
+            }
+        elif epoch - chosen >= 12:
+            break
+    model.load_state_dict(state)
+    trials.append((best, width, model))
+    print(
+        "width, best epoch, validation MSE", width, chosen + 1, best
+    )
+_, width, winner = min(trials, key=lambda t: t[0])
+with torch.inference_mode():
+    print(
+        "selected width, test MSE",
+        width,
+        F.mse_loss(winner(x[test]), y[test]),
+    )
+```
+
+## Practice
+
+Using patience two and a minimum improvement of 0.1, follow validation scores 3, 2.95, 2.93, 2.4. Does the run reach the last score?
+
+<details>
+<summary>Show the worked solution</summary>
+
+It stops after epoch 3. Neither small decrease clears the original threshold of 2.9. This illustrates why aggressive stopping can miss a delayed gain.
+
+</details>
+
+A single lucky seed is weak evidence.
+
+<details>
+<summary>Interview question · How could repeated splits change a tuning decision?</summary>
+
+A setting that wins on a lucky partition can lose on others. Compare paired fold scores and their spread.
+
+</details>

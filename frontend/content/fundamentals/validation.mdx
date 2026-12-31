@@ -21,3 +21,11 @@ r = np.array([2,4,5,7,8,10])
 for train,test in KFold(3).split(r):
     print(abs(r[test]-r[train].mean()).mean())
 ```
+## Practice
+
+<details>
+<summary>Interview question · When does random splitting overstate performance?</summary>
+
+Repeated measurements of one person can appear on both sides. Hold out entire people for new-person prediction or later dates for forecasting.
+
+</details>

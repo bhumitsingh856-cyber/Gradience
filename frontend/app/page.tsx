@@ -1,3 +1,4 @@
+import { Resume, Tracks } from "@/components/Tracks";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -17,16 +18,16 @@ export default function Home() {
         <div className="wrap heroGrid">
           <div className="intro">
             <div className="eyebrow">
-              <i /> Interactive textbook
+              <i /> Interactive textbook · 01
             </div>
             <h1>
-              Machine learning,
+              How machines
               <br />
-              <em>by experiment.</em>
+              <em>learn.</em>
             </h1>
             <p>
-              Start with everyday questions. Change the data, train a model, and
-              see why its predictions change.
+              Follow the copper path down the loss surface. Change the learning
+              rate, reset the experiment and compare how quickly the loss falls.
             </p>
             <div className="ctas">
               <Link className="btn primary" href="/learn/linear">
@@ -36,6 +37,7 @@ export default function Home() {
                 Open playground
               </Link>
             </div>
+            <Resume />
             <div className="guest">
               <BookOpen size={16} /> Free to explore. No account required.
             </div>
@@ -43,16 +45,18 @@ export default function Home() {
           <Landscape />
         </div>
       </section>
+      <Tracks />
       <section className="wrap featured conceptStrip">
         <div className="sectionhead">
           <h2>Learn the foundations</h2>
-          <Link href="/roadmap">All 17 lessons →</Link>
+          <Link href="/roadmap">All lessons →</Link>
         </div>
         <div className="courseList">
           {[
             ["paradigms", "How machines learn"],
             ["explore", "Read the data"],
             ["fit", "Why models overfit"],
+            ["ensemble", "Ensemble learning"],
           ].map(([slug, title], i) => (
             <Link href={"/course/" + slug} key={slug}>
               <code>0{i + 1}</code>

@@ -21,3 +21,11 @@ for n in range(2,9):
     p = mean(train[:n])
     print(n,mean(abs(x-p) for x in [4,6,6,8]))
 ```
+## Practice
+
+<details>
+<summary>Interview question · Why avoid selecting settings on test error?</summary>
+
+Trying many settings adapts to test noise. Choose on validation folds then evaluate the frozen choice once on the test set.
+
+</details>

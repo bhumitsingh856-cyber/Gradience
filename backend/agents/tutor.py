@@ -1,9 +1,9 @@
 import json
-import os
 
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
 from agents.graph import graph
+from config.settings import database_url
 
 
 def event(name, data):
@@ -11,8 +11,12 @@ def event(name, data):
 
 
 async def events(uid, payload):
-    async with AsyncPostgresSaver.from_conn_string(os.environ["DATABASE_URL"]) as db:
-        thread = json.dumps([uid, payload["context"]["algorithm"]])
+    async with AsyncPostgresSaver.from_conn_string(database_url()) as db:
+        context = payload["context"]
+        scope = [uid, context["algorithm"]]
+        if context.get("chapter"):
+            scope.extend([context.get("track"), context["chapter"]])
+        thread = json.dumps(scope)
         config = {"configurable": {"thread_id": thread}}
         sources = []
         answer = None

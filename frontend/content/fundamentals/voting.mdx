@@ -1,0 +1,38 @@
+A fraud team combines a linear model, a tree and a neighbor classifier. Hard voting counts predicted labels. Soft voting averages probabilities for each class, which preserves confidence. No second model needs training. This makes voting a useful baseline for existing models.
+
+## Predict and experiment
+
+Keep the first two positive scores fixed. Move the third just above and below 0.2. Compare with moving it across 0.5. Notice that the average crosses its decision boundary before the vote count changes.
+
+<Demo />
+
+## Work through the numbers
+
+At scores 0.6, 0.7 and 0.05, two labels say yes. Positive vote share is 2/3. Soft probability is 1.35 divided by three or 0.45, giving a negative decision at 0.5. Weighted soft voting multiplies each probability by its reliability weight and divides by total weight.
+
+## Decisions and common mistakes
+
+Choose weights and decision threshold on validation rows. Check class alignment and calibration first. A badly overconfident model can overwhelm better estimates. Hard votes tolerate incomparable score scales but discard how close a case came to the threshold. Decide how ties work before deploying.
+
+<details>
+<summary>Interview question · When is a simple average safer than a trained combiner?</summary>
+
+When few independent validation rows exist, learning extra weights can add more variance than useful signal.
+
+</details>
+
+## Try it in Python
+
+```python
+from sklearn.ensemble import VotingClassifier, RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+X,y=load_breast_cancer(return_X_y=True)
+a,b,c,d=train_test_split(X,y,random_state=7,stratify=y)
+base=[('linear',make_pipeline(StandardScaler(),LogisticRegression())),('trees',RandomForestClassifier(n_estimators=30,random_state=7))]
+for rule in ['hard','soft']:
+    print(rule,VotingClassifier(base,voting=rule).fit(a,c).score(b,d))
+```

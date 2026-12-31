@@ -1,0 +1,68 @@
+Unroll a forecast into a chain with one node per day. Send final error backward through time and add all contributions to the shared weights. Detaching a state keeps its value but cuts earlier gradients.
+
+## Predict and experiment
+
+A forecast uses the same weight on three days. Set it to 0.8. Step forward through the states, then backward through the uses of the weight. Predict how much derivative disappears if history is detached before day three.
+
+<Demo />
+
+## Follow the calculation
+
+1. Start with h₀ = 1 and use hₜ = w hₜ₋₁. The states are 0.8, 0.64 and 0.512. Use final state itself as the scalar objective to isolate the recurrence.
+
+2. At the last multiplication, changing the local copy of w contributes h₂ = 0.64. Send derivative w = 0.8 toward h₂.
+
+3. At the middle multiplication the contribution is 0.8 × h₁ = 0.64. Propagate another factor 0.8. At the first multiplication this gives 0.64 × h₀ = 0.64.
+
+4. The three appearances are one shared parameter. Add all three to get 1.92. Differentiating w³ directly gives 3w² and the same result.
+
+## Why it works
+
+Truncated backpropagation keeps the numerical state while cutting earlier graph edges at a boundary. Detaching before day three leaves 0.64 as the weight derivative for this objective. It saves memory but changes the training signal. With nonlinear recurrence, multiply by local activation derivatives too. If losses occur at several times, each supplies an additional backward source.
+
+For h next = w times h and initial value 1, two steps give w². At w = 3 each occurrence contributes 3 for a total of 6. Truncating after step one leaves only 3.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+w = 0.8
+h = [1.0]
+for _ in range(3):
+    h.append(w * h[-1])
+print(h, sum(h[i] * w ** (2 - i) for i in range(3)))
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+for cut in [False, True]:
+    w = torch.tensor(3.0, requires_grad=True)
+    h = w * 1
+    (w * (h.detach() if cut else h)).backward()
+    print(w.grad)
+```
+
+## Practice
+
+Replace the objective by the square of the final state. What extra multiplier appears?
+
+<details>
+<summary>Show the worked solution</summary>
+
+The derivative of the square is 2 × 0.512 = 1.024. The weight gradient becomes 1.024 × 1.92 = 1.96608.
+
+</details>
+
+Long unrolls cost memory.
+
+<details>
+<summary>Interview question · Which dependencies might a short truncation window hide?</summary>
+
+A late loss cannot directly train a choice made before the detached boundary through that state path.
+
+</details>

@@ -1,0 +1,35 @@
+A clinic records many measurements but each extra test takes time. Feature selection keeps an original subset that can still be collected and interpreted. Projection instead mixes columns. Begin with a filter that scores one input at a time, then compare with model-based selection.
+
+## Predict and experiment
+
+Vary the correlation of a candidate with the target. Inspect the fraction of variance explained by a one-input least-squares line with intercept.
+
+<Demo />
+
+## Work through the numbers
+
+A correlation of 0.8 gives 0.64 after squaring. Another at −0.9 explains 0.81. Ranking only by signed correlation misses strong negative associations. A zero correlation can hide a U-shaped response.
+
+## Decisions and common mistakes
+
+Tune the number of retained features within cross-validation. A filter is fast but can miss interactions. Recursive elimination fits models repeatedly and costs more. A sparse linear penalty depends on units and may select different members of a correlated group.
+
+<details>
+<summary>Interview question · Why can selecting before splitting inflate a score?</summary>
+
+The test labels already influenced the feature ranking, even if the final model never trained on those rows.
+
+</details>
+
+## Try it in Python
+
+```python
+from sklearn.datasets import make_regression
+from sklearn.feature_selection import SelectKBest,f_regression
+from sklearn.pipeline import make_pipeline
+from sklearn.linear_model import Ridge
+from sklearn.model_selection import cross_val_score
+X,y=make_regression(n_samples=200,n_features=12,n_informative=4,random_state=7)
+m=make_pipeline(SelectKBest(f_regression,k=4),Ridge())
+print(cross_val_score(m,X,y,cv=4))
+```

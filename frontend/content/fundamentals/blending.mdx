@@ -1,0 +1,37 @@
+A forecasting team can afford to train each expensive model only once. Blending fits the base models on one block and learns the combination using a second block. The workflow is straightforward to audit. It spends fewer fits than out-of-fold stacking but leaves less data for both stages.
+
+## Predict and experiment
+
+Inspect the two held-out examples. They are the last two from the stacking illustration. The same least-squares rule now learns from a much smaller table. Move tomorrow’s forecast. Compare the weight with the stacking lesson.
+
+<Demo />
+
+## Work through the numbers
+
+For rows (A, B, target) of (15, 11, 14) and (17, 16, 18), the feature differences are 4 and 1. Target minus B gives 3 and 2. The fitted weight on A is (4 × 3 + 1 × 2)/(16 + 1) = 14/17. A single unusual observation can have substantial influence.
+
+## Decisions and common mistakes
+
+Choose the blend fraction and the strength of the combiner’s penalty. For chronological data train on earlier months, blend on a later window and test further ahead. A short window may miss seasonal peaks. Retraining the base models after blending can shift the distribution seen by the combiner. Verify that decision on untouched data.
+
+<details>
+<summary>Interview question · Is the blending block also the test set?</summary>
+
+No. The combiner saw those labels during training. Reserve a third block for honest evaluation.
+
+</details>
+
+## Try it in Python
+
+```python
+from sklearn.datasets import make_regression
+from sklearn.linear_model import Ridge
+from sklearn.ensemble import ExtraTreesRegressor
+import numpy as np
+X,y=make_regression(n_samples=400,n_features=6,noise=20,random_state=7)
+models=[m.fit(X[:240],y[:240]) for m in [Ridge(),ExtraTreesRegressor(n_estimators=30,random_state=7)]]
+def forecasts(x):
+    return np.column_stack([m.predict(x) for m in models])
+meta=Ridge().fit(forecasts(X[240:320]),y[240:320])
+print(meta.score(forecasts(X[320:]),y[320:]))
+```

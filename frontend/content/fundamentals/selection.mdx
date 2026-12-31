@@ -1,0 +1,41 @@
+Start with the decision. A bakery pays for both wasted bread and stockouts. It needs reliable estimates on future days within a latency budget. A complicated model that improves one lucky split may make a poor choice. Decide what error matters and keep a final test set sealed.
+
+## Predict and experiment
+
+Predict which method will make the smallest errors on three unseen days. Change the tree count, then resample and see whether the winner changes. This demonstration compares one-split trees on a fixed interpolation task. For future demand, hold out later dates instead. Then run the Python benchmark below. Change the shared tree budget and depth across all four models. Check whether the ranking survives a different split seed.
+
+<Demo />
+
+## Work through the numbers
+
+Errors of 1, 1 and 7 give mean absolute error 3 and root mean square error √17 or 4.12. The second score emphasizes the largest miss. The Python experiment generates one nonlinear dataset with irrelevant columns, splits once and reuses the same rows for every estimator. Equal tree count and depth make the settings transparent. They do not guarantee equal compute or capacity.
+
+## Decisions and common mistakes
+
+Start with bagging for unstable base learners. Try Random Forest when a few inputs dominate every tree, Extra Trees for cheap randomized cuts and boosting for patterns left in the residuals. AdaBoost can help clean classification tasks. XGBoost offers precise regularized split controls. Try LightGBM for large numeric tables and CatBoost for mixed categories. Use voting when good forecasts already exist, stacking when enough independent data can support a combiner, and blending when repeated training is costly.
+
+<details>
+<summary>Interview question · How would you defend a small win?</summary>
+
+Repeat paired comparisons across the same folds, report variation and latency, then confirm the chosen workflow once on untouched cases. Include preprocessing inside the folds.
+
+</details>
+
+## Try it in Python
+
+```python
+from sklearn.datasets import make_friedman1
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeRegressor
+from sklearn.ensemble import BaggingRegressor,RandomForestRegressor,ExtraTreesRegressor,GradientBoostingRegressor
+from sklearn.metrics import mean_absolute_error,mean_squared_error
+X,y=make_friedman1(n_samples=600,noise=1,random_state=7)
+a,b,c,d=train_test_split(X,y,test_size=.25,random_state=11)
+trees,depth=35,3
+opts=dict(n_estimators=trees,random_state=7)
+models=[BaggingRegressor(DecisionTreeRegressor(max_depth=depth),**opts),RandomForestRegressor(max_depth=depth,max_features=.7,**opts),ExtraTreesRegressor(max_depth=depth,**opts),GradientBoostingRegressor(max_depth=depth,learning_rate=.1,**opts)]
+print('Model   MAE   RMSE')
+for m in models:
+    pred=m.fit(a,c).predict(b)
+    print(type(m).__name__,round(mean_absolute_error(d,pred),3),round(mean_squared_error(d,pred)**.5,3))
+```

@@ -29,12 +29,14 @@ import {
 import Vectors from "@/content/mathematics/vectors.mdx";
 import Validation from "@/content/fundamentals/general.mdx";
 import "katex/dist/katex.min.css";
+import { course } from "@/content/fundamentals/course";
+import { deep } from "@/content/deep/path";
 import { Curriculum } from "./Course";
 import { units } from "@/content/fundamentals/path";
 import { Cards } from "@/components/Cards";
 import { Button } from "@/components/ui";
 import { Range } from "@/components/ui/Range";
-import { ThemeSwitch } from "@/components/layout/Shell";
+import { Appearance } from "@/components/layout/Shell";
 import { ArrowRight } from "lucide-react";
 export function Explorer() {
   const [q, set] = useState(""),
@@ -124,6 +126,9 @@ export function Roadmap() {
     [answers, set] = useState<Record<number, number>>({});
   return (
     <>
+      <Link className="link" href="/deep">
+        Switch to Deep Learning →
+      </Link>
       <Curriculum />
       <h2>Module reviews and algorithm labs</h2>
       {units.map(([name, topic, body, items, q, choices, correct], i) => (
@@ -310,6 +315,8 @@ export function SavedList({ short = false }: { short?: boolean }) {
   );
 }
 export function Personal({ section }: { section: string }) {
+  const dl = useLocal("deep").split(",");
+  const practiced = useLocal("course").split(",");
   const recent = list(useLocal("recent")),
     done = list(useLocal("done")),
     stars = list(useLocal("stars")),
@@ -356,7 +363,7 @@ export function Personal({ section }: { section: string }) {
       <div className="stack box">
         <div className="sectionhead">
           Switch appearance
-          <ThemeSwitch />
+          <Appearance />
         </div>
         <p>
           Experiments are stored in IndexedDB. Progress, bookmarks, theme and
@@ -387,6 +394,19 @@ export function Personal({ section }: { section: string }) {
       </div>
       <div className="split">
         <div className="stack">
+          <h3>Curriculum progress</h3>
+          <Link className="link" href="/deep">
+            Deep Learning · {deep.filter((l) => dl.includes(l.id)).length} of{" "}
+            {deep.length} practiced →
+          </Link>
+          <Link className="link" href="/roadmap">
+            Machine Learning ·{" "}
+            {course.filter((l) => practiced.includes(l.id)).length} of{" "}
+            {course.length} practiced →
+          </Link>
+          <Link className="link" href="/ensembles">
+            Ensemble learning →
+          </Link>
           <h3>Recently explored</h3>
           {recent.length ? (
             links(recent.slice(0, 4))

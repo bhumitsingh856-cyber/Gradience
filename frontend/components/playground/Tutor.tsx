@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
+import Link from "next/link";
 import { z } from "zod";
 import { api } from "@/lib/api";
 import axios from "axios";
@@ -78,18 +79,51 @@ function apply(lab: Lab, cmd: Command) {
       break;
   }
 }
-export default function Tutor({
+type Turn = { question: string; answer: string; sources: string[] };
+function Source({ source }: { source: string }) {
+  const match = /^(algorithms|deep|fundamentals)\/([a-z0-9-]+)\.mdx$/.exec(
+    source,
+  );
+  if (!match) return <span>{source}</span>;
+  const [, track, slug] = match;
+  const base =
+    track === "algorithms" ? "learn" : track === "deep" ? "deep" : "course";
+  return (
+    <Link href={"/" + base + "/" + slug}>{slug.replaceAll("-", " ")} ↗</Link>
+  );
+}
+export default function Tutor(props: Parameters<typeof Conversation>[0]) {
+  const { userId } = useSession();
+  return (
+    <Conversation
+      key={JSON.stringify([
+        userId,
+        props.track,
+        props.chapter,
+        props.lab?.getState().run.config.id,
+      ])}
+      {...props}
+    />
+  );
+}
+function Conversation({
   lab,
   lesson = "General",
+  chapter,
+  track,
 }: {
   lab?: Lab;
   lesson?: string;
+  chapter?: string;
+  track?: "deep" | "fundamentals";
 }) {
-  const { token, ready } = useSession(),
+  const { token, ready, userId } = useSession(),
     id = lab?.getState().run.config.id || "general",
-    key = "tutor-" + id,
+    guestKey = "tutor-" + (chapter ? track + "-" + chapter : id),
+    key = userId ? guestKey + "-" + userId : guestKey,
     [question, set] = useState(""),
-    [messages, append] = useState<string[]>([]),
+    [messages, append] = useState<Turn[]>([]),
+    [error, report] = useState(""),
     [pending, offer] = useState<Command | null>(null),
     [busy, status] = useState(""),
     [partial, stream] = useState(""),
@@ -100,11 +134,23 @@ export default function Tutor({
     sending = useRef(false);
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => {
+    if (!ready) return;
+    if (userId && sessionStorage.getItem(guestKey + "-resume")) {
+      const draft = sessionStorage.getItem(guestKey);
+      if (draft) {
+        sessionStorage.setItem(key, draft);
+        sessionStorage.setItem(key + "-resume", "1");
+      }
+      sessionStorage.removeItem(guestKey);
+      sessionStorage.removeItem(guestKey + "-resume");
+    }
     set(sessionStorage.getItem(key) || "");
-  }, [key]);
+  }, [key, guestKey, userId, ready]);
   async function send() {
     if (!token || !question.trim() || sending.current) return;
     sending.current = true;
+    report("");
+    sessionStorage.removeItem(key + "-resume");
     status("Connecting…");
     const request = new AbortController();
     controller.current = request;
@@ -117,7 +163,17 @@ export default function Tutor({
     const context = {
       algorithm: id,
       lesson,
-      completed: read("done"),
+      chapter,
+      track,
+      experiment: chapter
+        ? (
+            document.querySelector<HTMLElement>("figure.mini")?.dataset
+              .experiment ?? document.querySelector("figure.mini")?.textContent
+          )?.slice(0, 1500)
+        : undefined,
+      completed: read(
+        chapter ? (track === "deep" ? "deep" : "course") : "done",
+      ),
       ...(state && run && c && f && r
         ? {
             iteration: run.cursor,
@@ -171,7 +227,7 @@ export default function Tutor({
         .getReader();
       let buffer = "",
         reply: z.infer<typeof response> | undefined;
-      status("Reviewing the experiment…");
+      status("Reviewing your question…");
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
@@ -182,6 +238,7 @@ export default function Tutor({
           const [event, data] = frame.split(/\r?\n/);
           if (!data?.startsWith("data: ")) continue;
           const content = JSON.parse(data.slice(6));
+          if (event === "event: sources") status("Writing an explanation…");
           if (event === "event: error") throw Error("Tutor failed");
           if (event === "event: token" && typeof content === "string")
             stream((s) => s + content);
@@ -191,26 +248,31 @@ export default function Tutor({
       if (!reply) throw Error("Incomplete reply");
       const { answer, sources } = reply;
       snapshot.current = run;
-      append((m) => [
-        ...m,
-        "You · " + question,
-        answer + (sources.length ? "\nSources · " + sources.join(", ") : ""),
-      ]);
+      append((m) => [...m, { question, answer, sources }]);
       offer(reply.command);
       set("");
       sessionStorage.removeItem(key);
     } catch (e) {
-      append((m) => [
-        ...m,
-        axios.isAxiosError(e) && e.response?.status === 429
-          ? "Usage limit reached. Try again later."
-          : "Tutor unavailable. Check authentication and the API configuration, then retry. Your draft is saved.",
-      ]);
+      const code = axios.isAxiosError(e) ? e.response?.status : undefined;
+      report(
+        request.signal.aborted
+          ? "Stopped. Your question is still editable."
+          : code === 401
+            ? "Your session expired. Sign in again."
+            : code === 429
+              ? "Hourly question limit reached. Try again next hour."
+              : code === 503
+                ? "Tutor service unavailable. Check the server’s database connection and tutor settings."
+                : code === 422
+                  ? "The experiment context could not be read. Check your inputs and retry."
+                  : code === undefined && axios.isAxiosError(e)
+                    ? "Cannot reach the tutor API. Check the API server and allowed web origin."
+                    : "The reply was interrupted. Your draft is saved. Try again.",
+      );
     } finally {
       stream("");
       status("");
       sending.current = false;
-      sessionStorage.removeItem(key + "-resume");
     }
   }
   useEffect(() => {
@@ -218,18 +280,59 @@ export default function Tutor({
       void send();
   });
   return (
-    <div className="box stack">
+    <div className="box stack studyTutor">
       <h3>AI Tutor</h3>
       <p>
-        Ask about {id !== "general" ? registry[id][0] : "a concept"}. Your
-        question, progress and active model summary are sent to the configured
-        tutor. The implementation tab includes a code excerpt.
+        Ask about{" "}
+        {id !== "general" ? registry[id][0] : chapter ? lesson : "a concept"}.
+        Your question, progress and active model summary are sent to the
+        configured tutor. The implementation tab includes a code excerpt.
       </p>
-      {messages.map((m, i) => (
-        <div className="whitespace-pre-wrap" key={i}>
-          {m}
+      {!messages.length && !busy && !question && (
+        <div className="prompts">
+          {(lab
+            ? [
+                "Explain my current prediction using the selected row.",
+                "What should I inspect in this run?",
+              ]
+            : chapter
+              ? [
+                  "Explain this lesson using a small numerical example.",
+                  "Walk me through the current simulation.",
+                  "Give me one hint for the practice question.",
+                ]
+              : [
+                  "Explain overfitting using a small example.",
+                  "Quiz me on gradient descent.",
+                ]
+          ).map((q) => (
+            <button
+              key={q}
+              onClick={() => {
+                set(q);
+                sessionStorage.setItem(key, q);
+              }}
+            >
+              {q}
+            </button>
+          ))}
         </div>
+      )}
+      {messages.map((m, i) => (
+        <section className="turn" key={i}>
+          <strong>{m.question}</strong>
+          <div className="whitespace-pre-wrap">{m.answer}</div>
+          {m.sources.length > 0 && (
+            <div className="stack">
+              <small>Lesson sources</small>
+              {m.sources.map((source) => (
+                <Source key={source} source={source} />
+              ))}
+            </div>
+          )}
+        </section>
       ))}
+      {error && <p role="status">{error}</p>}
       {pending && lab && (
         <>
           <p>{pending.reason}</p>
@@ -237,15 +340,15 @@ export default function Tutor({
             onClick={() => {
               if (lab.getState().run === snapshot.current) apply(lab, pending);
               else
-                append((m) => [
-                  ...m,
+                report(
                   "The experiment has changed. Ask again for an updated suggestion.",
-                ]);
+                );
               offer(null);
             }}
           >
             Apply {pending.action} · {pending.value}
           </Button>
+          <Button onClick={() => offer(null)}>Dismiss suggestion</Button>
         </>
       )}
       {partial && <div className="whitespace-pre-wrap">{partial}</div>}
@@ -254,7 +357,19 @@ export default function Tutor({
         aria-label="Question"
         rows={4}
         maxLength={1600}
-        placeholder="Why isn’t my model learning?"
+        placeholder={
+          lab
+            ? "Why isn’t my model learning?"
+            : chapter
+              ? "What would you like to understand?"
+              : "Ask about machine learning…"
+        }
+        onKeyDown={(e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !busy) {
+            e.preventDefault();
+            void send();
+          }
+        }}
         value={question}
         onChange={(e) => {
           set(e.target.value);
@@ -262,7 +377,14 @@ export default function Tutor({
           sessionStorage.removeItem(key + "-resume");
         }}
       />
-      {token ? (
+      {busy ? (
+        <>
+          <span role="status">{busy}</span>
+          <Button onClick={() => controller.current?.abort()}>
+            Stop response
+          </Button>
+        </>
+      ) : token ? (
         <Button
           variant="primary"
           disabled={!!busy || !question.trim()}

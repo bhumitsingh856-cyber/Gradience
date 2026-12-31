@@ -1,0 +1,37 @@
+A shop with very little data might hesitate to reserve an entire validation sample. Bootstrap training already provides small exclusions. For each observation, collect just the trees whose training draws left it out. This creates an out-of-bag prediction for that row.
+
+## Predict and experiment
+
+Inspect row 6. Check whether its row number appears among the draws. Trees containing it are excluded. Increase the count until you see several eligible predictions. Try another seed and watch how coverage changes.
+
+<Demo />
+
+## Work through the numbers
+
+If three eligible trees predict 7, 8 and 12, their mean is 9. Against actual demand 9 the absolute error is zero. Repeat separately for every row with an eligible tree, then average errors. With ten large-sample bootstrap trees expect about 3.68 eligible votes per row, with no guarantee for any particular row.
+
+## Decisions and common mistakes
+
+Enable bootstrap and oob_score. Increase tree count to improve coverage. For regression the default library score is R², so calculate MAE separately when business costs are in units sold. OOB cannot respect future dates or prevent leakage through preprocessing performed before sampling.
+
+<details>
+<summary>Interview question · Can you tune dozens of settings on OOB and report the winner as final evidence?</summary>
+
+Repeated selection can overfit the estimate. Reserve an independent test or outer validation split.
+
+</details>
+
+## Try it in Python
+
+```python
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.datasets import make_friedman1
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_absolute_error
+X,y=make_friedman1(n_samples=600,noise=1,random_state=7)
+a,b,c,d=train_test_split(X,y,test_size=.25,random_state=11)
+model=RandomForestRegressor(n_estimators=80,bootstrap=True,oob_score=True,random_state=7)
+model.fit(a,c)
+print('Test MAE',mean_absolute_error(d,model.predict(b)))
+print("OOB R2",model.oob_score_)
+```

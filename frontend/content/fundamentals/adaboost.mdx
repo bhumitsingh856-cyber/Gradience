@@ -1,0 +1,34 @@
+Imagine a spam team that keeps missing short scam messages. AdaBoost trains a sequence of simple rules. After each rule, the missed cases get a bigger share of attention. At prediction time more reliable rules get a stronger vote.
+
+## Predict and experiment
+
+Each of the ten messages begins with weight 0.1. Change how many are classified incorrectly. Watch how the next round redistributes its training budget. The display uses the binary exponential-loss convention with a full step.
+
+<Demo />
+
+## Work through the numbers
+
+Two misses give weighted error 0.2. Divide correct mass by incorrect mass to obtain 4. The rule gets half the natural log of 4, approximately 0.693. Multiply weights of errors by exp(0.693) = 2 and correct weights by 0.5. The total is now 0.8. Normalize to get 0.25 per error and 0.0625 per correct row. The next rule minimizes weighted mistakes.
+
+## Decisions and common mistakes
+
+For a binary model using labels −1 and +1, the final class follows the sign of the weighted vote. The library uses the related SAMME convention with a different vote scale. Start with stumps, tune learning_rate and n_estimators. Incorrect labels can consume weight round after round. A perfect learner ends training, while an error of one half provides no useful binary vote.
+
+<details>
+<summary>Interview question · Is a high sample weight evidence of fraud?</summary>
+
+It means the current classifier struggles with this row. The cause could be a rare pattern, a bad label or an inadequate feature.
+
+</details>
+
+## Try it in Python
+
+```python
+from sklearn.datasets import make_classification
+from sklearn.ensemble import AdaBoostClassifier
+from sklearn.model_selection import train_test_split
+X,y=make_classification(n_samples=400,random_state=7)
+a,b,c,d=train_test_split(X,y,stratify=y,random_state=7)
+m=AdaBoostClassifier(n_estimators=40,learning_rate=.5,random_state=7).fit(a,c)
+print(m.estimator_errors_[:5],m.score(b,d))
+```

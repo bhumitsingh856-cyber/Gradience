@@ -1,0 +1,65 @@
+A compact student can imitate a teacher’s whole distribution. Compare the extra surprise from coding teacher outcomes with student probabilities. Weight each log ratio by the teacher probability and sum.
+
+## Predict and experiment
+
+A large classifier assigns 80 percent to a dog and 20 percent to a wolf. Start the smaller model at an even split. Predict whether both terms in the divergence must be positive.
+
+<Demo />
+
+## Follow the calculation
+
+1. For dog, the teacher-to-student ratio is 0.8/0.5 = 1.6. Multiply its log by 0.8 to get approximately 0.3760.
+
+2. For wolf the ratio is 0.2/0.5 = 0.4. Multiply its log by 0.2 to get approximately −0.1833. The student allocated more than the teacher to this class.
+
+3. Add the terms to obtain 0.1927 nats. Move the slider to 0.8. Both ratios become one and the divergence vanishes.
+
+4. Reverse the arguments. Now the answer is 0.5 log(0.5/0.8) + 0.5 log(0.5/0.2) ≈ 0.2231. The distribution doing the weighting has changed.
+
+## Why it works
+
+Teacher cross-entropy equals teacher entropy plus this KL divergence. The entropy stays constant if the teacher is frozen, which explains why either objective can train the student. In distillation, higher temperatures expose preferences among non-winning classes. Use the same temperature for both logits and remember that averaging over classes as well as batches changes gradient scale.
+
+Teacher [1,0] versus student [0.5,0.5] costs log 2. In general KL(P to Q) sums P log(P/Q). An impossible student event with positive teacher mass makes this infinite.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+from math import log
+
+for q in [0.5, 0.6, 0.8, 0.95]:
+    print(q, 0.8 * log(0.8 / q) + 0.2 * log(0.2 / (1 - q)))
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+p = torch.tensor([[0.8, 0.2]])
+q = torch.tensor([[0.5, 0.5]])
+print(F.kl_div(q.log(), p, reduction="batchmean"))
+```
+
+## Practice
+
+Hold the teacher fixed and compare student probabilities 0.6 and 0.95. Which has smaller divergence?
+
+<details>
+<summary>Show the worked solution</summary>
+
+The costs are about 0.0915 and 0.1398. The second model leaves too little probability on wolf even though its dog probability is closer in absolute terms.
+
+</details>
+
+Order matters.
+
+<details>
+<summary>Interview question · Why does PyTorch expect the student log probabilities first in kl_div?</summary>
+
+The input follows the prediction-first convention. The target supplies weights P and log predictions provide the log Q term directly.
+
+</details>

@@ -1,0 +1,38 @@
+Imagine a city where nearly every neighborhood is predictable except the busy station. A level-wise tree divides regions in rounds. LightGBM typically spends its next split wherever it can reduce the objective most, even if that means returning to the station several times.
+
+## Predict and experiment
+
+Advance the split budget. Compare the chosen day intervals and training errors. Both strategies test identical thresholds here. This isolates growth order. The full library also groups continuous values into histogram bins to reduce repeated split-search work.
+
+<Demo />
+
+## Work through the numbers
+
+Suppose the left leaf can reduce loss by 2 and the right by 9. Split the right first. If a new child offers gain 6, it can be chosen before the original left leaf. A level-order queue would finish the shallower level first. At the same leaf count a best-first tree may be much deeper on one side. Local greed does not guarantee a globally best tree.
+
+## Decisions and common mistakes
+
+Control capacity with num_leaves and min_child_samples. Add max_depth if paths get too long. max_bin trades candidate precision against memory and speed. Leaf-wise growth can work well on large, uneven demand tables. Small samples need larger leaves or early stopping. XGBoost also offers a loss-guided growth option, so compare configurations rather than assuming the package name determines the shape.
+
+<details>
+<summary>Interview question · Why can a low leaf count still produce a deep branch?</summary>
+
+A chain of successive splits can keep picking a child of the same region. A balanced tree is just one possible arrangement.
+
+</details>
+
+## Run locally in Python
+
+Install lightgbm and scikit-learn in a local Python environment. This script uses the actual LightGBM package, which is unavailable in the browser runtime.
+
+```python
+from lightgbm import LGBMRegressor
+from sklearn.datasets import make_friedman1
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_absolute_error
+X,y=make_friedman1(n_samples=600,noise=1,random_state=7)
+a,b,c,d=train_test_split(X,y,test_size=.25,random_state=11)
+model=LGBMRegressor(n_estimators=60,num_leaves=9,min_child_samples=12,learning_rate=.08,verbosity=-1,random_state=7,n_jobs=1)
+model.fit(a,c)
+print('Test MAE',mean_absolute_error(d,model.predict(b)))
+```

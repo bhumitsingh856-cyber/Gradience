@@ -1,0 +1,31 @@
+A merchandise team wants both broad departments and narrower product families. Agglomerative clustering starts with one product per group and joins the closest groups. A dendrogram records which groups merge and at what distances.
+
+## Predict and experiment
+
+Move the third product away from the first pair. Compare the shortest gap, longest gap and average gap. Open Advanced labs to cut an actual dendrogram.
+
+<Demo />
+
+## Work through the numbers
+
+At positions 0, 1 and 4 the first two merge at distance 1. Their distances to the last are 4 and 3. Single linkage reports 3, complete reports 4 and average reports 3.5. A cut at 3.2 produces one group under single linkage and two under complete.
+
+## Decisions and common mistakes
+
+Single linkage can join a chain of distant endpoints. Complete linkage favors compact groups but reacts to outliers. Standardize measurements and select a distance metric that reflects product similarity. Pairwise storage can grow quadratically.
+
+<details>
+<summary>Interview question · Why choose a cut rather than a fixed number of groups?</summary>
+
+A meaningful distance limit can encode a business constraint, especially under complete linkage.
+
+</details>
+
+## Try it in Python
+
+```python
+from sklearn.cluster import AgglomerativeClustering
+for method in ['single','complete','average']:
+    m=AgglomerativeClustering(n_clusters=None,distance_threshold=3.2,linkage=method)
+    print(method,m.fit_predict([[0],[1],[4]]),m.distances_)
+```

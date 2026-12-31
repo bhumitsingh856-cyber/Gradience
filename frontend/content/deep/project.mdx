@@ -1,0 +1,96 @@
+Predict demand from two synthetic measurements. Reserve validation and test rows first. Train in batches, switch to evaluation mode and retain the best validation weights. Compare test MSE with a constant training-mean baseline.
+
+## Predict and experiment
+
+Use the two-point regression experiment to decide when to save a model. Step at rate 0.1 and record the epoch of minimum validation error. Compare it with the last epoch before reading the larger training script.
+
+<Demo />
+
+## Follow the calculation
+
+1. Train a line without bias on (1,2) and (2,4). For weight w the mean squared error is ((w−2)² + (2w−4)²)/2 = 2.5(w−2)². Its derivative is 5(w−2).
+
+2. Start at zero. The gradient is −10. A step of 0.1 moves w to 1. Training loss falls from 10 to 2.5. Validation at (3,5) falls from 25 to 4.
+
+3. The next two weights are 1.5 and 1.75. Their validation predictions are 4.5 and 5.25. The corresponding errors squared are 0.25 and 0.0625.
+
+4. At w = 1.875 training improves again, but validation rises to 0.390625. The earlier checkpoint wins on this tiny holdout. A single validation example is intentionally too small to support a deployment decision.
+
+## Why it works
+
+The extended project produces two features, splits 120 training, 40 validation and 40 test examples, and compares a nonlinear model with the training mean. Log training loss weighted by batch size, validate without tracking gradients and copy the best state. Try widths 2, 8 and 32 while withholding the final test step. Select on validation, run the test once and report error relative to the baseline. For real weekly orders, evaluate future weeks and inspect unusually large misses separately.
+
+Weight each batch mean by its size when reporting epoch error. A two-row batch at loss 4 and one-row batch at loss 1 average to 3. Change hidden width from 8 to 2 and compare validation curves before using the test set.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+w = 0.0
+for epoch in range(6):
+    print(epoch, w, 2.5 * (w - 2) ** 2, (3 * w - 5) ** 2)
+    w -= 0.1 * 5 * (w - 2)
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+from copy import deepcopy
+
+x = torch.randn(200, 2)
+y = 2 * x[:, 0:1] + x[:, 1:2].relu()
+loader = torch.utils.data.DataLoader(
+    torch.utils.data.TensorDataset(x[:120], y[:120]),
+    16,
+    shuffle=True,
+)
+m = nn.Sequential(nn.Linear(2, 8), nn.ReLU(), nn.Linear(8, 1))
+opt = torch.optim.Adam(m.parameters(), lr=0.03)
+best = float("inf")
+for epoch in range(20):
+    m.train()
+    total = 0
+    for a, b in loader:
+        opt.zero_grad()
+        loss = F.mse_loss(m(a), b)
+        loss.backward()
+        opt.step()
+        total += loss.item() * len(a)
+    m.eval()
+    with torch.no_grad():
+        val = F.mse_loss(m(x[120:160]), y[120:160]).item()
+    print(epoch, total / 120, val)
+    if val < best:
+        best, state = val, deepcopy(m.state_dict())
+m.load_state_dict(state)
+with torch.inference_mode():
+    print(
+        "test and baseline",
+        F.mse_loss(m(x[160:]), y[160:]),
+        ((y[160:] - y[:120].mean()) ** 2).mean(),
+    )
+```
+
+## Practice
+
+At rate 0.2, what does the small experiment do in one update? Is the exact training solution the best validation solution?
+
+<details>
+<summary>Show the worked solution</summary>
+
+The first gradient −10 moves w directly to 2. Training error becomes zero and validation error becomes 1. A smaller rate visited 1.75 and achieved validation error 0.0625.
+
+</details>
+
+Real future forecasts require chronological splits.
+
+<details>
+<summary>Interview question · Why can repeatedly consulting test scores bias the final result?</summary>
+
+After using the test scores to select settings the test data have influenced the final model. Reserve a new untouched split.
+
+</details>

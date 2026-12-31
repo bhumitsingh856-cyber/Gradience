@@ -1,0 +1,75 @@
+Turn an image into a sentence of tiles. Project each flattened patch into token space, add position and mix globally with an encoder. Pool tokens or read a class token for recognition.
+
+## Predict and experiment
+
+Scan the image as nonoverlapping tiles. At projection weight 1, predict the four token values before advancing. Notice which different positions produce equal codes and why position information matters.
+
+<Demo />
+
+## Follow the calculation
+
+1. A 4 by 4 grayscale image contains sixteen numbers. Divide into four 2 by 2 squares. Read each square in a consistent order to create a length-four patch vector.
+
+2. The top-left patch contains four ones. A projection with four unit weights returns 4. The top-right returns 0 and the lower two patches return 2 each.
+
+3. A real projection has many output coordinates with independently learned weights. Add a position representation to each projected vector before the encoder. Otherwise equal content at distinct positions has no spatial identity of its own.
+
+4. For a 224 by 224 RGB input and side 16, there are 14 × 14 = 196 patch tokens. Each starts from 16 × 16 × 3 = 768 values. A separate class token would bring sequence length to 197.
+
+## Why it works
+
+A convolution whose kernel and stride both equal the patch size computes a shared linear patch projection. A transformer can then mix distant locations from the first attention layer. Halving patch side quadruples the patch count and increases the number of patch-to-patch scores about sixteenfold. Small patches retain finer distinctions at a significant memory cost.
+
+A 32 by 32 image with 8-wide nonoverlapping patches gives 16 tokens. A stride-eight convolution with kernel eight implements the projection. Smaller patches increase attention cost rapidly.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+a = [[1, 1, 0, 0], [1, 1, 0, 0], [0, 1, 1, 0], [0, 1, 1, 0]]
+print(
+    [
+        sum(sum(row[j : j + 2]) for row in a[i : i + 2])
+        for i in [0, 2]
+        for j in [0, 2]
+    ]
+)
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+x = (
+    nn.Conv2d(3, 16, 8, 8)(torch.randn(1, 3, 32, 32))
+    .flatten(2)
+    .transpose(1, 2)
+)
+h = nn.TransformerEncoderLayer(16, 2, 32, batch_first=True)(
+    x + torch.randn_like(x)
+)
+print(h.shape, h.mean(1).shape)
+```
+
+## Practice
+
+At image side 32, compare side 8 and side 4 patches. How many self-attention scores does each head need without a class token?
+
+<details>
+<summary>Show the worked solution</summary>
+
+There are 16 and 64 tokens respectively. Their square score matrices contain 256 and 4096 entries.
+
+</details>
+
+Changing resolution changes position count.
+
+<details>
+<summary>Interview question · Why might tiny features disappear with large patches?</summary>
+
+Compression into a fixed-width token can discard within-patch detail before attention sees it.
+
+</details>

@@ -1,0 +1,77 @@
+Build a reusable risk scorer. Register layers in the constructor and describe data flow in forward. Calling the model preserves PyTorch hooks. Inspect named parameters before creating an optimizer.
+
+## Predict and experiment
+
+A scoring model accepts two measurements and returns one logit. Set the hidden width to 4. Count the visible edges, add a bias per non-input unit and compare with the optimizer inventory.
+
+<Demo />
+
+## Follow the calculation
+
+1. Call the parent initializer before assigning layers. The hidden Linear(2,4) stores a 4 by 2 matrix and four offsets. It contributes twelve parameters.
+
+2. A ReLU changes values and preserves shape. It adds no weights in this configuration. A batch with three records stays shape (3,4).
+
+3. The output layer maps four values to one. Four weights and a bias bring the model total to 17. The output tensor is (3,1).
+
+4. Calling the model invokes its forward method through PyTorch’s module machinery. If the next operation is binary cross-entropy with logits, keep that raw column and provide a matching floating target column.
+
+## Why it works
+
+Parameter registration matters when saving, moving devices and optimizing. A layer kept only inside an ordinary list can still participate in forward arithmetic while disappearing from named_parameters. ModuleList registers the children and leaves execution order to you. Sequential registers and chains them automatically. Inspect names and shapes before training and verify that one intended parameter changes after an update.
+
+A biased 2 to 4 layer has 12 parameters. A 4 to 1 layer adds 5. Reusing a layer twice still registers one parameter set.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+for h in [1, 4, 5]:
+    hidden = 2 * h + h
+    head = h + 1
+    print(hidden, head, hidden + head)
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+
+
+class Risk(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.layers = nn.Sequential(
+            nn.Linear(2, 4), nn.ReLU(), nn.Linear(4, 1)
+        )
+
+    def forward(self, x):
+        return self.layers(x)
+
+
+m = Risk()
+print(m(torch.ones(3, 2)), sum(p.numel() for p in m.parameters()))
+```
+
+## Practice
+
+Replace the final output with three competing classes and keep width four. How many learned values and what target shape are needed for five samples?
+
+<details>
+<summary>Show the worked solution</summary>
+
+The first layer contributes 12. The last contributes 4 × 3 + 3 = 15, giving 27. Logits have shape (5,3). Class-index targets have shape (5,).
+
+</details>
+
+Creating new trainable layers in forward loses learned weights.
+
+<details>
+<summary>Interview question · Why use ModuleList for a variable depth?</summary>
+
+It registers each child so optimizers, device moves and checkpoints can find its parameters.
+
+</details>

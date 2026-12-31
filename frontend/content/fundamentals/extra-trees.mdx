@@ -1,0 +1,36 @@
+Searching every cut in every column can make trees costly and similar. Extremely randomized trees add another source of variety. At a node, propose a random threshold for each candidate feature, score those proposals and keep the best valid split. This can be useful for large tabular sensor datasets.
+
+## Predict and experiment
+
+Resample the candidates. Each tree here gets all twelve days and samples one available midpoint per feature. Compare the thresholds with Random Forest. The library can draw continuous thresholds between observed extremes.
+
+<Demo />
+
+## Work through the numbers
+
+Suppose a parent has squared error 30. Two random cuts leave errors 18 and 11. Improvements are 12 and 19. The second wins, even if an untested threshold could achieve error 7. Randomness limits the search, while scoring still makes a data-dependent choice.
+
+## Decisions and common mistakes
+
+ExtraTreesRegressor normally uses the whole dataset unless bootstrap is enabled. Adjust max_features, min_samples_leaf and tree count. Random cuts can lower variance and training cost at the expense of missing a precise threshold. Compare against a forest at the same depth and seed over multiple splits.
+
+<details>
+<summary>Interview question · Are Extra Trees just bagging with more trees?</summary>
+
+No. Their distinguishing step is random threshold generation. Bootstrap sampling is optional.
+
+</details>
+
+## Try it in Python
+
+```python
+from sklearn.ensemble import ExtraTreesRegressor
+from sklearn.datasets import make_friedman1
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_absolute_error
+X,y=make_friedman1(n_samples=600,noise=1,random_state=7)
+a,b,c,d=train_test_split(X,y,test_size=.25,random_state=11)
+model=ExtraTreesRegressor(n_estimators=40,max_features=.6,random_state=7)
+model.fit(a,c)
+print('Test MAE',mean_absolute_error(d,model.predict(b)))
+```

@@ -1,0 +1,67 @@
+Instead of estimating slopes by nudging thousands of inputs, record each operation as it runs. Reverse mode starts from one scalar objective and reuses saved values to compute all parameter derivatives.
+
+## Predict and experiment
+
+Imagine a running tab for each trainable weight. Set x to 2 and follow two independent forward passes. Predict the value stored after the second backward pass before clearing anything.
+
+<Demo />
+
+## Follow the calculation
+
+1. Create a leaf that requires gradients. The value is 2, but the gradient field is initially None. No derivative has yet been requested.
+
+2. Build y = x × x. Each input to multiplication receives the other input as its local multiplier. Both edges lead to the same leaf, so their contributions add to 4.
+
+3. Build a fresh loss and call backward again. The current derivative is still 4. The stored buffer now holds 8 because PyTorch adds new contributions to existing gradients.
+
+4. Clear the buffer before a new independent update. Setting it to None permits lazy allocation. Zeroing it keeps a numeric buffer. Optimizers can treat missing gradients differently from explicit zeros.
+
+## Why it works
+
+Autograd normally releases saved intermediates after a backward pass. A second backward on that same graph may fail. This is different from running the model again on a new batch. Use detach to intentionally break dependency and no_grad for operations that should not build a graph. For a vector output, select a scalar reduction or supply an upstream gradient.
+
+For x = 2 and loss x² the two paths through x times x each contribute 2. Backward accumulates 4 in the leaf buffer. Repeating with a fresh graph adds another 4 unless cleared.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+buffer = 0
+for x in [2.0, 2.0]:
+    buffer += 2 * x
+    print(buffer)
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+x = torch.tensor(2.0, requires_grad=True)
+for _ in range(2):
+    (x * x).backward()
+    print(x.grad)
+x.grad = None
+```
+
+## Practice
+
+Two equally sized micro-batches give gradients 4 and 8 of their individual mean losses. How do you recover the gradient of the combined mean without storing both graphs?
+
+<details>
+<summary>Show the worked solution</summary>
+
+Divide each micro-batch loss by two before backward, accumulate 2 + 4 = 6, then step once. Unequal batches require weights proportional to their example counts.
+
+</details>
+
+Detaching a tensor cuts its history.
+
+<details>
+<summary>Interview question · Why clear gradients before an independent update?</summary>
+
+Backward adds to the buffer. Keeping a previous independent gradient changes both direction and magnitude.
+
+</details>

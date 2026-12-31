@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Play,
   Pause,
@@ -19,7 +19,7 @@ export default function Landscape() {
     [big, setBig] = useState(false),
     [angle, setAngle] = useState(0);
   const drag = useRef<number | null>(null);
-  const steps = trail(rate),
+  const steps = useMemo(() => trail(rate), [rate]),
     i = Math.floor(index),
     p = steps[i];
   useEffect(() => {

@@ -22,3 +22,11 @@ model = make_pipeline(StandardScaler(),LinearRegression())
 model.fit([[5],[15]],[12,32])
 print(model.predict([[20]]))
 ```
+## Practice
+
+<details>
+<summary>Interview question · Why version preprocessing with weights?</summary>
+
+Changing the category order silently changes what each coefficient means. Save one reference input and verify its prediction after restoration.
+
+</details>

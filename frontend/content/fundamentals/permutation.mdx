@@ -1,0 +1,35 @@
+A retailer asks whether forecasts really use the promotion flag. Freeze the trained model, scramble just that input across validation cases and score again. A larger error suggests the model relied on information that the shuffle disrupted.
+
+## Predict and experiment
+
+Here the model predicts twice its input. Rotate the observed column to disturb the alignment with the targets. Compare MAE before and after rotation.
+
+<Demo />
+
+## Work through the numbers
+
+Inputs 1, 2, 3 and 4 perfectly predict 2, 4, 6 and 8. Rotate once and the predictions become 4, 6, 8 and 2. Absolute errors sum to 12, giving an increase of 3. A real permutation analysis uses multiple random shuffles.
+
+## Decisions and common mistakes
+
+Use a relevant scoring metric and report repeat variation. Correlated substitutes can mask importance. A shuffle may create impossible combinations. Consider permuting related columns together. Importance describes model reliance, not the result of an intervention.
+
+<details>
+<summary>Interview question · Can importance be negative?</summary>
+
+Yes. A harmful input or sampling variation may make shuffled performance better. Check across validation splits.
+
+</details>
+
+## Try it in Python
+
+```python
+from sklearn.datasets import make_regression
+from sklearn.model_selection import train_test_split
+from sklearn.inspection import permutation_importance
+from sklearn.linear_model import Ridge
+X,y=make_regression(n_samples=250,n_features=5,n_informative=2,random_state=7)
+a,b,c,d=train_test_split(X,y,random_state=7)
+m=Ridge().fit(a,c)
+print(permutation_importance(m,b,d,n_repeats=8,random_state=7).importances_mean)
+```

@@ -1,0 +1,70 @@
+Scan a photo with a small stencil. Multiply matching pixels and filter weights, then add. Reuse those weights at each position to produce a feature map. PyTorch calls this convolution although it uses cross-correlation without flipping.
+
+## Predict and experiment
+
+Inspect the first two columns of the image. Select vertical edges and stride one. Predict the response on a nearly flat patch and at the boundary between dark and bright columns.
+
+<Demo />
+
+## Follow the calculation
+
+1. Read the top-left 2 by 2 patch as rows [1,1] and [1,2]. Multiply each row by [−1,1]. The four products are −1,1,−1,2. Their sum is 1.
+
+2. Slide one position right. The patch becomes [1,5] and [2,6]. Subtract the left column from the right in each row. The response is 4 + 4 = 8.
+
+3. The larger value marks a stronger transition. A horizontal edge detector instead subtracts the upper row from the lower one. Test it on the same boundary.
+
+4. For an RGB filter, repeat across all three input channels and sum their contributions before adding one bias. Each additional output filter has its own complete set of channel weights.
+
+## Why it works
+
+Sharing one stencil across positions lets a feature learned on one side of the image respond elsewhere. A 3 by 3 layer with three inputs and eight outputs uses 3 × 3 × 3 × 8 = 216 weights and eight optional biases. Increasing image area increases applications of those parameters. Moving the input usually shifts the feature map too, although boundaries and stride can break exact alignment.
+
+Patch [1,3] with filter [−1,1] gives 2, a rising edge. A flat patch gives zero. A filter spans input channels and sums their contributions to produce one output channel.
+
+<details>
+<summary>Go deeper · Derive output size with dilation</summary>
+
+A filter of width K and dilation D spans $D(K-1)+1$ input positions because there are K−1 gaps between its sampled entries. Add padding P at both ends, subtract this effective span, divide the remaining travel by stride S and round down. Include the starting position. For width 9, K = 3, D = 2, P = 1 and S = 2, the span is five and the output count is four.
+
+</details>
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+for patch in [[[1, 1], [1, 2]], [[1, 5], [2, 6]]]:
+    print(sum(b - a for a, b in patch))
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+x = torch.arange(16.0).reshape(1, 1, 4, 4)
+k = torch.tensor([[[[-1.0, 1.0], [-1.0, 1.0]]]])
+print((x[0, 0, :2, :2] * k).sum(), F.conv2d(x, k))
+```
+
+## Practice
+
+Negate every kernel weight at the strong boundary. How does a ReLU after the filter affect the result?
+
+<details>
+<summary>Show the worked solution</summary>
+
+The linear response becomes −8. A following ReLU outputs zero. Opposite-sign filters can represent opposite transition directions.
+
+</details>
+
+An edge filter responds to orientation.
+
+<details>
+<summary>Interview question · How would reversing its sign affect a bright boundary?</summary>
+
+The signed response switches direction. A following ReLU can suppress the edge that previously passed.
+
+</details>

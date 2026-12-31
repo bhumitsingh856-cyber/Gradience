@@ -1,0 +1,78 @@
+Each token can query all tokens in the same sequence. Several heads use separate projections so one can follow proximity while another follows content. Concatenate outputs and mix with a learned projection.
+
+## Predict and experiment
+
+Two heads read the same pair of values. Head A favors the first position. Move the second head’s logit from positive to negative. Predict when the two heads become redundant in the demonstration.
+
+<Demo />
+
+## Follow the calculation
+
+1. Head A uses logits [2,0]. Softmax gives about [0.881,0.119]. With values [1,5] its output is approximately 1.477.
+
+2. Head B uses [0,2]. The reversed weights return approximately 4.523. Both distributions sum to one independently.
+
+3. Concatenate to [1.477,4.523]. A projection row [0.75,0.25] produces about 2.2385. Concatenation preserves information until the output projection decides how to mix it.
+
+4. Set the second score to −2. Logits [0,−2] differ from [2,0] by a common shift. Both heads now produce the same answer for this query.
+
+## Why it works
+
+In multi-head self-attention separate projections create queries, keys and values for each head from the same input. Equal attention patterns need not imply identical real outputs because value projections may differ. For sequence length N, a straightforward implementation stores N² scores per head. Increasing the number of heads at fixed width can increase score memory even when projection parameter counts barely change.
+
+A width 12 model with three equal heads gives four features per head. Five tokens produce a 5 by 5 score table per head. Doubling length quadruples the score count.
+
+<details>
+<summary>Go deeper · Count projection weights</summary>
+
+For width d and h equal heads, a single query projection per head uses $d(d/h)$ weights. Summing across heads restores $d^2$. Independent key and value projections and a final output projection bring the total to $4d^2$ before biases in the standard equal-width design. With d = 64 that is 16384 weights. The attention score tables depend on input length and are temporary activations.
+
+</details>
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+from math import exp
+
+
+def head(a, b):
+    return (exp(a) + 5 * exp(b)) / (exp(a) + exp(b))
+
+
+a, b = head(2, 0), head(0, 2)
+print(a, b, 0.75 * a + 0.25 * b)
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+x = torch.randn(1, 5, 12)
+m = nn.MultiheadAttention(12, 3, batch_first=True)
+y, a = m(x, x, x, average_attn_weights=False)
+print(y.shape, a.shape)
+```
+
+## Practice
+
+A model has width 64, eight equal heads and 20 tokens. Count the width of one head and all attention scores for one sample.
+
+<details>
+<summary>Show the worked solution</summary>
+
+Each head has width eight. The score tensor holds 8 × 20 × 20 = 3200 values. A batch of four multiplies this by four.
+
+</details>
+
+Check the normalization axis.
+
+<details>
+<summary>Interview question · Why does increasing head count at fixed width reduce per-head width?</summary>
+
+Concatenation must still produce the fixed model width. Equal heads each receive width divided by head count.
+
+</details>

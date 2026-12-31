@@ -1,0 +1,67 @@
+Give different detectors distinct starting points while keeping typical signal size stable. Count incoming and outgoing connections. He compensates for ReLU discarding roughly half the signal energy.
+
+## Predict and experiment
+
+Set the incoming width to 8. Compare how the expected squared signal changes over eight ReLU stages. Change width while keeping the reference fan-out fixed. Which initialization compensates for the gate?
+
+<Demo />
+
+## Follow the calculation
+
+1. Suppose eight independent inputs each have second moment 1. With independent zero-mean weights of variance 1/8, each product contributes 1/8 to the expected squared sum.
+
+2. Adding eight terms gives a preactivation second moment of 1 because cross terms average away. A symmetric preactivation loses half its second moment under ReLU. The next layer sees about 0.5.
+
+3. Repeat the same approximation four times. The remaining moment is 1/16. Choosing weight variance 2/8 makes the preactivation moment 2 and restores about 1 after rectification.
+
+4. Xavier uses both widths. For fan-in 8 and fan-out 24 its normal variance is 2/32 = 0.0625 and standard deviation 0.25. He fan-in variance is 0.25 and standard deviation 0.5.
+
+## Why it works
+
+These rules are starting hypotheses, not exact laws for correlated trained activations. The graph uses a repeated reference factor to isolate one effect. Real stacks can vary in width. Choose the gain for the actual activation, verify matrix orientation and inspect empirical output statistics on a batch before training. Biases usually need no random symmetry breaking if incoming weights already differ.
+
+With eight inputs and eight outputs Xavier normal variance is 2/(8+8) = 0.125. He normal variance is 2/8 = 0.25. These are variances, so sample with their square roots.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+for variance in [1 / 8, 2 / 8]:
+    moment = 1.0
+    for _ in range(4):
+        moment *= 8 * variance / 2
+    print(moment)
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+w = torch.empty(512, 8)
+for f in [nn.init.xavier_normal_, nn.init.kaiming_normal_]:
+    f(w)
+    print(w.var())
+```
+
+## Practice
+
+What changes for fan-in 32 under He normal initialization? How would you test the prediction?
+
+<details>
+<summary>Show the worked solution</summary>
+
+Variance is 2/32 = 0.0625 and standard deviation 0.25. Sample many rows, measure weight variance and compare squared activations before and after ReLU.
+
+</details>
+
+Identical starts can preserve symmetry.
+
+<details>
+<summary>Interview question · Why does the appropriate scale depend on the activation?</summary>
+
+ReLU discards negative responses. A larger incoming variance compensates for this loss under symmetric inputs.
+
+</details>

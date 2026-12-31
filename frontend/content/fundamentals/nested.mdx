@@ -1,0 +1,36 @@
+An analyst tries many settings on the same validation set. Some combinations will look good through luck. Nested validation measures the entire selection procedure by wrapping a second evaluation around the search.
+
+## Predict and experiment
+
+Change the number of candidates. Compare the inner search cost with the four outer refits. Decide when a random search budget makes sense.
+
+<Demo />
+
+## Work through the numbers
+
+For two settings and three folds, one search fits six models. Refit the winner once and evaluate on untouched outer rows. Repeat on four outer splits. That makes 4 × (6 + 1) = 28 fits. Average the four outer scores and report variation.
+
+## Decisions and common mistakes
+
+Grid search tries every listed combination. Randomized search samples a fixed budget, useful when only a few dimensions matter. Keep preprocessing in the pipeline. Split by time or entity when rows are dependent. Refit a final search on the development set after estimating performance.
+
+<details>
+<summary>Interview question · Must every outer fold choose the same setting?</summary>
+
+No. The object being evaluated is the selection procedure, including its sensitivity to the sample.
+
+</details>
+
+## Try it in Python
+
+```python
+from sklearn.datasets import load_iris
+from sklearn.model_selection import GridSearchCV,cross_val_score
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+X,y=load_iris(return_X_y=True)
+m=make_pipeline(StandardScaler(),KNeighborsClassifier())
+search=GridSearchCV(m,{'kneighborsclassifier__n_neighbors':[3,7]},cv=3)
+print(cross_val_score(search,X,y,cv=4))
+```

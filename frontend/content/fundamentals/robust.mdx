@@ -1,0 +1,32 @@
+An address error turns one short trip into a recorded journey of 200 minutes. Squared loss can twist the whole fit to accommodate it. Huber loss behaves like a smooth bowl near zero and straight ramps farther away.
+
+## Predict and experiment
+
+Increase the error beyond two. Compare half squared error and Huber cost. The change in the second cost per additional minute stops growing.
+
+<Demo />
+
+## Work through the numbers
+
+For an absolute error of 1 both costs are 0.5. Beyond cutoff 2 use twice the absolute error minus 2. At error 6 the costs are 18 and 10. The two branches meet with the same slope at 2.
+
+## Decisions and common mistakes
+
+HuberRegressor applies epsilon to a scaled residual. Smaller values reduce the influence of more rows. Tune alpha for weight shrinkage. Check units and audit unusual examples. Extreme input leverage can still distort a robust fit.
+
+<details>
+<summary>Interview question · Should every flagged row be deleted?</summary>
+
+No. A rare legitimate journey may matter most for planning. Compare performance on ordinary and extreme trips separately.
+
+</details>
+
+## Try it in Python
+
+```python
+from sklearn.linear_model import LinearRegression,HuberRegressor
+X=[[1],[2],[3],[4],[5],[6]]
+y=[2,4,6,8,10,80]
+for m in [LinearRegression(),HuberRegressor()]:
+    print(type(m).__name__,m.fit(X,y).predict([[4]]))
+```

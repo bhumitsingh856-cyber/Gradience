@@ -1,0 +1,64 @@
+A first layer can spot a rising edge. Later layers combine edges into corners and shapes. A representation is the vector passed forward. Compare hidden responses for neighboring inputs.
+
+## Predict and experiment
+
+Think of a heating system that responds to distance from a comfortable temperature. Move the hinge to 1. Predict which detector responds on each side and whether either detector alone measures total discomfort.
+
+<Demo />
+
+## Follow the calculation
+
+1. Write r(t) for the positive part of t. The hot detector computes r(x−1), while the cold detector computes r(1−x). Both see the same raw temperature.
+
+2. At x = −2 the two values are 0 and 3. At x = 4 they are 3 and 0. The hidden representation preserves which side was active.
+
+3. Add the detectors to get distance 3 in both cases. This next representation deliberately loses direction. It is useful for discomfort but insufficient for deciding whether to heat or cool.
+
+4. A later layer can compute r(distance−2). Now the system reacts only outside a comfort band. One nonlinear combination becomes the input feature of the next.
+
+## Why it works
+
+For a one-dimensional continuous function on a closed bounded interval, place knots close enough that straight segments approximate it within a desired tolerance. Each ReLU hinge adds a change in slope at a knot. A linear term plus enough weighted hinges can represent that piecewise linear approximation. The construction explains the intuition behind universal approximation without promising an efficient width or reliable training procedure.
+
+Two ReLU units give max(0,x) + max(0,−x) = absolute value of x. More hinges can approximate continuous curves on a closed bounded interval. With suitable nonlinearities, sufficiently wide networks approximate continuous functions on compact domains arbitrarily well.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+for x in [-2, 1, 4]:
+    h = [max(0, x - 1), max(0, 1 - x)]
+    print(h, sum(h), max(0, sum(h) - 2))
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+x = torch.arange(-3.0, 4.0)
+h = F.relu(torch.stack([x, -x], 1))
+print(h, h.sum(1))
+```
+
+## Practice
+
+Build a function with slope 1 below x = 2 and slope 3 above it, passing through the origin.
+
+<details>
+<summary>Show the worked solution</summary>
+
+Use x + 2r(x−2). The extra slope is zero before the knot and two afterward. Both pieces agree at x = 2.
+
+</details>
+
+Existence says nothing about finding weights or predicting unseen cases.
+
+<details>
+<summary>Interview question · Why might a wide model memorize noise?</summary>
+
+Enough adjustable hinges can interpolate even accidental fluctuations in the training sample. Inspect unseen cases.
+
+</details>

@@ -1,0 +1,66 @@
+Keep a team from depending on a single specialist. During training drop random activations and scale survivors. Decay instead shrinks parameters at updates.
+
+## Predict and experiment
+
+Watch a row of six features. At drop probability 0.5 predict what happens to the fourth entry when kept and when removed. Step through several masks. Compare with the fixed evaluation row.
+
+<Demo />
+
+## Follow the calculation
+
+1. A neuron outputs 4. Flip a fair coin. A dropped unit contributes zero. A kept unit is divided by its survival probability 0.5 and contributes 8.
+
+2. The mean over masks is 0.5 × 0 + 0.5 × 8 = 4. This inverted scaling lets evaluation use the original activation without an additional multiplier.
+
+3. At drop probability 0.75 the survivor becomes 16. The same mean now comes from fewer, larger events. More noise can destabilize a thin layer.
+
+4. Compare with AdamW decay. A weight of 4 at rate 0.01 and decay 0.1 shrinks to 3.996 before its adaptive update. No feature is randomly removed by that operation.
+
+## Why it works
+
+Dropout regularizes by changing which activations cooperate on each training pass. Weight decay discourages large parameter values. Tune them separately. Excessive values can increase both training and validation loss. Use evaluation mode before collecting ordinary predictions. Preserving the mean of an activation does not guarantee identical predictions after later nonlinear transformations.
+
+With probability 0.5 a value 4 becomes zero or 8. Its expected value stays 4. Evaluation mode disables ordinary dropout. Decay remains an optimizer setting.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+for p in [0.25, 0.5, 0.75]:
+    kept = 4 / (1 - p)
+    print(p, kept, (1 - p) * kept)
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+d = nn.Dropout(0.5)
+x = torch.ones(8) * 4
+print(d(x))
+d.eval()
+print(d(x))
+```
+
+## Practice
+
+With three independent units dropped at probability 0.5, how often do all three disappear? What risk does this create?
+
+<details>
+<summary>Show the worked solution</summary>
+
+The probability is 0.125. On those passes the following layer only sees its bias. A narrow bottleneck may need less dropout.
+
+</details>
+
+Validation in train mode gives noisy answers.
+
+<details>
+<summary>Interview question · Why can training loss exceed evaluation loss?</summary>
+
+Dropout removes features during training and restores them during evaluation. Training examples may also be augmented.
+
+</details>

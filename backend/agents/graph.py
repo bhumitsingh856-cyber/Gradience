@@ -92,6 +92,8 @@ def intent(s: State):
     """Prefer explanation when a question mentions an action hypothetically."""
     q = s["question"].strip().lower()
     c = s["context"]
+    if c.get("chapter") and c.get("track"):
+        return "read"
     if c.get("rows") and re.search(
         r"^(?:(?:could|can|would) you |please |let's )*(?:set|change|adjust|lower|increase|decrease|reduce|start|train|run|pause|stop|reset|generate|highlight|select|step|take a step)\b",
         q,

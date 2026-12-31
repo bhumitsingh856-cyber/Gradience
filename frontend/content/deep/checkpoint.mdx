@@ -1,0 +1,113 @@
+Ship the exact model you evaluated. Save parameter state, input schema and version. To resume training also store optimizer, scheduler, random states and epoch. Reload on the destination device and test a known input.
+
+## Predict and experiment
+
+Deploy a scorer that consumes two features. Set the first feature to 2. Record the score, restore the same coefficients and then accidentally reverse the inputs. Find an input for which the check falsely passes.
+
+<Demo />
+
+## Follow the calculation
+
+1. The saved rule uses ordered features [x,y] and coefficients [2,1]. With [2,3] the score is 7. Store the feature names, units, preprocessing version and output meaning alongside the parameter state.
+
+2. Construct a new model with matching layer dimensions. Load the saved state on the target device. Enable evaluation behavior and inference mode before comparing outputs on known records.
+
+3. A service supplying [3,2] instead computes 8. All tensor shapes are valid and every parameter is correct. The absolute parity gap of 1 reveals the integration bug.
+
+4. When both features are 3, the swap becomes invisible. Include asymmetric test cases, boundary values and records with expected missing-value handling. Define numerical tolerances for each output.
+
+## Why it works
+
+A deployment artifact and a resumable checkpoint serve different purposes. For resuming training retain optimizer buffers, scheduler, epoch, random state and mixed precision scaler where used. For deployment validate the input schema, monitor errors and latency and keep a known previous version ready to restore. Load weights from trusted sources only. The script uses an in-memory buffer to avoid writing over local experiments.
+
+A saved layer with 2 inputs needs the same feature order when restored. A score 2x + y gives 7 for [2,3] and 8 if reversed. Compare outputs before and after loading.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+for x in [2, 3, 5]:
+    correct = 2 * x + 3
+    swapped = 6 + x
+    print(correct, swapped, abs(correct - swapped))
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+import io
+
+m = nn.Linear(2, 1).eval()
+buf = io.BytesIO()
+torch.save(
+    dict(weights=m.state_dict(), features=["x", "y"], version=1),
+    buf,
+)
+buf.seek(0)
+state = torch.load(buf, map_location="cpu", weights_only=True)
+restored = nn.Linear(2, 1)
+restored.load_state_dict(state["weights"])
+restored.eval()
+with torch.inference_mode():
+    x = torch.tensor([[2.0, 3.0]])
+    print(torch.allclose(m(x), restored(x)))
+
+# Resume a training update and check that momentum is restored.
+m.train()
+opt = torch.optim.SGD(m.parameters(), lr=0.05, momentum=0.9)
+
+
+def update(model, optimizer):
+    optimizer.zero_grad()
+    model(torch.ones(1, 2)).square().mean().backward()
+    optimizer.step()
+
+
+update(m, opt)
+resume = io.BytesIO()
+torch.save(
+    dict(
+        model=m.state_dict(),
+        optimizer=opt.state_dict(),
+        step=1,
+        rng=torch.get_rng_state(),
+    ),
+    resume,
+)
+update(m, opt)
+resume.seek(0)
+saved = torch.load(resume, weights_only=True)
+restored.train()
+restored.load_state_dict(saved["model"])
+other = torch.optim.SGD(restored.parameters(), lr=0.05)
+other.load_state_dict(saved["optimizer"])
+torch.set_rng_state(saved["rng"])
+update(restored, other)
+for expected, actual in zip(m.parameters(), restored.parameters()):
+    torch.testing.assert_close(expected, actual)
+print("Matched step", saved["step"] + 1)
+```
+
+## Practice
+
+A model with momentum resumes with identical predictions but a different next update. Which saved information should you inspect first?
+
+<details>
+<summary>Show the worked solution</summary>
+
+Inspect optimizer state, especially velocity, followed by scheduler position, sampled batch order and generator state. Matching predictions alone checks the forward parameters.
+
+</details>
+
+Evaluation mode controls dropout while inference mode removes gradient tracking.  Monitor latency, drift and rollback readiness.
+
+<details>
+<summary>Interview question · Why use both?</summary>
+
+Evaluation mode changes layer behavior. Inference mode separately avoids recording operations for differentiation.
+
+</details>

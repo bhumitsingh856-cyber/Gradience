@@ -1,0 +1,38 @@
+A tree sees one unusual order and proposes an enormous correction. XGBoost makes the tree justify how much it changes the forecast. Like ordinary gradient boosting it adds trees in sequence. Its standard tree objective uses local slope and curvature information together with explicit costs for weights and leaves.
+
+## Predict and experiment
+
+Move the L2 penalty from zero to ten. Inspect the six rounds and compare the cut choices and training error. Here we implement the squared-error special case with one split, fixed rate 0.4 and no leaf-count charge. A stronger penalty can make a small leaf much less attractive.
+
+<Demo />
+
+## Work through the numbers
+
+Take residuals 4 and 2. An ordinary mean correction is 3. With L2 strength 2, divide their sum by 2 rows plus 2 penalty units to get 1.5. At rate 0.4 the prediction rises by 0.6. For general smooth loss the Newton leaf weight is −G/(H + λ), where G sums first derivatives, H sums second derivatives and λ is the penalty. Half squared error gives unit curvature per row.
+
+## Decisions and common mistakes
+
+A candidate split earns half the sum of the two child scores G²/(H + λ) minus half the parent score and the split cost gamma. Set min_child_weight to restrict small curvature totals. Tune depth, subsample, colsample_bytree and learning rate with validation. Histogram search speeds training on tabular risk scores. Aggressive tuning on a tiny validation set can erase that advantage.
+
+<details>
+<summary>Interview question · Is regularization exclusive to XGBoost?</summary>
+
+No. Traditional boosting can also use shrinkage and shallow trees. The distinction here is the explicit regularized split objective and second-order updates.
+
+</details>
+
+## Run locally in Python
+
+Install xgboost and scikit-learn in a local Python environment. This script uses the actual XGBoost package, which is unavailable in the browser runtime.
+
+```python
+from xgboost import XGBRegressor
+from sklearn.datasets import make_friedman1
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_absolute_error
+X,y=make_friedman1(n_samples=600,noise=1,random_state=7)
+a,b,c,d=train_test_split(X,y,test_size=.25,random_state=11)
+model=XGBRegressor(n_estimators=60,max_depth=3,learning_rate=.08,reg_lambda=2,tree_method='hist',random_state=7,n_jobs=1)
+model.fit(a,c)
+print('Test MAE',mean_absolute_error(d,model.predict(b)))
+```

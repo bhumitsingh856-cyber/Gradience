@@ -1,0 +1,76 @@
+Compare a reading with its neighbors. Batch normalization groups a channel across examples and spatial positions. Layer normalization groups specified trailing features per example. Group normalization splits channels within each example.
+
+## Predict and experiment
+
+Treat each row as one example with four channels. Highlight the first entry. Switch between batch, layer and group rules. Predict whether changing the last example can affect the first one.
+
+<Demo />
+
+## Follow the calculation
+
+1. With values [1,2,3,4] and [5,6,7,8], batch normalization of channel one uses [1,5]. The mean is 3 and population deviation 2. The first entry becomes approximately −1.
+
+2. Layer normalization over the first row uses mean 2.5. The squared deviations sum to 5, so variance is 1.25. The first normalized value is about −1.342.
+
+3. Group normalization with two groups per row uses [1,2] for the first group. Mean 1.5 and deviation 0.5 again give about −1. The identical result comes from different neighbors.
+
+4. Apply a learned scale of 2 and shift of 0.5 to a normalized value of −1. The output becomes −1.5. The displayed example omits this affine stage.
+
+## Why it works
+
+Epsilon inside the square root prevents division by zero for constant groups. For images, batch normalization also pools over spatial positions per channel. Layer normalization depends on the trailing shape supplied. Group normalization pools spatial positions within channel groups for each sample. During evaluation standard batch normalization uses stored running statistics, whereas the other two still use current examples.
+
+For [2,4] the mean is 3 and population deviation 1. Subtract 3 and divide by the square root of variance plus epsilon to get nearly [−1,1]. Learned scale and shift follow.
+
+<details>
+<summary>Go deeper · Recover the learned scale and shift</summary>
+
+For values in one normalization group compute their mean μ and population variance v. First form $u=(x-μ)/\sqrt{v+ε}$ and then $y=γu+β$. A small ε limits division by a tiny quantity but slightly reduces the output variance. For identical inputs the centered value vanishes and only β remains. Real implementations can use different sharing rules for the learned coefficients across channels or spatial axes.
+
+</details>
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+for values in [[1, 5], [1, 2, 3, 4], [1, 2]]:
+    m = sum(values) / len(values)
+    v = sum((x - m) ** 2 for x in values) / len(values)
+    print((values[0] - m) / (v + 1e-5) ** 0.5)
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+x = torch.arange(16.0).reshape(2, 4, 2)
+for m in [
+    nn.BatchNorm1d(4),
+    nn.LayerNorm((4, 2)),
+    nn.GroupNorm(2, 4),
+]:
+    print(m(x))
+```
+
+## Practice
+
+Change the bottom-left value from 5 to 9. Which statistics for the first sample change?
+
+<details>
+<summary>Show the worked solution</summary>
+
+Only the batch channel statistics change. The first channel mean moves from 3 to 5. Layer and group normalization for the first example use none of the second row.
+
+</details>
+
+Batch normalization normally uses running statistics at evaluation.
+
+<details>
+<summary>Interview question · Why prefer group normalization for very small image batches?</summary>
+
+Its statistics come from the same example and remain meaningful even with a single image.
+
+</details>

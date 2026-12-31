@@ -17,3 +17,11 @@ from sklearn.metrics import confusion_matrix
 s = [.2,.4,.7,.3,.8,.9]
 print(confusion_matrix([0,0,0,1,1,1],[v>=.5 for v in s]))
 ```
+## Practice
+
+<details>
+<summary>Interview question · Can precision increase as recall falls?</summary>
+
+Raising the decision threshold can remove both false positives and true positives. Move the cutoff and identify which examples switch decisions.
+
+</details>

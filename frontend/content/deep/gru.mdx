@@ -1,0 +1,72 @@
+A GRU merges storage and output. A reset gate changes how much past state enters a candidate. An update gate mixes the candidate with the previous state. Compare memory after a pulse.
+
+## Predict and experiment
+
+A GRU chooses how much of an old summary to reuse. Set update to 0.8. Follow the reset operation before mixing, then change only update. Does the candidate itself change?
+
+<Demo />
+
+## Follow the calculation
+
+1. Start with old hidden value 1. A fixed reset value of 0.5 admits half the old signal into the candidate computation.
+
+2. Add new evidence −0.75. The candidate preactivation is −0.25 and tanh gives about −0.2449. The candidate suggests changing sign.
+
+3. PyTorch uses update z as the retained fraction. At z = 0.8, retain 0.8 × 1 and add 0.2 × (−0.2449). The result is about 0.7510.
+
+4. At z = 0.1, retain only 0.1. The result becomes about −0.1204, switching sign without changing how the candidate was formed.
+
+## Why it works
+
+Reset controls how history enters a proposal. Update controls how strongly to accept that proposal. Setting reset near zero need not erase the old state if update stays high. A real GRU learns both gates from the sequence. It has no separate cell and output gate, making a same-width GRU smaller than a standard LSTM. Benchmark both when sequence length and inference cost matter.
+
+In PyTorch’s convention update z = 0.8 retains 80 percent of the old state. Old 1 and candidate zero give 0.8. A GRU has three gate or candidate projections per direction versus four in an LSTM.
+
+<details>
+<summary>Go deeper · Count the gates and parameters</summary>
+
+For input width D and hidden width H, one PyTorch GRU layer in one direction stores three input matrices, three recurrent matrices and two bias vectors per gate or candidate. This is $3H(D+H+2)$ values with biases enabled. At D = 4 and H = 8 that gives 336. A standard LSTM without projection has four corresponding groups and 448 values. The counts alone cannot predict which model generalizes better.
+
+</details>
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+from math import tanh
+
+candidate = tanh(0.5 - 0.75)
+for z in [0.8, 0.1, 0.5]:
+    print(z, z + (1 - z) * candidate)
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+m = nn.GRU(1, 3, batch_first=True)
+print(m(torch.rand(1, 4, 1))[0])
+```
+
+## Practice
+
+Set z to 0.5. Is the resulting state the mean of the previous state and the candidate? What is it?
+
+<details>
+<summary>Show the worked solution</summary>
+
+Yes. Equal coefficients give (1 − 0.2449)/2 ≈ 0.3775. The candidate includes the reset computation already.
+
+</details>
+
+Some descriptions reverse the update convention.
+
+<details>
+<summary>Interview question · What happens at z near one here?</summary>
+
+The update keeps nearly all the previous state and admits little candidate information.
+
+</details>

@@ -1,4 +1,5 @@
 "use client";
+import { useTheme } from "next-themes";
 import { useRef, useState, useMemo, useEffect } from "react";
 import {
   ZoomIn,
@@ -23,11 +24,19 @@ import {
 } from "@/algorithms";
 import { Icon, Button } from "@/components/ui";
 import { num, download } from "@/lib/local";
-const palette = [
+const paper = [
+  "#09694e",
+  "#a34418",
+  "#145fa7",
+  "#704ab0",
+  "#ae244b",
+  "#796400",
+];
+const laboratory = [
   "#46b992",
-  "#f5a524",
-  "#44d7b6",
-  "#ffa647",
+  "#e6a16c",
+  "#77baff",
+  "#c5a1ff",
   "#fb7185",
   "#e6db60",
 ];
@@ -42,6 +51,9 @@ export function Scatter({
   lab?: Lab;
   previous?: Run;
 }) {
+  const light = useTheme().resolvedTheme === "light",
+    palette = light ? paper : laboratory,
+    background = light ? "#fffefa" : "#141e1a";
   const { config: c } = run,
     { id, data, params: t } = c,
     f = current(run);
@@ -161,7 +173,7 @@ export function Scatter({
       w.terminate();
       worker.current = null;
     };
-  }, [binary]);
+  }, [binary, palette]);
   useEffect(() => {
     if (!binary) return;
     const next = ++seq.current;
@@ -178,7 +190,7 @@ export function Scatter({
       id === "knn" ? 45 : 0,
     );
     return () => clearTimeout(timer);
-  }, [binary, c, f, range, view, id]);
+  }, [binary, c, f, range, view, id, palette]);
   function exportChart(png = false) {
     const text = new XMLSerializer().serializeToString(svg.current!);
     if (!png) return download(id + ".svg", text, "image/svg+xml");
@@ -277,7 +289,7 @@ export function Scatter({
         onPointerUp={() => (drag.current = null)}
         onPointerCancel={() => (drag.current = null)}
       >
-        <rect width={W} height={H} fill="#131513" />
+        <rect width={W} height={H} fill={background} />
         {binary && heat && (
           <image href={heat} width={W} height={H} preserveAspectRatio="none" />
         )}
@@ -286,9 +298,14 @@ export function Scatter({
             y = (i * H) / 10,
             p = inv(x, y);
           return (
-            <g key={i} fontSize="12" fill="#b4b7b0" fontFamily="monospace">
+            <g
+              key={i}
+              fontSize="12"
+              fill={light ? "#4a6054" : "#b4b7b0"}
+              fontFamily="monospace"
+            >
               <path
-                stroke="#2b302c"
+                stroke={light ? "#dce3db" : "#2b3931"}
                 d={"M" + x + " 0v" + H + "M0 " + y + "h" + W}
               />
               {i > 0 && i < 10 && (
@@ -305,7 +322,7 @@ export function Scatter({
           );
         })}
         <path
-          stroke="#50554e"
+          stroke={light ? "#88988b" : "#586b60"}
           d={"M" + sx(0) + " 0v" + H + "M0 " + sy(0) + "h" + W}
         />
         {reg &&
@@ -317,7 +334,7 @@ export function Scatter({
               x2={sx(p.x)}
               y1={sy(p.y)}
               y2={sy(r.predictions[i])}
-              stroke="#ec9d60"
+              stroke={palette[1]}
               strokeDasharray="4 3"
             />
           ))}
@@ -337,15 +354,19 @@ export function Scatter({
               />
             );
           })}
-        {reg && line(r.predict, "#f5a524")}
+        {reg && line(r.predict, palette[1])}
         {simple(id) &&
           best &&
-          line((p) => optimum.w * p.x + optimum.b, "#f9efcb", "7 5")}
+          line(
+            (p) => optimum.w * p.x + optimum.b,
+            light ? "#273645" : "#f9efcb",
+            "7 5",
+          )}
         {reg &&
           previous &&
           line(
             evaluate(previous.config, current(previous)).predict,
-            "#c69bff",
+            light ? "#6c4d94" : "#c69bff",
             "4 4",
           )}
         {pc && (
@@ -402,7 +423,9 @@ export function Scatter({
             cx={sx(p.x)}
             cy={sy(p.y)}
             r={lab && i === selected ? 7 : 5}
-            stroke={lab && i === selected ? "white" : "#131513"}
+            stroke={
+              lab && i === selected ? (light ? "#152a22" : "white") : background
+            }
             strokeWidth={2}
             fill={
               palette[
@@ -434,7 +457,7 @@ export function Scatter({
         {f.centers.map((p, i) => (
           <path
             key={i}
-            stroke="white"
+            stroke={light ? "#182a21" : "white"}
             strokeWidth="4"
             d={
               "M" + (sx(p.x) - 8) + " " + (sy(p.y) - 8) + "l16 16m0 -16l-16 16"
@@ -480,7 +503,7 @@ export function Scatter({
           )}
           {binary && (
             <span>
-              Blue = 0 · Violet = 1 · P(1) = {num(r.predictions[selected])}
+              Green = 0 · Copper = 1 · P(1) = {num(r.predictions[selected])}
             </span>
           )}
           {r.dbscan && (

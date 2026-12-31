@@ -1,0 +1,81 @@
+Overfit a handful of clean examples before scaling. Check labels, finite gradients and shapes. Log the seed, split, package versions, settings and curves together. Change one factor per run.
+
+## Predict and experiment
+
+The model outputs the input unchanged. Three examples are known to follow this rule. Inspect the remaining label and predict the batch loss before changing learning rate or adding a layer.
+
+<Demo />
+
+## Follow the calculation
+
+1. Predictions [1,2,3,4] and recorded targets [1,2,9,4] have equal shape. A shape assertion passes even though one value looks suspicious.
+
+2. Subtract target from prediction to get [0,0,−6,0]. Squaring gives [0,0,36,0], and averaging gives 9. One example accounts for the entire observed error.
+
+3. Set the suspect value to 3 and replay. The mean becomes zero. That confirms the arithmetic of the identity test. In real data inspect provenance before deciding whether a surprising label is wrong.
+
+4. Restore the original task. Attempt to overfit a small verified batch with augmentation and dropout disabled. If it fails, inspect finite gradients, parameter membership, loss reduction and whether weights actually change.
+
+## Why it works
+
+Record dataset version, split IDs, random seeds, software versions, device, optimization settings and validation metrics. Change one factor per comparison. Compare a small run with a repeated run on the same device before investigating cross-device variation. A stable but incorrect result is reproducible and still incorrect. Save a few known inputs as regression cases.
+
+If two validation batches have 8 and 2 rows with accuracies 1 and 0, overall accuracy is 0.8. Unweighted batch averaging would report 0.5.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+pred = [1, 2, 3, 4]
+for y in [[1, 2, 9, 4], pred]:
+    errors = [(p - t) ** 2 for p, t in zip(pred, y)]
+    print(errors, sum(errors) / len(errors))
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+m = nn.Linear(2, 1)
+x = torch.eye(2)
+y = torch.ones(2, 1)
+opt = torch.optim.SGD(m.parameters(), lr=0.2)
+for step in range(10):
+    opt.zero_grad()
+    assert m(x).shape == y.shape
+    loss = F.mse_loss(m(x), y)
+    loss.backward()
+    assert all(torch.isfinite(p.grad).all() for p in m.parameters())
+    opt.step()
+    print(
+        dict(
+            seed=torch.initial_seed(),
+            step=step,
+            loss=loss.item(),
+            version=torch.__version__,
+        )
+    )
+```
+
+## Practice
+
+A prediction column has shape (4,1) and a target vector has shape (4,). Why can a nonzero loss remain after fixing the labels?
+
+<details>
+<summary>Show the worked solution</summary>
+
+Broadcasting may compare every prediction with every target. Assert identical regression shapes before reduction and inspect per-row loss. Avoid squeezing away the batch axis when the last batch has one item.
+
+</details>
+
+A seed alone cannot ensure identical device kernels.
+
+<details>
+<summary>Interview question · Why repeat promising runs on several seeds?</summary>
+
+A lucky initialization or shuffle can mask unstable training. Report a range along with the average.
+
+</details>

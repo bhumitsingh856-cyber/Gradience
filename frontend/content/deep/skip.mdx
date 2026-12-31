@@ -1,0 +1,64 @@
+An editor can suggest changes instead of rewriting a document. A residual block adds a learned correction to an unchanged path. This also gives gradients a direct route backward.
+
+## Predict and experiment
+
+Set the correction slope to zero. Follow the signal along the identity and correction routes, then inspect the derivative. Repeat with a negative slope and predict whether the result is amplified or reduced.
+
+<Demo />
+
+## Follow the calculation
+
+1. For input 3, the direct route carries 3 unchanged. At residual slope 0.2, the learned route produces 0.6. Addition gives 3.6.
+
+2. A small input change of 0.01 adds 0.01 on the shortcut and 0.002 on the residual route. Together they change the output by 0.012, a local multiplier of 1.2.
+
+3. If the downstream loss sends derivative 5, the direct contribution is 5 and the correction contributes 1. Their sum sends 6 to the previous layer.
+
+4. Set the residual slope to −0.8. The forward signal becomes 0.6 and the multiplier becomes 0.2. A shortcut helps but can still be opposed by a learned branch.
+
+## Why it works
+
+A stack of residual blocks can start close to the identity when corrections are small. This makes preserving an already useful representation easy. If a stage changes spatial size or channels, a projection can align the shortcut. Its derivative then replaces the identity term. Inspect both paths before assuming the shortcut leaves every direction unchanged.
+
+If x = 3 and F(x) = 0.2x, output is 3.6. The derivative is 1 + 0.2. When the correction slope is tiny the identity path still carries a signal.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+for a in [0, 0.2, -0.8]:
+    print(3 + a * 3, 5 * (1 + a))
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+x = torch.tensor(3.0, requires_grad=True)
+y = x + 0.2 * x
+y.backward()
+print(y, x.grad)
+```
+
+## Practice
+
+Two consecutive scalar residual blocks have slopes 0.2 and −0.5 on their correction paths. What is their combined multiplier?
+
+<details>
+<summary>Show the worked solution</summary>
+
+Each block adds its identity slope. Multiply 1.2 by 0.5 to obtain 0.6. Adding the residual slopes across blocks would ignore composition.
+
+</details>
+
+Addition needs compatible shapes.
+
+<details>
+<summary>Interview question · When would a projection be necessary?</summary>
+
+When resolution or channel count changes, transform the shortcut to match the residual before adding.
+
+</details>

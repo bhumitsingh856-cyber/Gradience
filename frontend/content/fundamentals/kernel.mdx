@@ -1,0 +1,35 @@
+Imagine separating a ring of defective parts from a central cluster of good ones. One line cannot surround the center. A kernel classifier can combine many small regions of influence. Support vectors are training cases that contribute to the decision boundary.
+
+## Predict and experiment
+
+Increase gamma and compare similarity at distances one and two. Which influence fades faster?
+
+<Demo />
+
+## Work through the numbers
+
+The radial kernel takes the exponential of minus gamma times distance squared. At gamma 0.5 and distance 2 the exponent is −2. Similarity is about 0.135. At distance 1 it is about 0.607. The signed classifier score adds weighted similarities and an intercept.
+
+## Decisions and common mistakes
+
+Standardize inside the pipeline. Large C discourages margin violations and large gamma creates narrow regions. Together they can memorize noise. Training becomes expensive for many rows. Compare a linear baseline when features already separate the classes.
+
+<details>
+<summary>Interview question · Is a decision score a probability?</summary>
+
+It is a signed margin score. Evaluate calibration separately before interpreting risk.
+
+</details>
+
+## Try it in Python
+
+```python
+from sklearn.datasets import make_circles
+from sklearn.model_selection import cross_val_score
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+X,y=make_circles(n_samples=180,noise=.04,random_state=7)
+for k in ['linear','rbf']:
+    print(k,cross_val_score(make_pipeline(StandardScaler(),SVC(kernel=k)),X,y).mean())
+```

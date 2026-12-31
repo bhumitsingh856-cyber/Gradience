@@ -9,12 +9,12 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from psycopg import AsyncConnection
 
-from config.settings import ROOT
+from config.settings import ROOT, database_url
 from services.vectorstore import store
 
 
 async def main():
-    database = os.environ["DATABASE_URL"]
+    database = database_url()
     async with AsyncPostgresSaver.from_conn_string(database) as saver:
         await saver.setup()
     async with await AsyncConnection.connect(database) as conn:

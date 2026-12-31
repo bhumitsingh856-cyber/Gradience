@@ -1,0 +1,36 @@
+A single tree for bakery demand may switch its first question when just one holiday enters the sample. Bootstrap aggregation trains multiple versions independently and combines their forecasts. A surprising day can still matter, but it has less power over the whole system.
+
+## Predict and experiment
+
+Read each tree’s training rows, then follow its split for the query. Each tree tests both inputs, choosing the cut with lowest within-group squared error. Add trees. Does the first tree change?
+
+<Demo />
+
+## Work through the numbers
+
+Three trees predict 5, 7 and 12 loaves. Sum to 24 and divide by 3 to get 8. For classification one can average probabilities or count votes. A prediction costs roughly one traversal per tree. Independence of training jobs makes parallel training possible even though their errors can remain correlated.
+
+## Decisions and common mistakes
+
+Raise n_estimators until validation performance levels off. max_samples controls the fraction drawn per learner. Smaller samples increase differences but can weaken every model. Deep trees often benefit more than stable linear fits. Watch memory and latency when serving a large collection.
+
+<details>
+<summary>Interview question · Does the second tree fix the first tree’s errors?</summary>
+
+No. Training the second does not require predictions from the first. This is the key distinction from boosting.
+
+</details>
+
+## Try it in Python
+
+```python
+from sklearn.ensemble import BaggingRegressor
+from sklearn.datasets import make_friedman1
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_absolute_error
+X,y=make_friedman1(n_samples=600,noise=1,random_state=7)
+a,b,c,d=train_test_split(X,y,test_size=.25,random_state=11)
+model=BaggingRegressor(n_estimators=40,max_samples=.8,random_state=7)
+model.fit(a,c)
+print('Test MAE',mean_absolute_error(d,model.predict(b)))
+```

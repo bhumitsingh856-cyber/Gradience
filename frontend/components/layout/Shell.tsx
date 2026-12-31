@@ -1,8 +1,10 @@
 "use client";
+import { write } from "@/lib/local";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { MotionConfig, motion } from "motion/react";
+import { course } from "@/content/fundamentals/course";
 import { ThemeProvider, useTheme } from "next-themes";
 import {
   Search,
@@ -15,7 +17,15 @@ import {
 import { Brand, Icon, Modal } from "@/components/ui";
 import { ids, registry } from "@/algorithms";
 import { AuthProvider, Account } from "./auth";
+import { deep } from "@/content/deep/path";
+const paths = [
+  ["Machine Learning", "roadmap"],
+  ["Deep Learning", "deep"],
+  ["Network playground", "deep/mlp"],
+  ["Practical PyTorch", "deep#track-8"],
+];
 const tools = [
+  ["Ensemble learning", "ensembles"],
   ["ML playground", "playground"],
   ["Dataset studio", "datasets"],
   ["Advanced labs", "advanced"],
@@ -41,6 +51,20 @@ export function ThemeSwitch() {
       <Sun className="sun" />
       <Moon className="moon" />
     </Icon>
+  );
+}
+export function Appearance() {
+  const { theme, setTheme } = useTheme();
+  return (
+    <select
+      aria-label="Appearance"
+      value={theme || "dark"}
+      onChange={(e) => setTheme(e.target.value)}
+    >
+      <option value="system">System</option>
+      <option value="light">Scientific paper</option>
+      <option value="dark">Scientific laboratory</option>
+    </select>
   );
 }
 function Header() {
@@ -70,7 +94,12 @@ function Header() {
   const links = (items: string[][]) =>
     items.length ? (
       items.map(([label, url]) => (
-        <Link onClick={() => setMenu("")} href={"/" + url} key={url}>
+        <Link
+          prefetch={false}
+          onClick={() => setMenu("")}
+          href={"/" + url}
+          key={url}
+        >
           {label}
           <ArrowUpRight size={15} />
         </Link>
@@ -78,6 +107,9 @@ function Header() {
     ) : (
       <p>No matching chapters or tools.</p>
     );
+  useEffect(() => {
+    if (/^\/(deep|course|learn)\/[^/]+$/.test(path)) write("lastLesson", path);
+  }, [path]);
   function drop(label: string, items: string[][]) {
     return (
       <div className="relative">
@@ -111,9 +143,7 @@ function Header() {
           >
             Algorithms
           </Link>
-          <Link data-active={path === "/roadmap"} href="/roadmap">
-            Curriculum
-          </Link>
+          {drop("Curriculum", paths)}
           {drop("Labs", tools)}
           {drop("My learning", study)}
         </nav>
@@ -161,9 +191,12 @@ function Header() {
           {links(
             [
               ["Algorithms", "algorithms"],
-              ["Curriculum", "roadmap"],
+              ...paths.slice(0, 2),
+              ...paths.slice(3),
               ...tools,
               ...study,
+              ...deep.map((l) => [l.title, "deep/" + l.id]),
+              ...course.map((l) => [l.title, "course/" + l.id]),
               ...ids.map((id) => [registry[id][0], "learn/" + id]),
             ].filter(([label]) =>
               label.toLowerCase().includes(q.toLowerCase()),
@@ -176,7 +209,12 @@ function Header() {
 }
 export function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="dark"
+      enableSystem
+      disableTransitionOnChange
+    >
       <MotionConfig reducedMotion="user">
         <AuthProvider>
           <Header />

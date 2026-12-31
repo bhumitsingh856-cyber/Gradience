@@ -1,0 +1,64 @@
+A scanner can skip positions or surround an image with zeros. Max pooling keeps the strongest response and average pooling summarizes a region. Both can lose precise location.
+
+## Predict and experiment
+
+Switch between max and average pooling on the first window. Use stride two and count the retained positions. Then switch to stride one and identify a pixel that contributes to several windows.
+
+<Demo />
+
+## Follow the calculation
+
+1. For the top-left patch [1,1,1,2] the maximum is 2 while the average is 1.25. A single bright response changes max pooling much more than the average.
+
+2. Move two columns right. The patch [5,5,6,5] produces 6 or 5.25. Four nonoverlapping windows cover a 4 by 4 image, yielding a 2 by 2 output per channel.
+
+3. With stride one, valid start positions are 0,1,2 on each axis. The output becomes 3 by 3. Overlap reuses central pixels. Padding one zero on each side instead increases the usable width by two.
+
+4. Track receptive field and spacing together. A 3-wide stride-one convolution sees three inputs. A 2-wide stride-two pool expands coverage to four and spacing to two. Another 3-wide convolution adds two jumps of two, reaching eight inputs.
+
+## Why it works
+
+Max pooling sends the incoming derivative to the selected maximum, with an implementation choice for ties. Average pooling distributes the derivative across the contributing elements. Padding rules matter near borders, especially when zeros count in the divisor. For segmentation or tiny objects, compare accuracy near boundaries before aggressively reducing resolution.
+
+With width 5, kernel 3, padding 1 each side and stride 2 there are floor((5+2−3)/2)+1 = 3 positions. Two stride-one 3-wide filters see five original positions.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+for p in [0, 1]:
+    print((9 + 2 * p - 3) // 2 + 1)
+for a in [[1, 1, 1, 2], [5, 5, 6, 5]]:
+    print(max(a), sum(a) / len(a))
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+x = torch.arange(36.0).reshape(1, 1, 6, 6)
+print(F.max_pool2d(x, 2), F.avg_pool2d(x, 2))
+```
+
+## Practice
+
+For width 9, kernel 3 and stride 2, compare no padding to one cell of padding on each side.
+
+<details>
+<summary>Show the worked solution</summary>
+
+The valid count is floor((9−3)/2)+1 = 4. Padding increases effective width to 11 and the result to 5.
+
+</details>
+
+A big stride can miss a small object.
+
+<details>
+<summary>Interview question · How does padding affect an average near the edge?</summary>
+
+Including padded zeros lowers the mean of a positive patch. Check whether the implementation counts padding.
+
+</details>

@@ -18,3 +18,11 @@ for epoch in range(5):
     prediction += 0.5*(6-prediction)
     print(epoch+1,prediction)
 ```
+## Practice
+
+<details>
+<summary>Interview question · Is one pass through the data one update?</summary>
+
+Only for full-batch descent without accumulation. Split twelve examples into batches of three and trace four separate updates.
+
+</details>

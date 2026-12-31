@@ -1,0 +1,68 @@
+A delivery forecast misses by a few minutes most days and an hour during storms. Choose the price of an error. Average individual losses and optionally add a parameter penalty to make the training objective.
+
+## Predict and experiment
+
+A large delivery delay may be an expensive failure or a faulty timestamp. Set the miss to 4. Compare the price of one extra minute under squared, absolute and Huber penalties.
+
+<Demo />
+
+## Follow the calculation
+
+1. For residuals [1,1,4], square first and average to obtain (1+1+16)/3 = 6. The largest miss accounts for nearly 89 percent of the squared total.
+
+2. Average absolute sizes instead to obtain (1+1+4)/3 = 2. The largest miss now supplies two thirds of the total.
+
+3. With Huber threshold 1 the first two penalties are 0.5 each. The last is 4−0.5 = 3.5. The mean is 1.5. The linear branch is shifted so both value and slope meet at the threshold.
+
+4. At residual 4, the per-example slopes with respect to prediction are 8, 1 and 1 respectively. Mean reduction divides these by three before the gradient reaches earlier layers.
+
+## Why it works
+
+Use the deployment cost to choose the objective. A mean forecast is useful for total inventory, while a median forecast minimizes expected absolute deviation. Huber gives a smooth central region and bounded slope on large errors. Its threshold has the same units as the residual, so converting hours to minutes requires reconsidering the threshold. Loss numbers from different objectives do not share a common scale.
+
+A miss of 3 costs 9 squared or 3 absolute. Unit Huber uses half squared error up to 1 then absolute error minus 0.5, giving 2.5. MSE favors a conditional mean and MAE a median.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+e = [1, 1, 4]
+for f in [
+    lambda r: r * r,
+    abs,
+    lambda r: 0.5 * r * r if abs(r) <= 1 else abs(r) - 0.5,
+]:
+    print(sum(map(f, e)) / len(e))
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+p = torch.tensor([1.0, 3.0])
+for f in [F.mse_loss, F.l1_loss, F.huber_loss]:
+    print(f(p, torch.zeros_like(p), reduction="none"))
+```
+
+## Practice
+
+For target 5 and prediction 2, which way should the prediction move under all three losses?
+
+<details>
+<summary>Show the worked solution</summary>
+
+The signed residual is −3. The slopes are −6, −1 and −1 for unit Huber. Subtracting a negative gradient raises the prediction.
+
+</details>
+
+Large errors dominate MSE.
+
+<details>
+<summary>Interview question · When would that match the business cost?</summary>
+
+When a large miss is disproportionately costly, such as a delay that triggers several downstream cancellations.
+
+</details>

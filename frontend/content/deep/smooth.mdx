@@ -1,0 +1,66 @@
+A gate controls what fraction of a signal passes. Sigmoid maps a score to zero through one. Tanh also carries negative values and centers zero at zero. Compare slopes far from the center.
+
+## Predict and experiment
+
+Track sigmoid, tanh and their slopes from negative to positive inputs. Stop at zero. Increase the input scale and check whether the steep central region occupies more or fewer steps.
+
+<Demo />
+
+## Follow the calculation
+
+1. At x = 0, exp(−x) = 1. The sigmoid is 1/(1+1) = 0.5. Its slope is the output times the remaining distance to one, giving 0.25.
+
+2. At x = 2, exp(−2) is about 0.1353. The output is 0.8808 and its slope is about 0.105. Even though the output rose, the response to another small change fell.
+
+3. Tanh maps zero to zero. At x = 2 it returns about 0.964. Its derivative is 1−0.964², about 0.071. Signed outputs allow a unit to transmit evidence in either direction.
+
+4. A backward signal of 1 crossing three sigmoid units at their steepest points picks up a factor of 0.25³ = 0.015625 before accounting for weights.
+
+## Why it works
+
+The identity tanh(x) = 2 sigmoid(2x) − 1 shows how input and output scaling change the same S-shaped idea. Sigmoid is useful as an independent probability or a gate controlling a fraction. Tanh is useful for a bounded signed candidate. Deep hidden stacks need careful initialization because saturation slows recovery from a poor starting point.
+
+Sigmoid at zero is 0.5. Its derivative s(1−s) is 0.25 there. Tanh at zero is zero with derivative 1−tanh²(x) = 1. Both slopes flatten at extreme inputs.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+from math import exp, tanh
+
+for x in [0, 2, 5]:
+    s = 1 / (1 + exp(-x))
+    print(s, s * (1 - s), tanh(x), 1 - tanh(x) ** 2)
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+x = torch.arange(-4.0, 5.0, requires_grad=True)
+for f in [torch.sigmoid, torch.tanh]:
+    print(f(x), torch.autograd.grad(f(x).sum(), x)[0])
+```
+
+## Practice
+
+A sigmoid output is 0.99. Estimate the output change when its input increases by 0.01.
+
+<details>
+<summary>Show the worked solution</summary>
+
+The slope is 0.99 × 0.01 = 0.0099. Multiplying by the input change gives approximately 0.000099.
+
+</details>
+
+Repeated small slopes can erase a learning signal.
+
+<details>
+<summary>Interview question · Why use sigmoid for independent labels instead of a shared probability budget?</summary>
+
+A separate sigmoid lets several labels score highly together. Softmax forces them to compete for one unit of mass.
+
+</details>

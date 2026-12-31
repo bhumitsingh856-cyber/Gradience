@@ -1,0 +1,34 @@
+A blank order amount might indicate a failed import. Replacing it with zero would imply a free order. Flag missingness separately and estimate a replacement from known training cases. For a city name, one-hot encoding creates one indicator per known city without implying an order.
+
+## Predict and experiment
+
+Raise the largest recorded order. Compare mean and median replacements. Which reacts less to an unusual bill?
+
+<Demo />
+
+## Work through the numbers
+
+Amounts 2, 5 and 90 have mean 32.33 and median 5. A missing fourth row receives 5 under median imputation. With cities Lima and Oslo, Oslo becomes (0,1). A new city can map to all zeros when unknown categories are ignored.
+
+## Decisions and common mistakes
+
+Learn both steps inside each training fold. Check whether blanks are concentrated in one store. Imputation cannot restore information that was never collected. High-cardinality identifiers can make indicator matrices huge.
+
+<details>
+<summary>Interview question · Why keep a missingness flag?</summary>
+
+An unavailable reading may have predictive meaning even after the blank is filled.
+
+</details>
+
+## Try it in Python
+
+```python
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import OneHotEncoder
+import numpy as np
+m=SimpleImputer(strategy='median',add_indicator=True)
+print(m.fit_transform([[2],[5],[90],[np.nan]]))
+enc=OneHotEncoder(handle_unknown='ignore')
+print(enc.fit([['Lima'],['Oslo']]).transform([['Oslo'],['Bern']]).toarray())
+```

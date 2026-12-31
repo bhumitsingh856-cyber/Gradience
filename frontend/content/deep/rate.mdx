@@ -1,0 +1,81 @@
+Approach a parking space with progressively smaller moves. Warmup starts with short steps while estimates stabilize. Decay reduces later oscillations. Plot loss against updates and check validation separately.
+
+## Predict and experiment
+
+Choose peak rate 1.1. Predict the sign and magnitude of the first constant-rate weight. Compare it with the four-step warmup path and explain what happens as the rate falls.
+
+<Demo />
+
+## Follow the calculation
+
+1. For L = w² start at 1. With constant rate 1.1 the rule w next = w(1−2η) multiplies by −1.2. The first two weights are −1.2 and 1.44. Alternating sign is accompanied by growing error.
+
+2. With four warmup updates the first rate is 1.1/4 = 0.275. The weight becomes 0.45. The next rate is 0.55, giving −0.045.
+
+3. At rate 0.825 the third weight becomes 0.02925. The peak temporarily increases its magnitude to 0.0351. Decay later reduces the multiplier again.
+
+4. On this bowl convergence requires the absolute multiplier to stay below one for a fixed rate. Solving gives 0 less than η less than 1. Other curvature changes this interval.
+
+## Why it works
+
+A schedule changes the effective step budget. Warmup can limit abrupt initial changes while momentum statistics form. Decay can reduce late oscillations, but decaying before the model learns useful features can lock in a poor solution. Record the actual rate alongside loss and validation metrics. The script demonstrates only the warmup portion.
+
+For loss w², subtracting rate times 2w multiplies w by 1−2 rate. A rate of 0.5 lands at zero, 1 alternates signs forever and larger values diverge.
+
+<details>
+<summary>Go deeper · Relate curvature to the largest safe step</summary>
+
+For $L=aw^2/2$ with positive a, the update multiplies weight by $1-ηa$. A fixed rate converges from any starting value exactly when the magnitude of that multiplier is below one. This requires $0 \lt η \lt 2/a$. In a multi-dimensional positive definite quadratic the largest curvature gives the tightest bound, so the steepest direction can limit progress along flatter directions.
+
+</details>
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+w = 1.0
+for i in range(1, 17):
+    eta = 1.1 * min(1, i / 4, max(0.1, (16 - i) / 12))
+    w *= 1 - 2 * eta
+    print(i, eta, w)
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+w = nn.Parameter(torch.tensor(3.0))
+opt = torch.optim.SGD([w], lr=0.3)
+schedule = torch.optim.lr_scheduler.LinearLR(
+    opt, start_factor=0.1, total_iters=4
+)
+for _ in range(8):
+    opt.zero_grad()
+    w.square().backward()
+    opt.step()
+    schedule.step()
+    print(w.item(), schedule.get_last_lr())
+```
+
+## Practice
+
+At rate 0.75 does crossing zero mean divergence? Calculate three weights from 1.
+
+<details>
+<summary>Show the worked solution</summary>
+
+The multiplier is −0.5. Weights −0.5, 0.25 and −0.125 approach zero despite changing sign.
+
+</details>
+
+A scheduler stepped per batch runs faster than one stepped per epoch.
+
+<details>
+<summary>Interview question · Why report the scheduler’s unit?</summary>
+
+A scheduler advanced per batch may finish its entire intended decay in the first epoch.
+
+</details>

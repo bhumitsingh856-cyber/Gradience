@@ -269,3 +269,33 @@ def test_tutor_intents(question, route):
     from agents.graph import intent
 
     assert intent({"question": question, "context": {"rows": 20}}) == route
+
+
+def test_course_context_and_retrieval(monkeypatch):
+    from agents.graph import intent
+    from routes.tutor import Context
+    from tools import retrieval
+
+    context = Context(track="deep", chapter="mlp", experiment="depth 2").model_dump()
+    state = {"question": "Why did my loss change?", "context": context}
+    assert intent(state) == "read"
+    with pytest.raises(ValidationError):
+        Context(track="deep", chapter="../secrets")
+
+    class Index:
+        async def asimilarity_search(self, query, **kwargs):
+            assert kwargs["filter"] == {"source": {"$eq": "deep/mlp.mdx"}}
+            return []
+
+    monkeypatch.setattr(retrieval, "store", Index)
+    with pytest.raises(ValueError, match="No indexed sources"):
+        asyncio.run(retrieval.retrieve(state))
+
+
+def test_database_driver_url(monkeypatch):
+    from config.settings import database_url
+
+    for scheme in ("postgresql", "postgresql+asyncpg", "postgresql+psycopg"):
+        suffix = "://demo:a%40b@example.invalid/app?sslmode=require"
+        monkeypatch.setenv("DATABASE_URL", scheme + suffix)
+        assert database_url() == "postgresql" + suffix

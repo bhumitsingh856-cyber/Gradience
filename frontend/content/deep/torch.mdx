@@ -1,0 +1,63 @@
+Before a large image run, check dtype, shape and device. A tensor uses one storage format and device. Move both inputs and parameters together. A GPU can help large parallel operations but transfers cost time.
+
+## Predict and experiment
+
+Pretend a device must process a batch of feature vectors before the next request arrives. Set batch size to 32. Predict which numbers double if you raise the batch to 64 and which stay fixed.
+
+<Demo />
+
+## Follow the calculation
+
+1. A batch of 32 vectors with 128 coordinates holds 4096 numbers. At four bytes per float32 value this is 16384 bytes, exactly 16 KiB. A float16 copy occupies 8 KiB.
+
+2. A linear operation maps each row to 64 outputs. Its weight matrix contains 128 × 64 = 8192 values. A biased version adds 64. At float32 the parameters occupy 33024 bytes independently of the batch size.
+
+3. Each output needs 128 multiply-accumulates. Across the batch, 32 × 64 × 128 = 262144 multiply-accumulates. Counting multiplication and addition separately gives about twice as many scalar operations.
+
+4. The output occupies 32 × 64 × 4 = 8192 bytes. These estimates exclude gradient storage, temporary buffers, allocator overhead and optimizer state. Compare them with observed peak memory before choosing a larger batch.
+
+## Why it works
+
+A device transfer copies data when the destination differs. Move model and inputs to the same device, preserve integer labels for indexed losses and avoid repeatedly transferring individual predictions inside a loop. CUDA work can run asynchronously. Warm up and synchronize around timing measurements. A GPU may lose on tiny operations when launch and transfer time dominate computation.
+
+A float32 takes four bytes. A 32 by 128 activation takes 16384 bytes before gradients. A dense map from 128 to 64 needs 8192 multiply-accumulates per example plus bias additions.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+for b in [16, 32, 64]:
+    print(b, b * 128 * 4, b * 128 * 64, 128 * 64 + 64)
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+device = "cuda" if torch.cuda.is_available() else "cpu"
+x = torch.randn(32, 128, device=device)
+print(x.device, x.numel() * x.element_size(), x.mean(0).shape)
+```
+
+## Practice
+
+If the 8192 weights use float32 and Adam stores a gradient and two float32 moment tensors for them, estimate the combined storage before other buffers.
+
+<details>
+<summary>Show the worked solution</summary>
+
+Four arrays each contain 8192 values. At four bytes per value they use 131072 bytes, or 128 KiB. Biases and activations are extra.
+
+</details>
+
+Views may share memory.
+
+<details>
+<summary>Interview question · Why can optimizer states consume more space than weights?</summary>
+
+Adam stores two moving statistics per parameter in addition to gradients and sometimes higher precision copies.
+
+</details>

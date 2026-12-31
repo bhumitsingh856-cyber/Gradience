@@ -1,0 +1,78 @@
+Use one logit per independent yes or no question. For mutually exclusive classes use a vector of competing logits. Negative log likelihood penalizes assigning low probability to the observed outcome.
+
+## Predict and experiment
+
+An alarm predicts a positive event with probability 0.8. Compare the cost when it is right with the cost when the event does not occur. Step toward one and watch the two curves of cost separate.
+
+<Demo />
+
+## Follow the calculation
+
+1. If the label is one, the likelihood is 0.8. Its negative natural logarithm is 0.223. If the label is zero, use 0.2 and pay 1.609. A confident mistake costs much more.
+
+2. Write the choice as −y log p − (1−y) log(1−p). Exactly one term survives for a hard binary label. The logit behind p = 0.8 is log(4), approximately 1.386.
+
+3. For a three-way label with probabilities [0.1,0.7,0.2], class index 1 selects the middle value. Its NLL is −log(0.7) = 0.357. Averaging over examples gives the batch loss.
+
+4. For an independent sigmoid logit the derivative is p−y. At p = 0.8 a positive target sends −0.2 and a negative target sends +0.8. Gradient descent pushes in the appropriate direction.
+
+## Why it works
+
+For binary labels use floating targets shaped like the logits with BCEWithLogitsLoss. For one class out of C use C logits and typically a long integer target per example with CrossEntropyLoss. NLLLoss expects log probabilities. Passing a probability where a raw score is expected silently changes both the model and gradient.
+
+A true class assigned 0.5 costs −log(0.5) ≈ 0.693. For binary negatives use 1−p. With class indices, cross-entropy applies log-softmax then selects the negative log of the correct class.
+
+<details>
+<summary>Go deeper · Why the gradient simplifies</summary>
+
+For target class t, substitute softmax into the negative log. This gives $L=\log(\sum_j e^{z_j})-z_t$. The first term contributes probability $p_i$ to the derivative of score i. The second subtracts one only for the target. At probabilities [0.2,0.7,0.1] with the middle class correct, the gradient is [0.2,−0.3,0.1]. Its sum is zero. Verify the sign before subtracting it during optimization.
+
+</details>
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+from math import log
+
+p = 0.8
+for y in [0, 1]:
+    print(-y * log(p) - (1 - y) * log(1 - p), p - y)
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+x = torch.tensor([[1.0, 2.0]])
+y = torch.tensor([1])
+print(F.cross_entropy(x, y), F.nll_loss(x.log_softmax(1), y))
+print(
+    F.binary_cross_entropy_with_logits(
+        x, torch.tensor([[0.0, 1.0]])
+    )
+)
+```
+
+## Practice
+
+For scores [0,0,0] and any correct class, what loss should a new model report? Why is this a useful debugging check?
+
+<details>
+<summary>Show the worked solution</summary>
+
+Each probability is one third, so loss is log 3 ≈ 1.099. A very different value at exactly equal logits suggests an axis, reduction or weighting problem.
+
+</details>
+
+CrossEntropyLoss accepts raw logits.
+
+<details>
+<summary>Interview question · What happens to confidence if you apply softmax twice?</summary>
+
+The second softmax treats bounded probabilities as logits. Even a confident two-class prediction [1,0] becomes about [0.73,0.27].
+
+</details>

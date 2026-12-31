@@ -1,0 +1,35 @@
+A shop wants to use thousands of seller IDs to forecast returns. Assigning arbitrary numbers creates false distances. A separate column for every seller may be unwieldy. Replacing each seller with its full training return rate can reveal the answer for a seller seen just once.
+
+## Predict and experiment
+
+Reshuffle the six purchases for one seller. Each score is computed before reading that row’s label. Raise the prior strength. Which rows change most? The illustration isolates an ordered statistic. CatBoost supports multiple statistics, combinations and one-hot treatment for some small categories.
+
+<Demo />
+
+## Work through the numbers
+
+Start with a prior rate of 0.5 and strength 2. It contributes one success in two imaginary purchases. The first encoding is 1/2. If the first buyer returned an item, the next encoding becomes (1 + 1)/(2 + 1) = 2/3. The second label cannot change its own score. At inference the model uses learned training statistics. Ordered boosting is a separate technique for reducing bias in gradient estimates.
+
+## Decisions and common mistakes
+
+Pass categorical column names or indices explicitly. Typical symmetric trees apply the same split rule across a level. Tune depth, iterations, learning_rate and l2_leaf_reg. This is convenient for mixed retail tables, although rare categories still require care. For time-dependent data preserve valid temporal splits. A random permutation cannot fix future information in the raw inputs.
+
+<details>
+<summary>Interview question · Why not include the current purchase when computing its seller rate?</summary>
+
+A seller observed once would encode its label directly. That apparent accuracy would vanish on the next purchase.
+
+</details>
+
+## Run locally in Python
+
+Install catboost and scikit-learn in a local Python environment. This script uses the actual CatBoost package, which is unavailable in the browser runtime.
+
+```python
+from catboost import CatBoostClassifier
+X=[[str(i%5),i%11] for i in range(180)]
+y=[int(a=='3' or b>7) for a,b in X]
+m=CatBoostClassifier(iterations=35,depth=4,verbose=False,random_seed=7,allow_writing_files=False)
+m.fit(X[:140],y[:140],cat_features=[0])
+print(m.score(X[140:],y[140:]))
+```

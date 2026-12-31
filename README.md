@@ -1,6 +1,10 @@
 # Gradience
 
-An interactive machine learning course. Open the [curriculum](http://127.0.0.1:3000/roadmap) for 17 core lessons with graded practice. Try [Gradient Descent](http://127.0.0.1:3000/learn/descent) to see why an update can overshoot. For a full regression experiment start with [Linear Regression](http://127.0.0.1:3000/learn/linear). Load the three-trip example in Mathematics and step twice in Playground. The mean squared error falls from 12.66667 to 0.56147. Switch sections to inspect the derivatives or run Python on the same data.
+Gradience has two independent learning tracks with local practice progress. Open [Machine Learning](http://127.0.0.1:3000/roadmap) for 42 core lessons including a [16-lesson ensemble path](http://127.0.0.1:3000/ensembles) and a [shared Python benchmark](http://127.0.0.1:3000/course/selection) with graded practice. Try [Gradient Descent](http://127.0.0.1:3000/learn/descent) to see why an update can overshoot. For a full regression experiment start with [Linear Regression](http://127.0.0.1:3000/learn/linear). Load the three-trip example in Mathematics and step twice in Playground. The mean squared error falls from 12.66667 to 0.56147. Switch sections to inspect the derivatives or run Python on the same data.
+
+Open [Deep Learning](http://127.0.0.1:3000/deep) for 66 lessons in nine sections. Explore the [network playground](http://127.0.0.1:3000/deep/mlp), [attention](http://127.0.0.1:3000/deep/attention) or [practical PyTorch](http://127.0.0.1:3000/deep#track-8). Use Step and Back or select a calculation row. Playback has three speeds. Each lesson has a distinct simulation, a worked calculation, a manual Python exercise and a PyTorch example. Select **Try the manual calculation in Python** to run just the arithmetic in the browser worker. The editable download includes both examples. The browser simulations use small illustrative calculations. With uv installed, open a terminal in your download folder and run a saved script, for example `uv run --isolated --no-project --python 3.12 --with torch --with numpy python project_lesson.py`. CPU is sufficient. The mixed precision lesson enables CUDA when available. First use requires downloading dependencies.
+
+The lesson tutor sends the track, chapter, practice IDs and a bounded snapshot of the displayed simulation only when you ask a question. Re-run the existing content indexer after adding or changing lessons. Weights, labels and datasets in the deep learning labs are illustrative. No Python training job is sent to the API.
 
 ## Run locally
 
@@ -30,6 +34,8 @@ The browser calls FastAPI directly. [Health](http://127.0.0.1:8000/health) check
 - The API accepts POST bodies with Content-Length up to 64 KB, two concurrent fits and 120 requests per peer address per minute per process. Check proxy forwarding before public use. HTTP 401 indicates a missing or invalid session, 413 a size issue, 422 invalid input, 429 a limit and 503 an unavailable service.
 
 ## Optional AI
+
+To provision Pinecone from code, set PINECONE_API_KEY in backend/.env and run `uv run python -m services.pinecone_index` from backend. A blank PINECONE_INDEX defaults to gradience and is saved after readiness verification. The command checks existing indexes without replacing them. For new indexes, PINECONE_CLOUD and PINECONE_REGION default to aws and us-east-1. Content ingestion is a separate step.
 
 Copy `frontend/.env.example` to `frontend/.env.local` and `backend/.env.example` to `backend/.env` if needed. Preserve existing files. Only the API URL and Clerk publishable key are public. Use one exact browser origin, including scheme and port, in Clerk and WEB_ORIGIN. Enable the desired sign-in methods in Clerk.
 

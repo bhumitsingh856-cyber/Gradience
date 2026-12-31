@@ -1,4 +1,5 @@
 "use client";
+import { useRails } from "./Reading";
 import Link from "next/link";
 import {
   useEffect,
@@ -156,6 +157,7 @@ function Text({
   lab: Lab;
   go: (t: string) => void;
 }) {
+  useRails();
   const Article = chapters[id],
     ref = useRef<HTMLElement>(null),
     [toc, index] = useState<string[][]>([]);
@@ -205,7 +207,25 @@ function Text({
     ),
   };
   return (
-    <div className="reader">
+    <div className="reader folio">
+      <details open className="indexRail">
+        <summary>Algorithms</summary>
+        <div className="switchTrack">
+          <Link href="/roadmap">ML</Link>
+          <Link href="/deep">DL</Link>
+        </div>
+        {ids.map((a, j) => (
+          <Link
+            key={a}
+            prefetch={false}
+            href={"/learn/" + a}
+            aria-current={id === a ? "page" : undefined}
+          >
+            <span>{j + 1}</span>
+            {registry[a][0]}
+          </Link>
+        ))}
+      </details>
       <div className="contents">
         <small>On this page</small>
         {toc.map(([key, title]) => (
@@ -220,6 +240,7 @@ function Text({
             {title}
           </a>
         ))}
+        <a href="#references">Resources</a>
         <hr />
         <button onClick={() => go("Playground")}>
           <FlaskConical size={15} />

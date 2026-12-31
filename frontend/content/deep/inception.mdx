@@ -1,0 +1,67 @@
+A street scene contains small signs and large buildings. Inception processes several scales in parallel then concatenates channels. A 1 by 1 bottleneck mixes channels cheaply before a large filter.
+
+## Predict and experiment
+
+Design a branch for small signs while another branch handles large objects. Set the bottleneck to 16. Follow the channel counts, then double the bottleneck and calculate what the extra capacity costs.
+
+<Demo />
+
+## Follow the calculation
+
+1. At a single spatial position a full 3 by 3 convolution mixes 64 channels into 32 outputs. Each output uses 576 multiplications. All outputs together use 18432.
+
+2. A 1 by 1 projection first creates 16 mixtures of the 64 channels without moving across the image. This costs 64 × 16 = 1024 multiplications per location.
+
+3. The next 3 by 3 operation reads only 16 channels. It costs 9 × 16 × 32 = 4608. The two stages total 5632, saving 12800 per location.
+
+4. A separate 1 by 1 branch produces eight channels. If both outputs preserve the same height and width, concatenate along channels to get 40. The network can retain both local detail and context.
+
+## Why it works
+
+The reduction layer learns which feature combinations are worth sending through the expensive branch. An extremely narrow projection can remove useful distinctions permanently. Add activation between operations to increase flexibility. Inspect each branch’s output shape and cost independently. A cheap branch can still increase the next layer’s input width after concatenation.
+
+A 3 by 3 layer from 64 channels to 32 uses 18432 weights. Reducing to 16 first costs 1024 plus 4608. Preserve height and width with padding.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+for b in [8, 16, 32]:
+    total = 64 * b + 9 * b * 32
+    print(b, total, total / (9 * 64 * 32))
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+x = torch.randn(1, 64, 8, 8)
+a = nn.Conv2d(64, 8, 1)(x)
+b = nn.Sequential(
+    nn.Conv2d(64, 16, 1), nn.Conv2d(16, 16, 3, padding=1)
+)(x)
+print(torch.cat([a, b], 1).shape)
+```
+
+## Practice
+
+For bottleneck 32, what fraction of the original weight count remains? Ignore biases.
+
+<details>
+<summary>Show the worked solution</summary>
+
+There are 2048 projection weights plus 9216 spatial weights. The ratio 11264/18432 is about 61.1 percent.
+
+</details>
+
+A bottleneck that is too narrow discards evidence.
+
+<details>
+<summary>Interview question · Why must parallel outputs share spatial dimensions?</summary>
+
+Concatenation along channels pairs values at matching spatial locations. Mismatched grids require alignment.
+
+</details>

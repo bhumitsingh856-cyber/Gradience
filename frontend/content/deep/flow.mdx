@@ -1,0 +1,66 @@
+Pass a message through many amplifiers. Reverse signals also multiply along a chain. Consistent attenuation starves early layers while amplification can destabilize a whole update.
+
+## Predict and experiment
+
+Set the local derivative to 0.5. Step backward ten layers. Repeat with 1.5. Compare the raw signal, the final clipped value and the shortcut path. Read the vertical scale as powers of ten.
+
+<Demo />
+
+## Follow the calculation
+
+1. Begin with output sensitivity 1. Every local derivative multiplies the signal from its right. With 0.5 the first three sensitivities are 0.5, 0.25 and 0.125.
+
+2. After ten layers 0.5¹⁰ is about 0.000977. A learning rate of 0.01 makes the corresponding step about 0.00000977 for a unit input.
+
+3. With 1.5 the ten-layer multiplier is about 57.67. A global norm cap of 1 scales this scalar back to 1, leaving small gradients untouched.
+
+4. For vector [3,4] the norm is 5. A cap of 2 multiplies both entries by 2/5 to produce [1.2,1.6]. Independent element clipping would give a different direction.
+
+## Why it works
+
+In a real chain, weights and activation derivatives form matrices. Some directions may grow while others shrink. The scalar demonstration isolates multiplication. Track gradient norms by layer before clipping so the diagnostic is visible. A shortcut adds an identity derivative but repeated positive corrections can still amplify signals. Clipping cannot recover information already lost in saturated units.
+
+Four factors of 0.5 give 0.0625. Four factors of 2 give 16. Norm clipping rescales a gradient [3,4] of length 5 to [0.6,0.8] for cap 1.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+from math import sqrt
+
+for g in [[0.03, 0.04], [6, 8]]:
+    norm = sqrt(sum(a * a for a in g))
+    print([a * min(1, 1 / norm) for a in g])
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+p = nn.Parameter(torch.ones(2))
+(p @ torch.tensor([3.0, 4.0])).backward()
+print(nn.utils.clip_grad_norm_([p], 1.0), p.grad)
+```
+
+## Practice
+
+What does a cap of 1 do to gradients [0.03,0.04] and [6,8]?
+
+<details>
+<summary>Show the worked solution</summary>
+
+The first norm is 0.05, so it stays unchanged. The second norm is 10 and becomes [0.6,0.8].
+
+</details>
+
+Clip after backward and before stepping.
+
+<details>
+<summary>Interview question · Why can clipping never restore a vanished signal?</summary>
+
+Clipping only scales down large norms. A zero derivative remains zero.
+
+</details>

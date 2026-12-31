@@ -1,0 +1,37 @@
+One demand model captures a steady trend and another catches weekend spikes. Stacking learns how to combine them. A second model receives base predictions as inputs. The hard part is ensuring its training inputs look like predictions it will actually see in production.
+
+## Predict and experiment
+
+Read the six illustrative out-of-fold forecasts. The lab fits one weight on them and assigns the remaining weight to model B. Change the first model’s forecast for tomorrow. Compare the learned prediction with an equal average.
+
+<Demo />
+
+## Work through the numbers
+
+For one training case let A predict 10, B predict 6 and actual demand be 9. A weighted prediction is 6 + w × (10 − 6). To reach 9 set w to 3/4. Across many cases minimize squared error. The solution divides the sum of (A − B)(target − B) by the sum of (A − B)². If models always agree the weight cannot be identified. Here weights sum to one but may fall outside zero to one.
+
+## Decisions and common mistakes
+
+For each fold fit base models on the other folds and predict the hidden rows. Stack these predictions into a table and fit a regularized meta-model. Finally refit base models on all development rows. Tune cv, final_estimator and passthrough. More folds cost more fits. Correlated errors limit gains and group or time dependencies need appropriate splits.
+
+<details>
+<summary>Interview question · Why avoid fitting the meta-model on training predictions?</summary>
+
+A tree that memorizes training targets can look perfect to the combiner even when its future errors are large.
+
+</details>
+
+## Try it in Python
+
+```python
+from sklearn.linear_model import Ridge
+from sklearn.ensemble import StackingRegressor,RandomForestRegressor
+from sklearn.datasets import make_friedman1
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_absolute_error
+X,y=make_friedman1(n_samples=600,noise=1,random_state=7)
+a,b,c,d=train_test_split(X,y,test_size=.25,random_state=11)
+model=StackingRegressor(estimators=[('ridge',Ridge()),('forest',RandomForestRegressor(n_estimators=20,random_state=7))],final_estimator=Ridge(),cv=4)
+model.fit(a,c)
+print('Test MAE',mean_absolute_error(d,model.predict(b)))
+```

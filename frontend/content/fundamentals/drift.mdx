@@ -1,0 +1,34 @@
+A delivery service launches a mobile app. The fraction of mobile orders rises quickly. A distribution alarm can fire before delivery times arrive. It tells the team where to investigate, but cannot measure prediction accuracy by itself.
+
+## Predict and experiment
+
+Vary the live share and compare the distance from the training mix. Would you roll back a release based only on the alarm?
+
+<Demo />
+
+## Work through the numbers
+
+Suppose training shares are 30% mobile and 70% desktop. Live shares are 60% and 40%. Add the two absolute differences and divide by two. Total variation distance is 0.3. For two categories this equals the absolute change in one share.
+
+## Decisions and common mistakes
+
+Version the schema, preprocessing and model together. Shadow a candidate alongside the incumbent. Compare latency, missing fields and segment errors when labels arrive. Increase traffic gradually and retain the previous artifact. Choose alerts using historical variability and business costs. Seasonal changes can trigger benign alarms.
+
+<details>
+<summary>Interview question · Can error increase even when input shares stay fixed?</summary>
+
+Yes. A new delivery policy can change travel time for the same input. Monitor labeled outcomes as well as feature drift.
+
+</details>
+
+## Try it in Python
+
+```python
+import numpy as np
+base=np.array([.3,.7])
+live=np.array([.6,.4])
+print('Distribution distance',abs(live-base).sum()/2)
+actual=np.array([20,25,32])
+for version,p in [('current',[22,24,30]),('candidate',[19,26,38])]:
+    print(version,abs(actual-p).mean())
+```

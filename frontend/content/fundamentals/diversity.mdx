@@ -1,0 +1,31 @@
+A weak learner has a small, repeatable advantage over a simple baseline. A one-question tree might predict late deliveries slightly better than guessing. A strong predictor reaches the accuracy you actually need. A collection of weak rules can become strong if they contribute different information. Bagging can also improve individually strong but unstable trees.
+
+## Predict and experiment
+
+Imagine ten couriers forecasting tomorrow’s parcel count. Some know the weather and some know about promotions. What happens if they all start copying the same forecast? Move the correlation toward one.
+
+<Demo />
+
+## Work through the numbers
+
+Suppose two forecasts each have error variance 1. With independent errors, adding gives variance 2 and dividing the sum by two divides its variance by four. The result is 0.5. With identical errors it stays at 1. For B forecasts of equal variance one and pairwise correlation r, the answer is r + (1 − r)/B. The r term survives even in a huge committee.
+
+## Decisions and common mistakes
+
+An average can reduce random variation while missing the same holiday spike every time. That shared bias requires better inputs or a richer model. Inspect error correlations on unseen rows. Diversity among inaccurate predictors alone is a poor selection rule.
+
+<details>
+<summary>Interview question · Why can adding an accurate model fail to help?</summary>
+
+It may repeat precisely the mistakes already made. Compare the ensemble with and without it on the same validation rows.
+
+</details>
+
+## Try it in Python
+
+```python
+import numpy as np
+errors = np.array([[1,-1,1,-1],[1,1,-1,-1]])
+print(np.corrcoef(errors))
+print(errors.mean(axis=0).var())
+```

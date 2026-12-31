@@ -1,0 +1,69 @@
+AlexNet used large early filters, ReLUs and dropout to classify large photographs. VGG instead repeats small filters before each reduction. Compare a coarse first sweep with stacked fine sweeps.
+
+## Predict and experiment
+
+A camera sees a narrow crack. Compare the number of spatial positions kept by a coarse first stride with three fine filters. Check the difference between output width and the input region one output can see.
+
+<Demo />
+
+## Follow the calculation
+
+1. A 224-wide image and unpadded 11-wide kernel at stride 4 yield floor(213/4)+1 = 54 positions. Neighboring positions begin four pixels apart. Historical implementations can use different padding and input crops.
+
+2. A 3-wide unpadded kernel at stride 1 keeps 222 positions. Two more reduce width to 220 and then 218. With one cell of padding each could instead preserve width.
+
+3. Trace one final position backward. The last 3-wide filter reads three neighboring responses. Each earlier stage extends the union by two positions. Three filters therefore cover seven original pixels along each axis.
+
+4. At constant channel width 16, a 7 by 7 filter bank uses 49 × 16² = 12544 weights. Three 3 by 3 banks use 27 × 16² = 6912 before biases.
+
+## Why it works
+
+AlexNet made aggressive early reduction practical for large images and used rectification and dropout. VGG regularized the architecture around repeated small kernels with nonlinearities between them. Equal receptive field does not imply equal functions. More intermediate activations can increase memory and runtime even when parameter count falls. The slider deliberately compares isolated operations rather than reconstructing the full networks.
+
+Two 3 by 3 filters cover a 5 by 5 region at unit stride. With constant width C they use 18C² weights compared with 25C² for one large filter, plus an extra opportunity for nonlinearity.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+for n in [1, 2, 3, 5]:
+    print(n, 1 + 2 * n, n * 9 * 16**2)
+print((224 - 11) // 4 + 1)
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+x = torch.randn(1, 3, 64, 64)
+for m in [
+    nn.Conv2d(3, 8, 11, stride=4),
+    nn.Sequential(
+        nn.Conv2d(3, 8, 3), nn.ReLU(), nn.Conv2d(8, 8, 3)
+    ),
+]:
+    print(m(x).shape)
+```
+
+## Practice
+
+How many stride-one 3 by 3 layers produce the same nominal receptive field as an 11 by 11 layer? Do they also match stride 4?
+
+<details>
+<summary>Show the worked solution</summary>
+
+Five layers give 1 + 5 × 2 = 11. Their combined stride is still one, so they evaluate many more spatial locations.
+
+</details>
+
+Pooling too early erases details.
+
+<details>
+<summary>Interview question · Why might VGG still be expensive despite small filters?</summary>
+
+Large channel counts and many high-resolution layers still multiply the cost at every position.
+
+</details>

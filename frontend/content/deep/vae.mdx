@@ -1,0 +1,86 @@
+To sample new designs, encode a distribution rather than an isolated address. Predict a mean and log variance, draw standard noise and transform it. Decode the result and penalize departure from a standard normal prior.
+
+## Predict and experiment
+
+A design generator needs a neighborhood of plausible codes. Keep the posterior center at 2 and set deviation to 0.5. Step across noise values and watch the sampled point move while the KL cost remains fixed.
+
+<Demo />
+
+## Follow the calculation
+
+1. The encoder predicts a mean and log variance. With mean 2 and variance 0.25, log variance is about −1.3863. Exponentiating half of it recovers standard deviation 0.5.
+
+2. Draw standard noise ε independently of the encoder. With ε = −1, construct z = 2 + 0.5 × (−1) = 1.5. With ε = 1 the code is 2.5.
+
+3. For fixed noise the slope of z with respect to the mean is one. Its slope with respect to deviation is ε. Ordinary backpropagation can therefore carry reconstruction feedback into both encoder outputs.
+
+4. Against a standard normal prior the scalar KL is half of μ² + σ² − 1 − log(σ²). Substituting the values gives about 2.318. Sampling another ε changes reconstruction but leaves this analytic cost alone.
+
+## Why it works
+
+A variational autoencoder minimizes a reconstruction cost plus a distribution penalty. At generation time sample from the prior and decode without an input example. If the posterior moves too far from the prior, randomly drawn codes may decode poorly. If the penalty overwhelms reconstruction, a powerful decoder may ignore the code. Inspect both terms and vary one latent coordinate at a time.
+
+Mean 2, standard deviation 0.5 and noise −1 give code 1.5. Sampling this way leaves a derivative path to both parameters. Unit variance and zero mean cost zero KL against the prior.
+
+<details>
+<summary>Go deeper · Derive the log-variance trick</summary>
+
+For diagonal Gaussian coordinates let $l=\log σ^2$. Exponentiating half the log variance gives positive standard deviation without constraining a raw network output. For a fixed noise draw the sample is $z=μ+e^{l/2}ε$. Its slope with respect to l is $e^{l/2}ε/2$. The corresponding KL derivative is $(e^l-1)/2$. When variance exceeds one, this latter term encourages a smaller log variance, while reconstruction can push the opposite way.
+
+</details>
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+from math import log
+
+for s in [0.5, 1, 2]:
+    print(2 - s, 0.5 * (4 + s * s - 1 - log(s * s)))
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+encoder, decoder = nn.Linear(4, 4), nn.Linear(2, 4)
+opt = torch.optim.Adam(
+    [*encoder.parameters(), *decoder.parameters()], lr=0.03
+)
+data = torch.randn(64, 2).repeat(1, 2)
+for i in range(80):
+    mu, lv = encoder(data).chunk(2, 1)
+    z = mu + (0.5 * lv).exp() * torch.randn_like(mu)
+    kl = 0.5 * (mu.square() + lv.exp() - lv - 1).sum(1).mean()
+    mse = F.mse_loss(decoder(z), data)
+    opt.zero_grad()
+    (mse + 0.1 * kl).backward()
+    opt.step()
+    if i % 20 == 0:
+        print("MSE and KL", mse.item(), kl.item())
+with torch.no_grad():
+    print("Samples from the prior", decoder(torch.randn(3, 2)))
+```
+
+## Practice
+
+Set the mean to zero and the deviation to one. What happens to the penalty and sample?
+
+<details>
+<summary>Show the worked solution</summary>
+
+The approximate posterior matches the prior, so KL is zero. The sample equals ε. This alone says nothing about reconstruction quality.
+
+</details>
+
+Excessive KL pressure can make the decoder ignore its code.
+
+<details>
+<summary>Interview question · How could you detect this collapse?</summary>
+
+Check whether the KL term approaches zero and whether changing the code still changes the reconstruction.
+
+</details>

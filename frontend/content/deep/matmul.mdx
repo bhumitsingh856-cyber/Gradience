@@ -1,0 +1,69 @@
+Score applicants on two skills. Each column of a weight matrix describes one job. Pair a row with a column, multiply matching entries and add. Repeat for every applicant and job.
+
+## Predict and experiment
+
+Treat each output as a quote from a different supplier. Set the first weight to 4. Calculate the first quote for both customers and predict which quotes stay unchanged when you adjust that price.
+
+<Demo />
+
+## Follow the calculation
+
+1. Label the first row of A as two units of material and three hours of labor. The first column of B charges 4 per unit and 1 per hour.
+
+2. Multiply corresponding quantities, 2 × 4 and 3 × 1. They describe different charges in the same currency, so add them to get 11.
+
+3. Keep the order fixed and move to price columns [2,3] and [0,1]. The two new quotes are 13 and 3. This finishes the first output row.
+
+4. Repeat with quantities [1,4]. The output row becomes [8,14,4]. Raising the material price by 1 in the first column changes its quotes by 2 and 1 respectively.
+
+## Why it works
+
+Writing Cᵢⱼ as the sum of Aᵢₖ Bₖⱼ makes the roles explicit. The index k enumerates components of a single quote. It must represent matching units in both arrays. The indices i and j survive because we want a separate number for every customer and supplier. Reversing the product usually changes both its meaning and whether the shapes fit.
+
+Skills [2,3] and weights [4,1] give 8 + 3 = 11. Multiplying shapes (2,2) and (2,3) produces (2,3). The shared dimension disappears into the sum.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+orders = [[2, 3], [1, 4]]
+prices = [[4, 2, 0], [1, 3, 1]]
+print(
+    [
+        [sum(u * v for u, v in zip(r, c)) for c in zip(*prices)]
+        for r in orders
+    ]
+)
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+x = torch.tensor([[2, 3], [1, 4]])
+w = torch.tensor([[4, 2, 0], [1, 3, 1]])
+print(sum(a * b for a, b in zip(x[0], w[:, 0])), x @ w)
+```
+
+## Practice
+
+Replace the last price column with [1,0]. What does it extract? What column would recover labor hours?
+
+<details>
+<summary>Show the worked solution</summary>
+
+The resulting column is [2,1], the first feature. The column [0,1] extracts [3,4]. Stacking both selectors forms the identity matrix.
+
+</details>
+
+Elementwise multiplication keeps pairs separate.
+
+<details>
+<summary>Interview question · Why does a linear layer store its output units as rows?</summary>
+
+Each row is one detector’s weight vector. Multiplying a batch by the transposed matrix gives one output column per detector.
+
+</details>

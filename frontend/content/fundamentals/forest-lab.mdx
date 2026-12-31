@@ -1,0 +1,36 @@
+Every tree in a delivery forecast may discover that distance is the best first question. Bootstrap samples alone can then give similar trees. Random Forest also offers a random subset of features at each split. Sometimes the tree has to explore weather or scheduling instead.
+
+## Predict and experiment
+
+Here each tree gets one random candidate feature at its root and searches its possible cuts. The inputs represent day number and a promotion index. Compare the chosen features and forecasts. The small trees stop after one split. A full forest repeats the feature draw at every node.
+
+<Demo />
+
+## Work through the numbers
+
+Suppose a leaf contains observed demands 6, 8 and 10. Its prediction is 8. Two other leaves return 11 and 14. The forest averages to 11. A cut is valuable when replacing the parent mean with the two child means reduces squared error. Different candidate columns lead to different cuts and different mistakes.
+
+## Decisions and common mistakes
+
+Tune max_features to balance strength and diversity, min_samples_leaf to smooth small groups and n_estimators for stability. A full-feature regression forest can behave much like plain bagging. Forests capture interactions without scaling but rarely extrapolate beyond observed targets. Prefer a time split for predicting future dates.
+
+<details>
+<summary>Interview question · Why might a highly ranked feature be misleading?</summary>
+
+Impurity importance can favor variables with many candidate cuts. Shuffle that feature on validation data and check the actual score loss.
+
+</details>
+
+## Try it in Python
+
+```python
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.datasets import make_friedman1
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_absolute_error
+X,y=make_friedman1(n_samples=600,noise=1,random_state=7)
+a,b,c,d=train_test_split(X,y,test_size=.25,random_state=11)
+model=RandomForestRegressor(n_estimators=40,max_features=.6,min_samples_leaf=2,random_state=7)
+model.fit(a,c)
+print('Test MAE',mean_absolute_error(d,model.predict(b)))
+```

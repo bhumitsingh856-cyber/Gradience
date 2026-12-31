@@ -1,0 +1,73 @@
+Resolve the meaning of bank by reading the surrounding sentence in both directions. For translation an encoder summarizes source tokens and a decoder predicts target tokens from that context and earlier outputs.
+
+## Predict and experiment
+
+The middle observation is ambiguous. Step left to right, then right to left. Change the last observation. Check which component of the middle representation changes before the two are joined.
+
+<Demo />
+
+## Follow the calculation
+
+1. For sequence [1,0,2], summarize each reading as its value plus half the previous summary. The forward states are 1, 0.5 and 2.25.
+
+2. Start a separate recurrence at the right boundary. It sees 2, then 0, then 1. Aligning its outputs with original positions gives [1.5,1,2].
+
+3. The middle position receives [0.5,1]. The first coordinate describes past evidence and the second describes future evidence. Replacing the last reading by zero changes the pair to [0.5,0].
+
+4. For sequence generation, an encoder can instead concatenate its terminal directional states and project them into a decoder’s initial state. The decoder then consumes a start symbol followed by earlier target symbols.
+
+## Why it works
+
+A bidirectional encoder is useful for tagging a completed document or translating a sentence already provided. It leaks information for online forecasting. The final backward state corresponds to the start of the original sequence, so using the last output row as both terminal states is a common indexing mistake. The PyTorch example explicitly reads directional states and passes the combined vector to a separate decoder.
+
+Concatenating two directional states of width 4 gives 8. Use that summary to initialize an 8-wide decoder. During teacher forcing feed the previous correct target. At inference feed a generated one.
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+def scan(a):
+    h = 0
+    out = []
+    for u in a:
+        h = u + 0.5 * h
+        out.append(h)
+    return out
+
+
+a = [1, 0, 2]
+print(list(zip(scan(a), scan(a[::-1])[::-1])))
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+enc = nn.GRU(2, 4, bidirectional=True)
+_, h = enc(torch.randn(5, 1, 2))
+dec = nn.GRU(2, 8)
+print(dec(torch.zeros(1, 1, 2), torch.cat(list(h), 1)[None])[0])
+```
+
+## Practice
+
+An encoder has hidden width 6 per direction and a decoder expects width 8. How can you connect them?
+
+<details>
+<summary>Show the worked solution</summary>
+
+Concatenate to width 12 and learn a 12 to 8 projection, requiring 96 weights and optionally eight biases. Match batch and layer axes separately.
+
+</details>
+
+Future observations leak into online predictions.
+
+<details>
+<summary>Interview question · When is reading the whole source legitimate?</summary>
+
+A translation system may have the complete source sentence before it starts decoding. A streaming forecast cannot use future observations.
+
+</details>

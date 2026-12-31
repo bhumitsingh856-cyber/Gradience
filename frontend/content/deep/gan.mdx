@@ -1,0 +1,97 @@
+A generator proposes synthetic observations while a discriminator distinguishes real from generated ones. Alternate a classifier step on detached fakes with a generator step through the classifier. Inspect whether samples cover multiple real clusters.
+
+## Predict and experiment
+
+Two genuine observations sit at 1 and 3. A deliberately limited generator always emits the same number. Step through a discriminator update and then a generator update. Decide whether moving that number can ever reproduce both modes.
+
+<Demo />
+
+## Follow the calculation
+
+1. Start the generator at −2 and the discriminator weight at 0.2. Its logit on the fake is 0.2 × (−2) = −0.4. The probability of real is sigmoid(−0.4) ≈ 0.401.
+
+2. The discriminator wants high scores on 1 and 3 and a low score on −2. Its ascent direction for mean real log likelihood plus fake log likelihood is approximately (0.450 + 3 × 0.354)/2 + 2 × 0.401 = 1.559.
+
+3. At rate 0.5 the discriminator weight rises to about 0.979. Hold it fixed. The fake now receives probability about 0.124. The non-saturating generator moves by 0.5 × 0.979 × (1−0.124) ≈ 0.429.
+
+4. The new fake is about −1.571. It moved toward the real examples but both displayed fake samples remain identical. This restricted model makes missing diversity impossible to overlook.
+
+## Why it works
+
+In a standard GAN the generator takes noise so different inputs can produce different samples. Mode collapse occurs when many noise inputs map to similar outputs despite that capacity. The constant generator illustrates the symptom by construction. In the PyTorch example detach fake data during the discriminator update and recompute its scores for the generator after the discriminator changes. Track coverage with a fixed noise panel over time.
+
+A fake judged real with probability 0.5 costs the non-saturating generator −log 0.5 ≈ 0.693. A generator that emits only one convincing pattern can miss other modes even when loss falls.
+
+<details>
+<summary>Go deeper · Why the non-saturating objective helps</summary>
+
+Write s for the discriminator logit on a generated sample and p for its sigmoid. Differentiating $-\log p$ with respect to s gives $p-1$. If the discriminator is very confident a fake is fake, p is nearly zero, yet this derivative is near −1. The original minimax generator term $\log(1-p)$ has logit derivative −p, close to zero in the same situation. Both objectives still depend on the path through the discriminator to the generator.
+
+</details>
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+from math import exp
+
+
+def sig(x):
+    return 1 / (1 + exp(-x))
+
+
+d, g = 0.2, -2.0
+d += 0.5 * (
+    (1 - sig(d) + 3 * (1 - sig(3 * d))) / 2 - g * sig(d * g)
+)
+g += 0.5 * d * (1 - sig(d * g))
+print(d, g)
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+g, d = nn.Linear(1, 1), nn.Linear(1, 1)
+go, do = (
+    torch.optim.Adam(g.parameters()),
+    torch.optim.Adam(d.parameters()),
+)
+fake = g(torch.randn(8, 1))
+real = torch.randn(8, 1) + 2
+do.zero_grad()
+dl = (
+    F.softplus(-d(real)).mean()
+    + F.softplus(d(fake.detach())).mean()
+)
+dl.backward()
+do.step()
+go.zero_grad()
+gl = F.softplus(-d(fake)).mean()
+gl.backward()
+go.step()
+print(dl.item(), gl.item())
+```
+
+## Practice
+
+Why can a discriminator that always outputs one half be misleading evidence of success?
+
+<details>
+<summary>Show the worked solution</summary>
+
+Identical real and generated distributions can make discrimination impossible, but a weak or untrained discriminator can give the same output. Inspect generated diversity and compare against held-out real samples.
+
+</details>
+
+Detach fakes during the discriminator step only.
+
+<details>
+<summary>Interview question · Why inspect diversity alongside loss?</summary>
+
+A constant generator can exploit the current discriminator while missing entire clusters. Compare coverage over many draws.
+
+</details>

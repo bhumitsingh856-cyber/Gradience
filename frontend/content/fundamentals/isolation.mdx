@@ -1,0 +1,31 @@
+A meter occasionally reports a distant spike. A random cut often separates that spike immediately while the dense group needs many cuts. Isolation Forest averages how quickly observations become isolated across randomized trees.
+
+## Predict and experiment
+
+Move a reading beyond the cluster at 1, 2 and 3. A threshold is drawn uniformly between the minimum and maximum. Inspect the chance that one cut separates the high reading.
+
+<Demo />
+
+## Work through the numbers
+
+For a spike of 9 the full interval has length 8. Any cut between 3 and 9 isolates it. The chance is 6/8 = 0.75. The full algorithm averages path lengths and normalizes for sample size. The one-cut probability is only a geometric illustration.
+
+## Decisions and common mistakes
+
+Tune max_samples and n_estimators for stability. Contamination sets a decision cutoff. A flag signals rarity under this representation and does not prove equipment failure. Check false alarms on known normal periods and repeat with seasonal context.
+
+<details>
+<summary>Interview question · Why can a rare group escape detection?</summary>
+
+A dense group may need several cuts to isolate its individual members. Contextual features can make departures easier to see.
+
+</details>
+
+## Try it in Python
+
+```python
+from sklearn.ensemble import IsolationForest
+X=[[i/100] for i in range(100)]+[[9]]
+m=IsolationForest(n_estimators=60,contamination=.01,random_state=7).fit(X)
+print(m.decision_function([[.5],[9]]),m.predict([[.5],[9]]))
+```

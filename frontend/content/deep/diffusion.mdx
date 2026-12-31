@@ -1,0 +1,78 @@
+Add progressively more Gaussian noise to an image. Train a time-conditioned network to estimate the injected noise. Sampling starts from noise and applies a sequence of learned reverse transitions.
+
+## Predict and experiment
+
+The first line is a clean signal and the second is its noisy observation. Set estimation error to zero, then try 0.2 near the end of the sweep. Predict when the same noise mistake has the biggest effect.
+
+<Demo />
+
+## Follow the calculation
+
+1. Let cumulative signal power be a = 0.64. The clean coefficient is √a = 0.8 and the noise coefficient is √(1−a) = 0.6. Their squares sum to one.
+
+2. For clean value 2 and noise 1 the observation is 0.8 × 2 + 0.6 × 1 = 2.2. A training example can be produced at this noise level directly from the clean data.
+
+3. A model predicts noise 1.2. Subtract 0.6 × 1.2 from 2.2 and divide by 0.8 to obtain 1.85. The clean estimate is low by 0.15.
+
+4. At a = 0.04 the ratio of noise to signal coefficients is √0.96/0.2 ≈ 4.90. The same 0.2 error becomes a clean reconstruction error near 0.98.
+
+## Why it works
+
+The animation holds one noise draw fixed to compare different marginal noise levels. It does not depict independent random increments of a Markov chain. During training, sample a timestep, corrupt the clean example and tell the network which noise level it sees. During generation a sampler uses predictions across many levels to move toward cleaner data. A one-shot inverse with access to true noise is only a diagnostic.
+
+With cumulative signal fraction 0.64 use 0.8 times the clean value plus 0.6 times noise. Clean 2 and noise 1 yield 2.2. Subtracting estimated noise times 0.6 and dividing by 0.8 estimates the original.
+
+<details>
+<summary>Go deeper · Connect one noisy step to many</summary>
+
+At step t retain a fraction $α_t$ of signal power and add independent Gaussian noise with variance $1-α_t$. After two steps the clean coefficient is $\sqrt{α_1α_2}$. The two noise contributions have total variance $α_2(1-α_1)+(1-α_2)=1-α_1α_2$. Repeating gives cumulative signal fraction equal to the product of the per-step fractions. This lets training jump directly to a chosen timestep.
+
+</details>
+
+## From arithmetic to PyTorch
+
+Run the first calculation on its own, then inspect the framework example below it in the same script.
+
+```python
+# Manual calculation
+from math import sqrt
+
+for a in [0.64, 0.04]:
+    noisy = sqrt(a) * 2 + sqrt(1 - a)
+    print((noisy - sqrt(1 - a) * 1.2) / sqrt(a))
+
+# PyTorch example
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.manual_seed(7)
+x = torch.randn(16, 1)
+a = torch.rand_like(x)
+eps = torch.randn_like(x)
+xt = a.sqrt() * x + (1 - a).sqrt() * eps
+pred = nn.Linear(2, 1)(torch.cat([xt, a], 1))
+loss = F.mse_loss(pred, eps)
+loss.backward()
+print(loss.item())
+```
+
+## Practice
+
+Why is no information about the clean value available from this equation at a = 0?
+
+<details>
+<summary>Show the worked solution</summary>
+
+Only noise remains. Dividing by the clean coefficient would divide by zero. A generative model must rely on structure learned from many examples rather than recover a unique source.
+
+</details>
+
+Exact injected noise is available during training only.
+
+<details>
+<summary>Interview question · Why does prediction error hurt most near zero signal?</summary>
+
+The inverse estimate divides by a small signal coefficient and amplifies residual noise.
+
+</details>
