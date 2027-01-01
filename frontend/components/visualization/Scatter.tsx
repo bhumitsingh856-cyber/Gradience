@@ -25,18 +25,18 @@ import {
 import { Icon, Button } from "@/components/ui";
 import { num, download } from "@/lib/local";
 const paper = [
-  "#09694e",
-  "#a34418",
-  "#145fa7",
-  "#704ab0",
-  "#ae244b",
-  "#796400",
+  "#7145e8",
+  "#d95816",
+  "#0b8793",
+  "#0a7f5a",
+  "#be185d",
+  "#854d0e",
 ];
 const laboratory = [
-  "#46b992",
-  "#e6a16c",
-  "#77baff",
-  "#c5a1ff",
+  "#38bdd8",
+  "#ffb75e",
+  "#8965f5",
+  "#34d399",
   "#fb7185",
   "#e6db60",
 ];
@@ -53,7 +53,7 @@ export function Scatter({
 }) {
   const light = useTheme().resolvedTheme === "light",
     palette = light ? paper : laboratory,
-    background = light ? "#fffefa" : "#141e1a";
+    background = light ? "#ffffff" : "#131627";
   const { config: c } = run,
     { id, data, params: t } = c,
     f = current(run);

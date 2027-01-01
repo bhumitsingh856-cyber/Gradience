@@ -1,22 +1,25 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Section from "@/components/Section";
+
 const pages: Record<string, string> = {
   advanced: "Advanced labs",
-  dashboard: "Learning dashboard",
+  dashboard: "My learning",
   algorithms: "Explore algorithms",
-  roadmap: "Learning path",
+  roadmap: "Machine Learning",
   math: "Mathematics explorer",
   playground: "ML playground",
   datasets: "Dataset studio",
   compare: "Compare models",
+  projects: "Guided projects",
   tutor: "AI Tutor",
   practice: "Practice & challenges",
   saved: "Saved experiments",
   notes: "Bookmarks & notes",
   settings: "Settings",
-  code: "Code laboratory",
+  code: "Python laboratory",
 };
+
 export default async function Page({
   params,
 }: {
@@ -37,30 +40,37 @@ export default async function Page({
     math: ["algorithms", "code"],
     practice: ["roadmap", "algorithms"],
     algorithms: ["roadmap", "advanced"],
+    projects: ["deep", "roadmap", "code"],
     tutor: ["dashboard", "roadmap"],
   };
   const area = ["datasets", "compare", "code", "advanced"].includes(section)
-    ? "Laboratory"
-    : ["dashboard", "saved", "settings", "notes"].includes(section)
-      ? "My learning"
-      : "Textbook";
+    ? "Playgrounds"
+    : ["dashboard", "saved", "settings", "notes", "practice"].includes(section)
+      ? "My Learning"
+      : section === "projects"
+        ? "Projects"
+        : "Learn";
   return (
     <main className="page wrap stack" data-section={section}>
-      <div className="sectionhead directoryHead">
-        <div>
-          <div className="eyebrow">
-            <Link href="/">Gradience</Link> / {area}
+      {section !== "roadmap" && (
+        <div className="sectionhead directoryHead">
+          <div>
+            <div className="eyebrow">
+              <Link href="/">Gradience</Link> / {area}
+            </div>
+            <h1>{pages[section]}</h1>
           </div>
-          <h1>{pages[section]}</h1>
+          <div className="row flex-wrap">
+            {related[section]?.map((target) => (
+              <Link key={target} href={"/" + target}>
+                {pages[target] ||
+                  (target === "deep" ? "Deep Learning" : target)}{" "}
+                ↗
+              </Link>
+            ))}
+          </div>
         </div>
-        <div className="row flex-wrap">
-          {related[section]?.map((target) => (
-            <Link key={target} href={"/" + target}>
-              {pages[target]} ↗
-            </Link>
-          ))}
-        </div>
-      </div>
+      )}
       <Section section={section} />
     </main>
   );

@@ -62,7 +62,10 @@ it("checks metrics, projection and unsupervised behavior", () => {
   expect(() => next(c, { ...init(c), weights: [1e10] })).toThrow();
 });
 it("the demo descends", () => {
-  const path = trail(0.06).map((p) => land(p.x, p.y));
+  const steps = trail(0.06);
+  expect(steps[0].x).toBeLessThan(0);
+  expect(steps[0].x).toBeLessThan(steps[12].x);
+  const path = steps.map((p) => land(p.x, p.y));
   expect(path[12]).toBeLessThan(path[0]);
   expect(path.every((v, i) => i === 0 || v <= path[i - 1] + 1e-9)).toBe(true);
 });

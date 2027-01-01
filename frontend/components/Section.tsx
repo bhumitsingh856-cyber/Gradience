@@ -11,6 +11,7 @@ import {
   Personal,
   SavedList,
 } from "@/components/Library";
+
 const Advanced = dynamic(() => import("@/components/playground/Advanced"), {
   ssr: false,
 });
@@ -26,6 +27,10 @@ const Code = dynamic(() => import("@/components/playground/Code"), {
 const Tutor = dynamic(() => import("@/components/playground/Tutor"), {
   ssr: false,
 });
+const ProjectsHub = dynamic(() => import("@/components/ProjectsHub"), {
+  ssr: false,
+});
+
 export default function Section({ section }: { section: string }) {
   const [id, set] = useState<Id>("linear");
   switch (section) {
@@ -37,6 +42,8 @@ export default function Section({ section }: { section: string }) {
       return <MathPage />;
     case "datasets":
       return <Studio />;
+    case "projects":
+      return <ProjectsHub />;
     case "playground":
       return (
         <>
@@ -68,20 +75,24 @@ export default function Section({ section }: { section: string }) {
       return <Compare />;
     case "code":
       return (
-        <>
-          <select
-            aria-label="Algorithm"
-            value={id}
-            onChange={(e) => set(e.target.value as Id)}
-          >
-            {ids.map((v) => (
-              <option key={v} value={v}>
-                {registry[v][0]}
-              </option>
-            ))}
-          </select>
+        <div className="stack">
+          <div className="row">
+            <label htmlFor="code-picker">Algorithm</label>
+            <select
+              id="code-picker"
+              aria-label="Algorithm"
+              value={id}
+              onChange={(e) => set(e.target.value as Id)}
+            >
+              {ids.map((v) => (
+                <option key={v} value={v}>
+                  {registry[v][0]}
+                </option>
+              ))}
+            </select>
+          </div>
           <Code key={id} run={start(preset(id))} />
-        </>
+        </div>
       );
     case "tutor":
       return <Tutor />;

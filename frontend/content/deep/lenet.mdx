@@ -1,34 +1,67 @@
-LeNet-5 is a convolutional classifier designed for handwritten characters. Its central design alternates local feature extraction with spatial reduction, then combines the resulting features to recognize a whole symbol.
+## What is LeNet-5?
 
-Read a handwritten digit. LeNet alternates local feature extraction with downsampling before dense classification. Hidden channels can specialize in different strokes. Build a small modernized grayscale version.
+Imagine reading a handwritten 3 on a check. What helps you recognize it if the writer shifts it slightly? LeNet-5, introduced by LeCun and colleagues in 1998, learns local stroke detectors that scan the image. Later layers combine their responses into digit features.
 
-## Predict and experiment
+<ArchDiagram name="lenet" />
 
-Set the image side to 32. Predict the width of the flattened code. Change to a 28-pixel digit and find the first layer whose parameter shape must change in the example.
+<div className="takeawayGrid">
+  <div className="takeawayCard">
+    <strong>Key Idea</strong>
+    <p>Learn hierarchical local filters (strokes → corners → digit parts) with shared weights across space.</p>
+  </div>
+  <div className="takeawayCard">
+    <strong>Why It Matters</strong>
+    <p>Demonstrated end-to-end gradient training directly from raw 32×32 pixels outperformed hand-crafted features.</p>
+  </div>
+  <div className="takeawayCard">
+    <strong>Modern Impact</strong>
+    <p>Established the Conv → Subsample → Conv → Dense blueprint behind AlexNet, VGG, ResNet, and modern vision models.</p>
+  </div>
+</div>
+
+## 1. Historical Architecture at a Glance
+
+The original 1998 LeNet-5 pads 28×28 handwritten digits to **32×32×1** so edge strokes sit cleanly inside valid 5×5 receptive fields. Crucially, the historical paper used **trainable subsampling** (sum × learned scale + bias, followed by an activation), **scaled tanh** activations, and a **sparse connection table** in C3 (each of the 16 filters reads 3, 4, or all 6 maps from S2, yielding 1,516 parameters rather than 2,416).
+
+| Layer | Type | Output Shape | Historical Params | Modern Equivalent |
+| --- | --- | --- | --- | --- |
+| Input | Grayscale padded digit | `32 × 32 × 1` | — | `28×28` or `32×32` tensor |
+| C1 | Conv (`5×5`, 6 filters) | `28 × 28 × 6` | `156` | `nn.Conv2d(1, 6, 5)` |
+| S2 | Subsampling (`2×2`, stride 2) | `14 × 14 × 6` | `12` (learned scale+bias) | `nn.AvgPool2d(2)` or `MaxPool2d(2)` |
+| C3 | Sparse Conv (`5×5`, 16 filters) | `10 × 10 × 16` | `1,516` (sparse table) | `nn.Conv2d(6, 16, 5)` (`2,416` params) |
+| S4 | Subsampling (`2×2`, stride 2) | `5 × 5 × 16` | `32` (learned scale+bias) | `nn.AvgPool2d(2)` |
+| C5 | Conv (`5×5`, 120 filters) | `1 × 1 × 120` | `48,120` | `Flatten(400) → Linear(400, 120)` |
+| F6 | Fully connected (`120 → 84`) | `84` | `10,164` | `nn.Linear(120, 84)` |
+| Output | Euclidean RBF (10 classes) | `10` | `840 fixed` | `nn.Linear(84, 10)` + CrossEntropy |
+
+The first six C3 maps read three channels each. Nine read four each and one reads all six. That gives 18 + 36 + 6 = 60 kernels. Each kernel has 25 weights, so adding 16 biases gives 1,516. Summing C1 through F6 gives **60,000 trainable parameters**. The ten RBF units use 84 fixed values each. They measure squared distance to digit templates, so the smallest score wins. [See the original paper, section II](https://gwern.net/doc/ai/nn/cnn/1998-lecun.pdf#page=8).
+
+## 2. Interactive Feature Extraction &amp; Shape Trace
+
+Explore how a 3×3 filter responds to digit `3` strokes below, then step through the LeNet-5 tensor shapes in the teaching simulation.
+
+<CnnPlayground />
+
+Set the image side to 32 in the simulation below and predict the flattened width after S4. Switch to 28 pixels and notice how the first dense head size must change.
 
 <Demo />
 
-## Follow the calculation
+## 3. Layer-by-Layer Calculation
 
-1. Start with one grayscale 32 by 32 plane. The first six 5 by 5 filters each have 25 coefficients and a bias. They produce six 28 by 28 maps, using 156 learned numbers.
+1. **C1 Feature Extraction**: Six `5×5` valid kernels slide over `32×32×1` to produce six `28×28` maps (`28 = 32 - 5 + 1`). Each filter has `25 weights + 1 bias = 26` parameters, totaling `156`.
+2. **S2 Downsampling**: A `2×2` stride-2 pool halves each side to `14×14`, leaving `6 × 14 × 14 = 1,176` activations. Modern PyTorch `AvgPool2d(2)` has zero trainable parameters; the 1998 layer learned one scalar multiplier and bias per map (`12` total).
+3. **C3 Higher-Level Combinations**: Sixteen `5×5` filters reduce `14×14` to `10×10`. Full connectivity over all 6 channels costs `16 × (6 × 25 + 1) = 2,416` parameters; LeCun's asymmetric C3 connection table used `1,516` parameters to break symmetry between maps.
+4. **S4 &amp; Classification Head**: Second `2×2` pooling produces `16 × 5 × 5 = 400` features. Historical LeNet-5 applied C5 (`5×5` → `120`) and F6 (`84`) before 10 RBF class prototypes; modern implementations flatten the `400` values directly into `nn.Linear(400, 120) → Linear(120, 84) → Linear(84, 10)`.
 
-2. Average pooling halves each side. There are now 6 × 14 × 14 = 1176 activations. Pooling has no trainable weights in this implementation.
+## 4. Advantages, Limitations &amp; Modern Contrast
 
-3. The next 16 filters read six channels each. The spatial output is 10 by 10. Their parameter count is 16 × (6 × 25 + 1) = 2416.
+- **Advantages**: Spatial translation robustness, drastic parameter reduction (`60,000 learned` vs `>100K+` for naive dense layers on `32×32` images), and clean modular hierarchy.
+- **Limitations**: Designed for small single-channel centered digits; lacks BatchNorm, residual shortcuts, and ReLU, so scaling LeNet directly to high-resolution multi-object RGB images hits vanishing tanh gradients and capacity limits.
+- **Shape Sensitivity**: Because C1–S4 use valid convolutions, changing input size from `32×32` to `28×28` shrinks S4 output from `16×5×5 = 400` to `16×4×4 = 256`—requiring either `padding=2` on C1, `AdaptiveAvgPool2d((5, 5))`, or updating the first linear layer's `in_features`.
 
-4. A second pool leaves 16 × 5 × 5 = 400 values. A direct ten-way head needs 4000 weights and ten biases. It returns ten logits for each example.
+## 5. From Arithmetic to PyTorch (MNIST-Ready)
 
-## Why it works
-
-This is a compact LeNet-inspired classifier. The historical network had additional dense stages and different connectivity. The useful design principle is gradual conversion of spatial detail into channel evidence. Flatten only after preserving the batch axis. If image dimensions vary, consider resizing or an adaptive pooling stage before the head. Both decisions change what details the model can retain.
-
-A 32-wide input through an unpadded 5-wide filter becomes 28, then pooling halves it to 14. A second filter and pool leave 5 by 5 maps across 16 channels, or 400 inputs.
-
-The historical network takes a padded grayscale 32 by 32 image. Six 5 by 5 filters yield 28 by 28 maps. Subsampling halves the width. Sixteen maps at width ten become width five. A final 5 by 5 stage collapses space into 120 features, followed by 84 units and a character readout. Original subsampling and partial channel connectivity differ from common modern ReLU and max-pool variants. For a 28-pixel input calculate the flatten size again before loading the same classifier.
-
-## From arithmetic to PyTorch
-
-Run the first calculation on its own, then inspect the framework example below it in the same script.
+Run the shape calculation in your browser first, then inspect or download the full modern LeNet-5 PyTorch implementation below.
 
 ```python
 # Manual calculation
@@ -40,40 +73,89 @@ for side in [32, 28]:
 # PyTorch example
 import torch
 from torch import nn
-from torch.nn import functional as F
+
+class ModernLeNet5(nn.Module):
+    def __init__(self, num_classes: int = 10):
+        super().__init__()
+        self.features = nn.Sequential(
+            nn.Conv2d(1, 6, kernel_size=5),
+            nn.ReLU(),
+            nn.AvgPool2d(2),
+            nn.Conv2d(6, 16, kernel_size=5),
+            nn.ReLU(),
+            nn.AvgPool2d(2),
+        )
+        self.classifier = nn.Sequential(
+            nn.Flatten(),
+            nn.Linear(16 * 5 * 5, 120),
+            nn.ReLU(),
+            nn.Linear(120, 84),
+            nn.ReLU(),
+            nn.Linear(84, num_classes),
+        )
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.classifier(self.features(x))
 
 torch.manual_seed(7)
-m = nn.Sequential(
-    nn.Conv2d(1, 6, 5),
-    nn.Tanh(),
-    nn.AvgPool2d(2),
-    nn.Conv2d(6, 16, 5),
-    nn.Tanh(),
-    nn.AvgPool2d(2),
-    nn.Flatten(),
-    nn.Linear(400, 10),
-)
-print(m(torch.rand(2, 1, 32, 32)).shape)
+model = ModernLeNet5()
+sample_batch = torch.rand(4, 1, 32, 32)
+logits = model(sample_batch)
+print("Logits shape:", logits.shape, "Params:", sum(p.numel() for p in model.parameters()))
+
+# Train on MNIST locally with torchvision. Pad each side by two pixels
+# to keep 400 features. Cross-entropy takes raw logits.
+from torchvision import datasets, transforms
+from torch.utils.data import DataLoader
+
+transform = transforms.Compose([transforms.Pad(2), transforms.ToTensor()])
+def batches(train):
+    data = datasets.MNIST("data", train=train, transform=transform, download=True)
+    return DataLoader(data, batch_size=64, shuffle=train)
+
+train, test = batches(True), batches(False)
+optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
+model.train()
+for images, labels in train:
+    optimizer.zero_grad()
+    loss = nn.functional.cross_entropy(model(images), labels)
+    loss.backward()
+    optimizer.step()
+
+model.eval()
+with torch.no_grad():
+    hits = sum((model(x).argmax(1) == y).sum().item() for x, y in test)
+print("Held-out accuracy", hits / len(test.dataset))
 ```
+
+For tuning, reserve a validation subset of the training digits before fitting. Compare one and three epochs on that subset and evaluate the chosen model on the test split only once.
 
 ## Practice
 
-<ConceptCheck question={"Why can an unpadded 28-pixel input break the classifier?"} options={["The final spatial dimensions change","The input automatically gains color channels"]} correct={0} reason={"Smaller inputs produce smaller feature maps after valid convolution and pooling, altering the flattened width."} />
+<ConceptCheck
+  question={"Why can an unpadded 28-pixel input break a LeNet-5 head configured for 32-pixel images?"}
+  options={[
+    "The final spatial dimensions shrink from 5×5 to 4×4, changing the flattened width from 400 to 256",
+    "The input automatically gains three RGB color channels during convolution",
+    "Average pooling removes channels instead of spatial height and width"
+  ]}
+  correct={0}
+  hint="Track (W - 4) / 2 twice starting from W = 28 versus W = 32."
+  reason={"Smaller inputs produce smaller feature maps after valid convolution and pooling, altering the flattened width passed to the linear classifier."}
+/>
 
-Follow a 28 by 28 input through the same layers. What must replace the 400 in the final linear layer?
+Follow a 28 by 28 input through the same unpadded layers (`5×5` conv → `2×2` pool → `5×5` conv → `2×2` pool). What must replace the 400 in the flattened linear head?
 
 <details>
 <summary>Show the worked solution</summary>
 
-Widths are 24, 12, 8 and 4. The head should accept 16 × 4 × 4 = 256 features. The convolution kernels still accept the same channel counts.
+Widths are 24, 12, 8 and 4. The head should accept `16 × 4 × 4 = 256` features. The convolution kernels still accept the same channel counts (`1 → 6 → 16`).
 
 </details>
-
-Flatten from the feature axis onward.
 
 <details>
 <summary>Interview question · What happens if the batch dimension is flattened too?</summary>
 
-Different images become part of one long vector and no longer correspond to individual labels.
+Calling `x.view(-1)` instead of `nn.Flatten(start_dim=1)` merges separate images into a single 1D vector, breaking batch-wise labels and raising a shape mismatch at the linear layer.
 
 </details>

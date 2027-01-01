@@ -1,0 +1,660 @@
+body {
+  font-family: var(--font-inter), sans-serif;
+}
+.brand {
+  font-family: var(--font-sans);
+  font-weight: 800;
+}
+.hero {
+  background:
+    radial-gradient(ellipse at 73% 66%, #7125d11c, transparent 51%),
+    linear-gradient(125deg, #090d20, #111124 73%, #180f24);
+  border: none;
+}
+.light .hero {
+  background: linear-gradient(160deg, #f3f1ff, #fff7f4 65%, #f5eeff);
+}
+.heroGrid {
+  padding: clamp(30px, 3.1vw, 52px) 2.5%;
+  grid-template-columns: 46% 54%;
+  gap: 0;
+}
+.intro h1 {
+  font: 800 clamp(36px, 4.42vw, 66px)/1.08 var(--font-inter);
+  letter-spacing: -0.047em;
+  margin: 20px 0;
+}
+.dark .intro .gradientWord {
+  color: white;
+  background: none;
+}
+.light .intro h1 {
+  color: #261851;
+}
+.light .intro .gradientWord {
+  background-image: linear-gradient(110deg, #36147f 15%, #bf4752 60%, #f7881f);
+}
+.intro p {
+  font-size: clamp(17px, 1.7vw, 24px);
+  line-height: 1.48;
+  color: var(--ink);
+  max-width: 22em;
+}
+.intro .pillBadge {
+  color: var(--ink);
+  font-size: clamp(13px, 1.28vw, 18px);
+  background: linear-gradient(125deg, var(--tint), #9753f54d);
+  padding: 7px 16px;
+  border-color: #ad83ff80;
+}
+.ctas {
+  gap: clamp(12px, 2vw, 32px);
+}
+.ctas .btn {
+  font-size: clamp(14px, 1.39vw, 19px);
+  padding: 0 1.4em;
+  height: 2.9em;
+  border-radius: 12px;
+}
+.ctas .outlineBtn {
+  background: transparent;
+  border-color: var(--muted);
+}
+.ctas .primary,
+.trackArrow {
+  background: linear-gradient(130deg, #6940eb, #9064ff);
+  box-shadow:
+    inset 0 0 0 1px #ffffff59,
+    0 4px 16px #522aff33;
+}
+.light .ctas .primary {
+  background: linear-gradient(105deg, #ce5309, #f27b15);
+  box-shadow: none;
+}
+.landscape:not(.expanded) {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  overflow: visible;
+  margin-right: -5%;
+}
+.landscape:not(.expanded) .plotarea {
+  background:
+    radial-gradient(ellipse at 70% 48%, #ff367921, transparent 44%),
+    radial-gradient(ellipse at 32% 60%, #364dff29, transparent 53%);
+}
+.landscape:not(.expanded) canvas {
+  aspect-ratio: 1.5;
+}
+.landscape:not(.expanded) .lossBadge {
+  top: 0;
+  right: 7%;
+  font: italic clamp(22px, 2.85vw, 42px) Georgia;
+  padding: 0.4em 1em;
+  background: var(--tint);
+  border: 2px solid #a879ed;
+}
+.landscape:not(.expanded) .landtitle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  border: none;
+  background: none;
+  padding: 0;
+}
+.landscape:not(.expanded) .landtitle > :not(button) {
+  display: none;
+}
+.landscape:not(.expanded) .readout {
+  bottom: 66px;
+  right: 5%;
+}
+.landscape:not(.expanded) .transport {
+  position: absolute;
+  bottom: -5%;
+  left: 5%;
+  width: 90%;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  z-index: 1;
+}
+@media (hover: hover) {
+  .landscape:not(.expanded, :focus-within, :hover, [data-playing="true"])
+    :is(.landtitle, .transport, .readout) {
+    opacity: 0;
+  }
+}
+.pillars {
+  border-top: 1px solid var(--border);
+  border-bottom: 0;
+  padding: clamp(20px, 2.6vw, 38px) 2%;
+}
+.pillar {
+  padding: 0;
+  background: none;
+  border: none;
+  gap: 1.5vw;
+}
+.pillar strong {
+  font-size: clamp(13px, 1.25vw, 18px);
+}
+.pillar span {
+  font-size: clamp(12px, 1.15vw, 16px);
+  color: var(--ink);
+}
+.pillarIcon svg {
+  width: 78%;
+  height: 78%;
+}
+.atlases {
+  padding-top: 0;
+  gap: 2vw;
+}
+.trackCard {
+  background: linear-gradient(165deg, #352061, #1a1939);
+  border-color: #7053ac;
+  grid-template-columns: 34% 1fr;
+  position: relative;
+  gap: 3%;
+  padding: 1.25vw;
+  border-radius: 18px;
+}
+.trackCard:nth-child(2) {
+  background: linear-gradient(165deg, #242052, #151633);
+  border-color: #5754ae;
+}
+.light .trackCard {
+  background: linear-gradient(145deg, #fffcfc, #f0edff);
+  border-color: #dbd4ee;
+  box-shadow: 0 6px 15px #5a448010;
+}
+.trackCard svg {
+  filter: drop-shadow(0 0 7px #9e51fa50);
+}
+.trackArrow {
+  position: absolute;
+  bottom: 13%;
+  right: 3%;
+  width: clamp(28px, 3vw, 46px);
+  height: auto;
+  aspect-ratio: 1;
+}
+.trackCard h2 {
+  font-size: clamp(20px, 2.22vw, 32px);
+  letter-spacing: -0.04em;
+}
+.trackCard p {
+  font-size: clamp(14px, 1.48vw, 21px);
+  color: var(--ink);
+}
+.trackCardMeta {
+  font: 500 clamp(12px, 1.32vw, 19px) var(--font-inter);
+  margin-top: 1.4em;
+  color: var(--ink);
+  padding-right: 42px;
+}
+@media (max-width: 1040px) {
+  .heroGrid {
+    padding-inline: 0;
+  }
+  .ctas .btn {
+    padding: 0 12px;
+  }
+  .pillar {
+    gap: 8px;
+  }
+  .pillarIcon {
+    width: 30px;
+    height: 30px;
+  }
+  .trackCardMeta {
+    margin-top: 10px;
+  }
+}
+@media (max-width: 850px) {
+  .heroGrid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .intro {
+    text-align: center;
+  }
+  .intro p {
+    margin: auto;
+  }
+  .ctas {
+    justify-content: center;
+  }
+  .landscape:not(.expanded) {
+    margin: 0 auto 24px;
+    width: min(100%, 560px);
+  }
+  .pillars,
+  .atlases {
+    grid-template-columns: 1fr 1fr;
+  }
+  .trackCard {
+    padding: 14px;
+  }
+  .trackCard h2 {
+    font-size: 17px;
+  }
+  .trackCard p {
+    font-size: 12px;
+  }
+  .trackArrow {
+    bottom: 6%;
+  }
+  .landscape:not(.expanded) .transport {
+    bottom: -25px;
+    width: 100%;
+    left: 0;
+  }
+}
+@media (max-width: 660px) {
+  .atlases {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .pillarIcon {
+    width: 24px;
+    height: 24px;
+  }
+  .pillar strong {
+    font-size: 12px;
+  }
+  .pillar span {
+    font-size: 11px;
+  }
+  .intro h1 {
+    font-size: 9.2vw;
+  }
+  .ctas .btn {
+    font-size: 3.4vw;
+  }
+  .landscape:not(.expanded) .readout {
+    bottom: 36px;
+    right: 0;
+  }
+  .landscape .transport {
+    gap: 5px;
+    padding: 6px;
+  }
+  .pillars {
+    padding-inline: 0;
+  }
+  .trackCard h2 {
+    font-size: 5vw;
+  }
+}
+
+.landscape:not(.expanded) .plotarea {
+  background:
+    radial-gradient(ellipse 30% 35% at 70% 48%, #ff36791f, transparent),
+    radial-gradient(ellipse 31% 40% at 32% 60%, #364dff27, transparent);
+}
+.studyNav {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .trackView {
+    position: relative;
+    padding-left: 24%;
+    min-height: 85vh;
+  }
+  .studyNav {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 21%;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--border);
+    padding: 20px 18px 0 0;
+    gap: 6px;
+  }
+  .studyNav a {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    padding: 13px;
+    border-radius: 10px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .studyNav a:hover {
+    background: var(--layer);
+  }
+  .studyNav [aria-current] {
+    color: white;
+    background: linear-gradient(120deg, #5930c4, #7851ed);
+  }
+  .trackView .courseHero {
+    border: none;
+    border-radius: 0;
+    background: radial-gradient(
+      ellipse at right top,
+      var(--tint),
+      transparent 65%
+    );
+    padding: 24px 14px;
+  }
+  .courseHeroMain > .row > a.link {
+    display: none;
+  }
+  .trackView .journey {
+    position: relative;
+    padding-left: 50px;
+    gap: 0;
+  }
+  .trackView .journey:before {
+    content: "";
+    position: absolute;
+    left: 20px;
+    top: 50px;
+    bottom: 50px;
+    width: 2px;
+    background: linear-gradient(var(--accent), var(--border));
+  }
+  .trackView .journeyModule {
+    overflow: visible;
+    background: none;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+  }
+  .journeyModuleHeader:before {
+    content: "";
+    position: absolute;
+    left: -35px;
+    top: 46px;
+    width: 12px;
+    height: 12px;
+    background: var(--ink);
+    border-radius: 50%;
+    box-shadow: 0 0 0 4px var(--bg);
+  }
+  .journeyModule:first-child .journeyModuleHeader:before,
+  .journeyModuleHeader[aria-expanded="true"]:before {
+    background: white;
+    box-shadow: 0 0 0 8px var(--accent);
+  }
+  .journeyModuleHeader:has([data-done="true"]):before {
+    box-shadow: 0 0 0 8px var(--green);
+  }
+  .journeyModuleHeader[aria-expanded="false"] .moduleMeta {
+    display: none;
+  }
+  .trackView .moduleThumb {
+    background: none;
+    border: none;
+  }
+}
+.reader .lessonTitleRow h1 {
+  font: 700 clamp(26px, 2.34vw, 39px)/1.17 var(--font-inter);
+  letter-spacing: -0.04em;
+}
+.reader .lessonTitleRow > .row {
+  flex-shrink: 0;
+}
+.reader .lessonTitleRow button.icon {
+  border: 1px solid var(--rule);
+  background: var(--panel);
+}
+.reader .sectionJumps {
+  justify-content: space-between;
+  border-top: 0;
+  border-bottom: 2px solid var(--rule);
+  gap: 2px;
+}
+.reader .sectionJumps a {
+  padding: 10px 0.52vw;
+  color: var(--ink);
+  border: 0;
+  background: transparent;
+  border-radius: 8px 8px 0 0;
+}
+.reader .sectionJumps a:is(:hover, :focus-visible),
+.reader:not(:has(:target)) .sectionJumps a:first-child,
+.reader:has(#intuition:target) a[href="#intuition"],
+.reader:has(#simulation:target) a[href="#simulation"],
+.reader:has(#implementation:target) a[href="#implementation"],
+.reader:has(#calculation:target) a[href="#calculation"],
+.reader:has(#references:target) a[href="#references"],
+.reader:has(#reasoning:target) a[href="#reasoning"],
+.reader:has(#assessment:target) a[href="#assessment"] {
+  background: var(--tint);
+  box-shadow: 0 2px var(--accent);
+  color: var(--accent-text);
+}
+.reader .prose > h2 {
+  font-size: 1.45em;
+  letter-spacing: -0.02em;
+  margin: 22px 0 10px;
+}
+.reader .prose > p {
+  line-height: 1.55;
+}
+.archDiagram[data-model="lenet"] {
+  padding: 0;
+  background: none;
+  border: 0;
+  margin: 12px 0;
+}
+.archDiagram[data-model="lenet"] .archDiagramHead {
+  display: none;
+}
+.archDiagram[data-model="lenet"] .archDiagramCanvas {
+  border: 1px solid var(--cyan);
+  border-radius: 18px;
+  background: linear-gradient(120deg, var(--panel), var(--bg-elevated));
+  overflow: auto;
+}
+.archDiagram[data-model="lenet"] svg {
+  min-width: 680px;
+}
+.archDiagram[data-model="lenet"] text {
+  font-size: 13px;
+}
+.archDiagram[data-model="lenet"] figcaption {
+  text-align: center;
+}
+.reader .indexRail details[open] > summary {
+  background: var(--tint);
+  border-radius: 7px;
+  padding: 10px;
+}
+.reader .indexRail a[aria-current="page"] {
+  background: linear-gradient(120deg, #5032a0, #6942ca);
+  color: white;
+}
+.reader .railCard {
+  background: linear-gradient(145deg, var(--panel), var(--bg-elevated));
+  border-color: var(--rule);
+}
+.reader #mentor .studyTutor {
+  background: none;
+  border: none;
+  padding: 0;
+  box-shadow: none;
+  min-width: 0;
+  gap: 8px;
+}
+.reader #mentor > .btn[aria-expanded="true"] {
+  order: 2;
+  font-size: 12px;
+  min-height: 26px;
+}
+.reader #mentor .tutorMessages:empty {
+  display: none;
+}
+.reader .tutorPromptChips button {
+  width: 100%;
+  text-align: left;
+}
+@media (min-width: 1141px) {
+  main.reader.wrap {
+    width: 100%;
+    margin: 0 auto;
+    padding: 0;
+    grid-template-columns: 21% minmax(0, 1fr) 21%;
+    gap: 1.7%;
+  }
+  .reader > .prose {
+    padding: 22px 0;
+  }
+  .reader > .indexRail,
+  .reader > .outlineRail {
+    background: color-mix(in srgb, var(--bg), var(--panel) 26%);
+    border: none;
+    border-radius: 0;
+    border-inline: 1px solid var(--border);
+    top: 66px;
+    max-height: calc(100dvh - 66px);
+    padding: 20px 1vw;
+    min-height: calc(100dvh - 66px);
+  }
+  .reader .indexRail details details > summary {
+    font-size: 15px;
+    padding: 11px 6px;
+  }
+  .reader .indexRail details details a {
+    font-size: 14px;
+    padding: 8px;
+  }
+  .reader .sectionJumps a {
+    font-size: clamp(11px, 0.94vw, 15px);
+  }
+  .reader .lessonTitleRow .btn {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 1140px) {
+  main.reader.wrap {
+    padding-top: 0;
+  }
+  .reader .railToggle[open] {
+    max-height: 64dvh;
+    overflow: auto;
+  }
+  .reader .sectionJumps {
+    gap: 5px;
+    justify-content: flex-start;
+  }
+  .reader .sectionJumps a {
+    padding: 7px;
+  }
+}
+
+.trackView .studyNav {
+  align-items: stretch;
+}
+.trackView .studyNav a {
+  justify-content: flex-start;
+}
+.companionToggle {
+  display: none;
+}
+.reader .studyTutor .tutorInputRow textarea {
+  min-height: 42px;
+}
+.studyTutor table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.studyTutor :is(th, td) {
+  padding: 6px;
+  border: 1px solid var(--rule);
+}
+.studyTutor .katex-display {
+  overflow-x: auto;
+}
+.archDiagramCanvas {
+  overflow: auto;
+}
+.archDiagramCanvas svg {
+  min-width: 620px;
+}
+@media (max-width: 1140px) {
+  .reader > .companionToggle {
+    display: flex;
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: auto;
+    z-index: 3;
+    font-size: 12px;
+    min-height: 35px;
+  }
+  .reader:has(.companionToggle) {
+    position: relative;
+  }
+  .reader:has(.companionToggle) .railToggle > summary {
+    padding-right: 130px;
+  }
+  .reader > .outlineRail[data-open="false"] {
+    display: none;
+  }
+  .reader > .outlineRail[data-open="true"] {
+    position: absolute;
+    z-index: 2;
+    right: 0;
+    top: 55px;
+    width: min(370px, 100%);
+    max-height: 74dvh;
+    background: var(--bg);
+    box-shadow: var(--shadow);
+    padding: 10px;
+    overflow: auto;
+    border: 1px solid var(--rule);
+    border-radius: 16px;
+  }
+  .reader:has(.companionToggle) .indexRail {
+    min-height: 56px;
+  }
+}
+
+.page[data-section="tutor"] {
+  max-width: 960px;
+}
+.page[data-section="tutor"] .studyTutor {
+  padding: clamp(16px, 3vw, 36px);
+  background:
+    linear-gradient(155deg, var(--tint), transparent 45%), var(--panel);
+  gap: 20px;
+}
+.page[data-section="tutor"] .tutorPromptChips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 12px;
+}
+.page[data-section="tutor"] .tutorPromptChips button {
+  padding: 18px;
+  font-size: 15px;
+  text-align: left;
+  line-height: 1.5;
+  border-radius: 16px;
+}
+.page[data-section="tutor"] .tutorInputRow textarea {
+  font-size: 16px;
+  min-height: 78px;
+  padding: 15px;
+}
+.page[data-section="tutor"] .tutorAvatar {
+  width: 46px;
+  height: 46px;
+}
+.page[data-section="tutor"] .tutorIdentity h3 {
+  font-size: 20px !important;
+}
+.reader .conceptCheck button.chip {
+  white-space: normal;
+  text-align: left;
+  line-height: 1.45;
+  height: auto;
+  padding: 12px;
+}
+.reader .conceptCheck button.chip svg {
+  flex-shrink: 0;
+}

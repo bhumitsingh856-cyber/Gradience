@@ -11,12 +11,13 @@ import {
   isReg,
   isClass,
 } from "@/algorithms";
+
 export function Branch({
   node,
   x = 145,
   y = 18,
   dx = 59,
-  color = "#ffa954",
+  color = "var(--amber)",
 }: {
   node: TreeNode;
   x?: number;
@@ -33,8 +34,8 @@ export function Branch({
             <path
               d={"M" + x + " " + y + "L" + childX + " " + (y + 44)}
               stroke={color}
-              strokeOpacity=".8"
-              strokeWidth="1.5"
+              strokeOpacity=".75"
+              strokeWidth="1.7"
             />
             <Branch node={n} x={childX} y={y + 44} dx={dx / 2} color={color} />
           </g>
@@ -48,10 +49,10 @@ export function Branch({
         strokeWidth="2"
         fill={
           node.children
-            ? "#422c20"
+            ? "var(--panel)"
             : node.probability >= 0.5
               ? color
-              : "#432f23"
+              : "var(--layer)"
         }
       >
         <title>{node.split || node.rule}</title>
@@ -59,11 +60,12 @@ export function Branch({
     </g>
   );
 }
+
 export function Preview({ id }: { id: Id }) {
   const c = preset(id),
     f = train(c, 35),
     r = evaluate(c, f),
-    colors = ["#f5a524", "#46b992", "#36d6b4", "#ffa954"],
+    colors = ["var(--accent)", "var(--cyan)", "var(--green)", "var(--amber)"],
     color =
       colors[
         id === "logistic" ? 1 : id === "tree" ? 3 : id === "kmeans" ? 2 : 0
@@ -72,7 +74,7 @@ export function Preview({ id }: { id: Id }) {
     y = (a: number) => +(67 - a * 14).toFixed(5);
   const line = Array.from({ length: 100 }, (_, i) => i / 10 - 5);
   return (
-    <svg viewBox="0 0 290 134" className="preview" aria-hidden>
+    <svg viewBox="0 0 290 134" className="preview" aria-hidden="true">
       {id === "tree" ? (
         <Branch node={tree(c.data, 2)} color={color} />
       ) : (
@@ -80,7 +82,7 @@ export function Preview({ id }: { id: Id }) {
           {id === "logistic" && (
             <path
               stroke={color}
-              strokeWidth="2"
+              strokeWidth="2.2"
               strokeDasharray="5 4"
               d={
                 "M" +
@@ -95,7 +97,7 @@ export function Preview({ id }: { id: Id }) {
             <polyline
               fill="none"
               stroke={color}
-              strokeWidth="2.6"
+              strokeWidth="2.8"
               points={line
                 .map((a) => x(a) + "," + y(r.predict({ x: a, y: 0 })))
                 .join(" ")}
@@ -106,23 +108,25 @@ export function Preview({ id }: { id: Id }) {
               key={i}
               cx={x(p.x)}
               cy={y(p.y)}
-              r={isReg(id) ? 3.6 : 2.9}
+              r={isReg(id) ? 3.8 : 3.1}
               fill={
                 isClass(id)
                   ? p.c
-                    ? "#f8b649"
-                    : "#4bc39c"
+                    ? "var(--amber)"
+                    : "var(--cyan)"
                   : id === "kmeans"
-                    ? ["#31d9af", "#efb455", "#d98c7f"][r.predictions[i]]
+                    ? ["var(--cyan)", "var(--amber)", "var(--accent)"][
+                        r.predictions[i]
+                      ]
                     : color
               }
-              opacity=".9"
+              opacity=".92"
             />
           ))}
           {f.centers.map((p, i) => (
             <path
               key={i}
-              stroke="white"
+              stroke="var(--ink)"
               strokeWidth="2.5"
               d={
                 "M" + (x(p.x) - 5) + " " + (y(p.y) - 5) + "l10 10m0 -10l-10 10"
@@ -134,20 +138,26 @@ export function Preview({ id }: { id: Id }) {
     </svg>
   );
 }
+
 export function Cards({ items }: { items: Id[] }) {
   return (
     <div className="cards">
       {items.map((id, i) => (
         <Link key={id} href={"/learn/" + id} className={"card " + id}>
-          <span className="serial">{String(i + 1).padStart(2, "0")}</span>
-          <Preview id={id} />
-          <div>
-            <small>{registry[id][1]}</small>
-            <h3>{registry[id][0]}</h3>
-            <p>{registry[id][3]}</p>
+          <div className="cardTop">
+            <span className="serial">
+              {String(i + 1).padStart(2, "0")} · {registry[id][1]}
+            </span>
+            <span className="level">{registry[id][4]}</span>
           </div>
-          <span className="level">{registry[id][4]}</span>
-          <ArrowUpRight size={19} />
+          <Preview id={id} />
+          <div className="row" style={{ alignItems: "flex-start" }}>
+            <div className="grow">
+              <h3>{registry[id][0]}</h3>
+              <p>{registry[id][3]}</p>
+            </div>
+            <ArrowUpRight size={18} style={{ color: "var(--muted)" }} />
+          </div>
         </Link>
       ))}
     </div>

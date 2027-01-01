@@ -1,7 +1,17 @@
 "use client";
 import { useState } from "react";
+import {
+  BookOpen,
+  Code2,
+  ExternalLink,
+  FileText,
+  FlaskConical,
+  Play,
+  X,
+} from "lucide-react";
 import { reading } from "@/content/reading";
 import { course } from "@/content/fundamentals/course";
+
 const further = [
   "https://xgboost.readthedocs.io/en/stable/tutorials/model.html",
   "https://lightgbm.readthedocs.io/en/latest/Features.html",
@@ -220,45 +230,92 @@ function ml(id: string) {
     return [guide(2), guide(3), guide(6)];
   return [reading.GD, guide(0), guide(8)];
 }
+
+function ResourceTypeIcon({ type }: { type: string }) {
+  if (type === "Video" || type === "Playlist") return <Play size={16} />;
+  if (type === "Paper") return <FileText size={16} />;
+  if (type === "Interactive lab") return <FlaskConical size={16} />;
+  if (type === "Tutorial" || type === "Reference" || type === "Recipe")
+    return <Code2 size={16} />;
+  return <BookOpen size={16} />;
+}
+
 export function Resources({ id, topics }: { id: string; topics?: string[] }) {
   const [video, watch] = useState("");
   const items = topics ? topics.map((k) => reading[k]) : ml(id);
+
   return (
     <section className="further" id="references">
-      <h3>Further learning</h3>
-      {items.map(([author, type, title, why, url], i) => (
-        <div key={url}>
-          {i < 2 && <h4>{i ? "Explore further" : "Start here"}</h4>}
-          <a href={url} target="_blank" rel="noreferrer">
-            {title} ↗
-            <small>
-              {author} · {type}
-            </small>
-          </a>
-          {why !== title && <p>{why}</p>}
-          {type === "Video" && (
-            <>
-              <button
-                className="btn outlineBtn"
-                onClick={() => watch(video === url ? "" : url)}
-              >
-                {video === url ? "Close video" : "Watch here"}
-              </button>
-              {video === url && (
-                <iframe
-                  title={title}
-                  loading="lazy"
-                  allowFullScreen
-                  src={
-                    "https://www.youtube-nocookie.com/embed/" +
-                    new URL(url).searchParams.get("v")
-                  }
-                />
+      <div>
+        <span className="eyebrow">Curated Resources</span>
+        <h3 style={{ marginTop: "4px" }}>Further learning &amp; references</h3>
+      </div>
+      <div className="resourceGrid">
+        {items.map(([author, type, title, why, url], i) => {
+          const media =
+            ["Video", "Playlist"].includes(type) &&
+            /^https:\/\/(www\.)?youtube\.com\//.test(url)
+              ? new URL(url).searchParams
+              : null;
+          const videoId = media?.get("v"),
+            playlist = media?.get("list");
+          const embed = videoId
+            ? encodeURIComponent(videoId)
+            : playlist
+              ? "videoseries"
+              : "";
+          return (
+            <div className="resourceCard" key={url}>
+              <div className="resourceCardHead">
+                <div className="resourceIcon">
+                  <ResourceTypeIcon type={type} />
+                </div>
+                <div className="grow">
+                  <span className="metaPill">
+                    {i === 0 ? "Recommended" : "Deepen"} · {type}
+                  </span>
+                </div>
+              </div>
+              <a href={url} target="_blank" rel="noreferrer">
+                {title} <ExternalLink size={13} style={{ display: "inline" }} />
+              </a>
+              <small style={{ marginTop: "-6px" }}>{author}</small>
+              {why !== title && <p>{why}</p>}
+              {embed && (
+                <div
+                  className="stack"
+                  style={{ gap: "8px", marginTop: "auto" }}
+                >
+                  <button
+                    type="button"
+                    className="btn outlineBtn"
+                    aria-expanded={video === url}
+                    onClick={() => watch(video === url ? "" : url)}
+                  >
+                    {video === url ? (
+                      <>
+                        <X size={15} /> Close video
+                      </>
+                    ) : (
+                      <>
+                        <Play size={15} /> Watch here
+                      </>
+                    )}
+                  </button>
+                  {video === url && (
+                    <iframe
+                      title={title}
+                      loading="lazy"
+                      allowFullScreen
+                      src={`https://www.youtube-nocookie.com/embed/${embed}${playlist ? "?list=" + encodeURIComponent(playlist) : ""}`}
+                    />
+                  )}
+                </div>
               )}
-            </>
-          )}
-        </div>
-      ))}
+            </div>
+          );
+        })}
+      </div>
     </section>
   );
 }

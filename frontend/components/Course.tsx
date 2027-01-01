@@ -12,11 +12,30 @@ import {
   useMemo,
   type ReactNode,
 } from "react";
+import {
+  BookOpen,
+  Bookmark,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Code2,
+  FlaskConical,
+  HelpCircle,
+  Link2,
+  Sigma,
+  Sparkles,
+  Wrench,
+} from "lucide-react";
 import { course, tracks } from "@/content/fundamentals/course";
 import { Demo } from "./Demo";
 import { Resources } from "./Resources";
-import { download, mark, useLocal } from "@/lib/local";
+import { download, mark, list, useLocal } from "@/lib/local";
 import { deep, groups as deepTracks } from "@/content/deep/path";
+import { ArchDiagram } from "./diagrams/ArchDiagram";
+import { CnnPlayground } from "./CnnPlayground";
+export { Curriculum } from "./Curriculum";
+
 const Tutor = lazy(() => import("./playground/Tutor"));
 const TranslationLab = lazy(() =>
   import("./GateLab").then((m) => ({ default: m.TranslationLab })),
@@ -33,122 +52,53 @@ const chapters = Object.fromEntries(
     lazy(() => import(`../content/fundamentals/${l.id}.mdx`)),
   ]),
 );
-const labs: Record<string, string[]> = {
-  "Supervised learning": [
-    "linear",
-    "polynomial",
-    "ridge",
-    "lasso",
-    "logistic",
-    "knn",
-    "tree",
-    "bayes",
-  ],
-  "Unsupervised learning": ["kmeans", "dbscan", "pca"],
-  "Model evaluation and optimization": ["descent"],
-};
-export function Curriculum({
-  only,
-  dl = false,
-}: {
-  only?: string;
-  dl?: boolean;
-}) {
-  const base = dl ? "/deep/" : "/course/";
-  const paths = dl ? deepTracks : tracks;
-  const done = useLocal(dl ? "deep" : "course").split(",");
-  const anchors = dl
-    ? [0, 1, 9, 2, 3, 10, 4, 5, 6, 11, 7, 8]
-    : [0, 1, 2, 4, 5, 3, 6];
-  const groups = paths.filter((g) => !only || g.title === only);
-  const path = groups.flatMap((g) => g.lessons.map((l) => l.id));
-  const count = path.filter((id) => done.includes(id)).length;
-  return (
-    <section className="courseList journey">
-      <div className="sectionhead">
-        <h2>
-          {only
-            ? "Path progress"
-            : dl
-              ? "Deep learning roadmap"
-              : "Machine learning roadmap"}
-        </h2>
-        <code>
-          {count} of {path.length} practiced
-        </code>
-      </div>
-      <progress max={path.length} value={count} aria-label="Concept progress" />
-      {!only && (
-        <div className="row flex-wrap">
-          {groups.map((g, j) => (
-            <Link key={g.title} className="chip" href={"#track-" + anchors[j]}>
-              {g.title}
-            </Link>
-          ))}
-        </div>
-      )}
-      {groups.map((g, j) => (
-        <section
-          key={g.title}
-          className="courseList"
-          id={"track-" + anchors[j]}
-        >
-          <div className="sectionhead mt-8">
-            <h3>
-              <code>{String(j + 1).padStart(2, "0")}　</code>
-              {g.title}
-            </h3>
-            <small>
-              {g.level} · {g.lessons.filter((l) => done.includes(l.id)).length}/
-              {g.lessons.length}
-            </small>
-          </div>
-          {j > 0 && (
-            <p className="muted">
-              Builds on{" "}
-              <a href={"#track-" + anchors[j - 1]}>{groups[j - 1].title}</a>
-            </p>
-          )}
-          {g.title === "Ensemble learning" && !only && (
-            <Link href="/ensembles">
-              <span>↗</span>
-              <strong>Open the ensemble path</strong>
-            </Link>
-          )}
-          {!dl && labs[g.title] && (
-            <div className="row flex-wrap mt-4">
-              <small>Algorithm workspaces</small>
-              {labs[g.title].map((id) => (
-                <Link key={id} prefetch={false} href={"/learn/" + id}>
-                  {registry[id as Id][0]}
-                </Link>
-              ))}
-            </div>
-          )}
-          {g.lessons.map((l, i) => (
-            <div key={l.id} className="courseList">
-              {l.chapter !== g.lessons[i - 1]?.chapter && (
-                <h4 className="mt-6 mb-2">{l.chapter}</h4>
-              )}
-              <Link prefetch={false} href={base + l.id} key={l.id}>
-                <code>
-                  {done.includes(l.id) ? "✓" : String(i + 1).padStart(2, "0")}
-                </code>
-                <div>
-                  <strong>{l.title}</strong>
-                  <p>{l.goal}</p>
-                </div>
-                <small>
-                  {dl ? "PyTorch" : l.native ? "Local Python" : "Interactive"} →
-                </small>
-              </Link>
-            </div>
-          ))}
-        </section>
-      ))}
-    </section>
-  );
-}
+
+const diagramLessons = new Set([
+  "lenet",
+  "cnn",
+  "conv",
+  "pool",
+  "alex",
+  "vgg",
+  "inception",
+  "resnet",
+  "skip",
+  "densenet",
+  "mobile",
+  "efficientnet",
+  "grouped",
+  "transposed",
+  "dimensions",
+  "neuron",
+  "dense",
+  "mlp",
+  "forward",
+  "backprop",
+  "rnn",
+  "bptt",
+  "stacked",
+  "lstm",
+  "gru",
+  "bidirectional",
+  "seq2seq",
+  "embedding",
+  "qkv",
+  "attention",
+  "heads",
+  "mask",
+  "crossattention",
+  "transformer",
+  "bert",
+  "gpt",
+  "vit",
+  "transfer",
+  "ae",
+  "denoise",
+  "vae",
+  "gan",
+  "diffusion",
+]);
+
 export default function Lesson({ i, dl = false }: { i: number; dl?: boolean }) {
   const path = dl ? deep : course,
     base = dl ? "/deep/" : "/course/",
@@ -160,11 +110,23 @@ export default function Lesson({ i, dl = false }: { i: number; dl?: boolean }) {
   const group = (dl ? deepTracks : tracks).find((g) =>
     g.lessons.some((a) => a.id === l.id),
   )!;
-  const [ask, show] = useState(false),
-    [edited, edit] = useState<string | null>(null);
+  const lessonNum = group.lessons.findIndex((a) => a.id === l.id) + 1;
+
+  const [ask, show] = useState(l.id === "lenet"),
+    [edited, edit] = useState<string | null>(null),
+    [copiedLink, setCopiedLink] = useState(false);
   const sim = dl ? deep[i].sim : "";
   const [source, setSource] = useState("");
   const [program, open] = useState("");
+
+  const starred = list(useLocal("stars")).includes(l.id as Id);
+  const readKey = base + l.id;
+  const hasRead = useLocal("readLessons").split(",").includes(readKey);
+  const practiced = useLocal(dl ? "deep" : "course")
+    .split(",")
+    .filter(Boolean)
+    .includes(l.id);
+
   const components = useMemo(() => {
     const ready = (node: HTMLPreElement | null) => {
       if (node) setSource(node.textContent || "");
@@ -173,6 +135,8 @@ export default function Lesson({ i, dl = false }: { i: number; dl?: boolean }) {
       ConceptCheck,
       GateLab,
       TranslationLab,
+      ArchDiagram,
+      CnnPlayground,
       Demo: () => (
         <div id="simulation">
           {sim ? <DeepLab id={l.id} sim={sim} /> : <Demo id={l.id} />}
@@ -190,84 +154,250 @@ export default function Lesson({ i, dl = false }: { i: number; dl?: boolean }) {
       ),
     };
   }, [l.id, sim]);
+
   const [answer, set] = useState(""),
     [feedback, say] = useState("");
+
+  const showAutoDiagram = dl && diagramLessons.has(l.id) && l.id !== "lenet";
+  const showCnnExplorer = dl && (l.id === "conv" || l.id === "cnn");
+
   return (
-    <main className="wrap page reader">
+    <main className="wrap page reader" data-lesson={l.id}>
       <Index dl={dl} id={l.id} />
-      <Outline next={next?.title} href={next && base + next.id}>
-        <div id="mentor" className="stack">
-          <button
-            className="btn outlineBtn"
-            aria-expanded={ask}
-            onClick={() => show(!ask)}
-          >
-            {ask ? "Close tutor" : "Ask about this lesson"}
-          </button>
-          {ask && (
-            <Suspense fallback={<p>Opening tutor…</p>}>
-              <Tutor
-                lesson={l.title}
-                chapter={l.id}
-                track={dl ? "deep" : "fundamentals"}
-              />
-            </Suspense>
+
+      <Outline
+        next={next?.title}
+        href={next && base + next.id}
+        topics={dl ? deep[i].refs : undefined}
+      >
+        <div id="mentor" className="railCard stack" style={{ gap: "10px" }}>
+          {!ask ? (
+            <>
+              <div className="row" style={{ justifyContent: "space-between" }}>
+                <div className="row" style={{ gap: "7px" }}>
+                  <Sparkles size={16} style={{ color: "var(--accent)" }} />
+                  <strong style={{ fontSize: "14px" }}>AI Tutor</strong>
+                </div>
+                <span className="metaPill" style={{ fontSize: "10.5px" }}>
+                  Lesson context
+                </span>
+              </div>
+              <p style={{ margin: 0, fontSize: "12.5px" }}>
+                Ask about {l.title} or walk through the calculation
+                step-by-step.
+              </p>
+              <button
+                className="btn outlineBtn"
+                aria-expanded={ask}
+                onClick={() => show(true)}
+              >
+                Ask about this lesson
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                className="btn outlineBtn"
+                aria-expanded={ask}
+                onClick={() => show(false)}
+              >
+                Close tutor
+              </button>
+              <Suspense fallback={<p>Opening tutor…</p>}>
+                <Tutor
+                  lesson={l.title}
+                  chapter={l.id}
+                  track={dl ? "deep" : "fundamentals"}
+                />
+              </Suspense>
+            </>
           )}
         </div>
       </Outline>
+
       <article className="prose">
-        <small>
-          <Link href={home}>{dl ? "Deep Learning" : "Machine Learning"}</Link>
-          　/　{group.title}　/　{l.chapter}　/　{group.level}　·　
-          {group.lessons.findIndex((a) => a.id === l.id) + 1} of{" "}
-          {group.lessons.length}
-        </small>
-        <h1>{l.title}</h1>
-        <blockquote id="intuition">
-          {l.goal}{" "}
-          {!prev && dl
-            ? "Prerequisites · Basic arithmetic and Python lists"
-            : prev && (
-                <>
-                  Builds on <Link href={base + prev.id}>{prev.title}</Link>.
-                </>
+        <div className="lessonHeader">
+          <div className="lessonBreadcrumb">
+            <Link href={home}>{dl ? "Deep Learning" : "Machine Learning"}</Link>
+            <span>›</span>
+            <span>{group.title}</span>
+            <span>›</span>
+            <span>{l.id === "lenet" ? "LeNet-5" : l.chapter}</span>
+          </div>
+
+          <div className="lessonTitleRow">
+            <h1>{l.id === "lenet" ? "LeNet-5: The Pioneer CNN" : l.title}</h1>
+            <div className="row flex-wrap" style={{ gap: "6px" }}>
+              <button
+                type="button"
+                className="icon"
+                aria-label="Bookmark lesson"
+                aria-pressed={starred}
+                title="Bookmark lesson"
+                onClick={() => mark("stars", l.id, true)}
+              >
+                <Bookmark
+                  size={16}
+                  fill={starred ? "currentColor" : "none"}
+                  style={{ color: starred ? "var(--amber)" : undefined }}
+                />
+              </button>
+              <button
+                type="button"
+                className="icon"
+                aria-label="Copy lesson link"
+                title={copiedLink ? "Link copied" : "Copy lesson link"}
+                onClick={() => {
+                  navigator.clipboard?.writeText(window.location.href);
+                  setCopiedLink(true);
+                  setTimeout(() => setCopiedLink(false), 1800);
+                }}
+              >
+                {copiedLink ? (
+                  <Check size={16} style={{ color: "var(--green)" }} />
+                ) : (
+                  <Link2 size={16} />
+                )}
+              </button>
+              {prev && (
+                <Link className="btn outlineBtn" href={base + prev.id}>
+                  <ChevronLeft size={15} /> Prev
+                </Link>
               )}
-        </blockquote>
-        <div className="sectionJumps">
-          <a href="#intuition">Learn</a>
-          <a href="#simulation">Playground</a>
-          <a href="#calculation">Mathematics</a>
-          <a href="#implementation">Implementation</a>
-          <a href={dl ? "#reasoning" : "#assessment"}>Practice</a>
-          <a href="#references">Resources</a>
+              {next && (
+                <Link className="btn primary" href={base + next.id}>
+                  Next <ChevronRight size={15} />
+                </Link>
+              )}
+            </div>
+          </div>
+
+          <p style={{ margin: "10px 0 0", fontSize: "15.5px" }}>
+            {l.goal}{" "}
+            {!prev && dl ? (
+              <span>Prerequisites: basic arithmetic and Python lists.</span>
+            ) : (
+              prev && (
+                <span>
+                  Builds on <Link href={base + prev.id}>{prev.title}</Link>.
+                </span>
+              )
+            )}
+          </p>
+
+          <div className="lessonMetaRow">
+            <span className="metaPill violet">{group.title}</span>
+            <span className="metaPill cyan">
+              {dl
+                ? diagramLessons.has(l.id)
+                  ? "Architecture"
+                  : "Deep Learning"
+                : "ML Concept"}
+            </span>
+            <span
+              className={`metaPill ${
+                group.level === "Beginner"
+                  ? "green"
+                  : group.level === "Intermediate"
+                    ? "cyan"
+                    : "amber"
+              }`}
+            >
+              {group.level}
+            </span>
+            {practiced && (
+              <span className="metaPill green">
+                <Check size={12} /> Practiced
+              </span>
+            )}
+            <span
+              className="row"
+              style={{
+                marginLeft: "auto",
+                fontSize: "12.5px",
+                color: "var(--muted)",
+                gap: "12px",
+              }}
+            >
+              <span className="row" style={{ gap: "5px" }}>
+                <Clock size={13} /> ~{dl ? 20 : 15} min
+              </span>
+              <span>
+                Lesson {lessonNum} of {group.lessons.length}
+              </span>
+            </span>
+          </div>
+
+          <div className="sectionJumps" id="intuition">
+            <a href="#intuition">
+              <BookOpen size={14} /> Learn
+            </a>
+            <a href="#simulation">
+              <FlaskConical size={14} /> Visual Walkthrough
+            </a>
+            <a href="#calculation">
+              <Sigma size={14} /> Mathematics
+            </a>
+            <a href="#implementation">
+              <Code2 size={14} /> Implementation
+            </a>
+            <a href={dl ? "#reasoning" : "#assessment"}>
+              <HelpCircle size={14} /> Practice
+            </a>
+            <a href="#references">
+              <Wrench size={14} /> Resources
+            </a>
+          </div>
         </div>
+
+        {showAutoDiagram && <ArchDiagram name={l.id} />}
+        {showCnnExplorer && <CnnPlayground />}
+
         <Suspense fallback={<p role="status">Opening lesson…</p>}>
           <Article components={components} />
         </Suspense>
+
         {dl && (
-          <>
-            <button
-              className="btn primary"
-              disabled={!source}
-              onClick={() =>
-                open(program ? "" : source.split("# PyTorch example")[0].trim())
-              }
-            >
-              {program
-                ? "Close Python lab"
-                : "Try the manual calculation in Python"}
-            </button>
+          <div className="stack" style={{ marginTop: "18px", gap: "12px" }}>
+            <div className="row flex-wrap">
+              <button
+                className="btn primary"
+                disabled={!source}
+                onClick={() =>
+                  open(
+                    program ? "" : source.split("# PyTorch example")[0].trim(),
+                  )
+                }
+              >
+                {program
+                  ? "Close Python lab"
+                  : "Try the manual calculation in Python"}
+              </button>
+              <button
+                type="button"
+                className="btn outlineBtn"
+                disabled={!source}
+                onClick={() => download(l.id + "_lesson.py", edited ?? source)}
+              >
+                Download PyTorch script
+              </button>
+            </div>
             {program && (
               <Suspense fallback={<p>Preparing Python…</p>}>
                 <Code snippet={program} lesson={"deep-" + l.id} />
               </Suspense>
             )}
-            <details className="box">
-              <summary>Edit the PyTorch script</summary>
-              <p>
-                Install torch in a local Python environment. Edit here, download
-                and run with Python. The browser simulation uses a separate
-                teaching model.
+            <details className="box" style={{ padding: "14px 18px" }}>
+              <summary>Edit the PyTorch script (local execution)</summary>
+              <p style={{ fontSize: "13.5px" }}>
+                Browser Python executes NumPy &amp; arithmetic. For full PyTorch
+                models, edit below, download, and run locally with{" "}
+                <code>
+                  uv run --with torch{" "}
+                  {l.id === "lenet" ? "--with torchvision " : ""}python {l.id}
+                  _lesson.py
+                </code>
+                .
               </p>
               <textarea
                 aria-label="PyTorch script"
@@ -277,29 +407,40 @@ export default function Lesson({ i, dl = false }: { i: number; dl?: boolean }) {
                 className="w-full font-mono"
               />
             </details>
-          </>
+          </div>
         )}
-        {l.native ? (
-          <button
-            className="btn outlineBtn"
-            disabled={!source}
-            onClick={() => download(l.id + "_lesson.py", edited ?? source)}
-          >
-            Download Python script
-          </button>
-        ) : program ? (
-          <Suspense fallback={<p>Preparing Python…</p>}>
-            <Code snippet={program} lesson={l.id} />
-          </Suspense>
-        ) : (
-          <button
-            className="btn outlineBtn"
-            disabled={!source}
-            onClick={() => open(source)}
-          >
-            Edit and run this example
-          </button>
-        )}
+
+        {!dl &&
+          (l.native ? (
+            <button
+              className="btn outlineBtn"
+              disabled={!source}
+              onClick={() => download(l.id + "_lesson.py", edited ?? source)}
+            >
+              Download Python script
+            </button>
+          ) : program ? (
+            <Suspense fallback={<p>Preparing Python…</p>}>
+              <Code snippet={program} lesson={l.id} />
+            </Suspense>
+          ) : (
+            <button
+              className="btn outlineBtn"
+              disabled={!source}
+              onClick={() => open(source)}
+            >
+              Edit and run this example
+            </button>
+          ))}
+
+        <button
+          type="button"
+          className="btn outlineBtn"
+          aria-pressed={hasRead}
+          onClick={() => mark("readLessons", readKey, true)}
+        >
+          {hasRead ? "✓ Read · Undo" : "Mark as read"}
+        </button>
         <h2 id="knowledge-check">Check your understanding</h2>
         <form
           id="assessment"
@@ -312,45 +453,82 @@ export default function Lesson({ i, dl = false }: { i: number; dl?: boolean }) {
             say((ok ? "Correct. " : "Try again. ") + l.hint);
           }}
         >
-          <label className="stack">
-            {l.question}
+          <label className="stack" style={{ gap: "8px" }}>
+            <strong style={{ fontSize: "15.5px" }}>{l.question}</strong>
             <input
               required
               type="number"
               step="any"
+              placeholder="Enter numeric answer…"
               value={answer}
               onChange={(e) => set(e.target.value)}
             />
           </label>
           <button className="btn primary">Check answer</button>
-          <span role="status">{feedback}</span>
-        </form>
-        {!dl && (
-          <Link
-            className="link"
-            href={
-              (course.some((v) => v.id === l.algorithm)
-                ? "/course/"
-                : "/learn/") + l.algorithm
-            }
-          >
-            Explore the related lesson →
-          </Link>
-        )}
-        {["forest-lab", "gradient-boost", "kernel"].includes(l.id) && (
-          <Link className="link" href="/advanced">
-            Open advanced labs →
-          </Link>
-        )}
-        <Resources id={l.id} topics={dl ? deep[i].refs : undefined} />
-        <div className="chapterEnd sectionhead">
-          {prev && <Link href={base + prev.id}>← {prev.title}</Link>}
-          {group.title === "Ensemble learning" ? (
-            <Link href="/ensembles">Ensemble path</Link>
-          ) : (
-            <Link href={home}>Curriculum</Link>
+          {feedback && (
+            <span
+              role="status"
+              style={{
+                fontSize: "14px",
+                color: feedback.startsWith("Correct.")
+                  ? "var(--green)"
+                  : "var(--amber)",
+                fontWeight: 600,
+              }}
+            >
+              {feedback}
+            </span>
           )}
-          {next && <Link href={base + next.id}>{next.title} →</Link>}
+        </form>
+
+        {!dl && (
+          <div
+            className="row flex-wrap"
+            style={{ gap: "16px", marginTop: "14px" }}
+          >
+            <Link
+              className="link"
+              href={
+                (course.some((v) => v.id === l.algorithm)
+                  ? "/course/"
+                  : "/learn/") + l.algorithm
+              }
+            >
+              Explore the related lesson (
+              {registry[l.algorithm as Id]?.[0] || l.algorithm}) →
+            </Link>
+            {["forest-lab", "gradient-boost", "kernel"].includes(l.id) && (
+              <Link className="link" href="/advanced">
+                Open advanced labs →
+              </Link>
+            )}
+          </div>
+        )}
+
+        <Resources id={l.id} topics={dl ? deep[i].refs : undefined} />
+
+        <div className="chapterEnd sectionhead">
+          {prev ? (
+            <Link href={base + prev.id} className="btn outlineBtn">
+              ← {prev.title}
+            </Link>
+          ) : (
+            <span />
+          )}
+          {group.title === "Ensemble learning" ? (
+            <Link href="/ensembles" className="link">
+              Ensemble path
+            </Link>
+          ) : (
+            <Link href={home} className="link">
+              Curriculum
+            </Link>
+          )}
+          {next && (
+            <Link href={base + next.id} className="btn primary">
+              {next.title} →
+            </Link>
+          )}
         </div>
       </article>
     </main>
@@ -371,8 +549,8 @@ function PythonText({ source }: { source: string }) {
               color: t.startsWith("#")
                 ? "var(--muted)"
                 : /^[a-z]/i.test(t)
-                  ? "var(--copper)"
-                  : "var(--green)",
+                  ? "var(--amber-text)"
+                  : "var(--cyan-text)",
             }}
           >
             {t}

@@ -51,13 +51,13 @@ const knobs: Record<
   noise: ["Noise estimate error", -1, 1, 0.05, 0.15],
 };
 const colors = [
-  "var(--green)",
+  "var(--cyan)",
   "var(--accent)",
-  "var(--link)",
-  "#e87884",
-  "#bf91ff",
-  "#97b45a",
-  "#cf849c",
+  "var(--amber)",
+  "var(--green)",
+  "#fb7185",
+  "#a78bfa",
+  "#38bdf8",
 ];
 function Plot({ f }: { f: Frame }) {
   const { layers, links, lines, active } = f;

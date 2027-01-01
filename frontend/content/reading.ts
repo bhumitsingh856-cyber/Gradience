@@ -1,4 +1,11 @@
 export const reading: Record<string, string[]> = {
+  LeNet: [
+    "LeCun, Bottou, Bengio and Haffner",
+    "Paper",
+    "Gradient-Based Learning Applied to Document Recognition",
+    "Use Figure 2 and Table I to check the C3 connections against the modern implementation.",
+    "https://gwern.net/doc/ai/nn/cnn/1998-lecun.pdf#page=8",
+  ],
   Adam: [
     "Kingma and Ba",
     "Paper",

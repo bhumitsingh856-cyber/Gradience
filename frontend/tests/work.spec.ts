@@ -258,7 +258,9 @@ test("dashboard and roadmap use local activity", async ({ page }) => {
   await page.goto("/learn/knn");
   await page.getByRole("button", { name: "Mark complete" }).click();
   await page.goto("/dashboard");
-  await expect(page.getByText(/1 of 12 lessons completed/)).toBeVisible();
+  await expect(
+    page.getByText(/1 of 12 algorithm workspaces completed/),
+  ).toBeVisible();
 });
 test("divergence can be undone without losing the current data", async ({
   page,
@@ -454,9 +456,9 @@ test("deep lessons step and grade independently on mobile", async ({
 test("DL network controls and opt-in media", async ({ page }) => {
   await page.goto("/deep/mlp");
   await page.getByLabel("Hidden layers value").fill("3");
-  await expect(page.locator("figure circle")).toHaveCount(12);
+  await expect(page.locator(".dlLab circle")).toHaveCount(12);
   await page.getByRole("button", { name: "Play", exact: true }).click();
-  await expect(page.locator("figure")).toContainText("step 1 /");
+  await expect(page.locator(".dlLab")).toContainText("step 1 /");
   await page.getByRole("button", { name: "Pause", exact: true }).click();
   await page.getByText("Ask about this lesson").click();
   await expect(page.getByText(/Ask about ANN/)).toBeVisible();
@@ -559,6 +561,15 @@ test("tutor suggestions keep lesson drafts separate", async ({ page }) => {
 test("chapter navigation and learned gates", async ({ page }) => {
   await page.goto("/deep");
   await expect(page.locator(".journey>section")).toHaveCount(12);
+  await page
+    .locator(".journeyModuleHeader")
+    .filter({
+      has: page.getByRole("heading", {
+        name: "Recurrent and sequence models",
+        exact: true,
+      }),
+    })
+    .click();
   await page.locator(".journey a[href='/deep/lstm']").click();
   await expect(page.locator(".katex-mathml").first()).toHaveCSS(
     "position",
@@ -581,5 +592,54 @@ test("chapter navigation and learned gates", async ({ page }) => {
   await expect(page.locator(".dlLab")).toContainText("2.9");
   await page.goto("/roadmap");
   await expect(page.locator(".journey>section")).toHaveCount(7);
+  await page
+    .locator(".journeyModuleHeader")
+    .evaluateAll((buttons) =>
+      buttons.forEach((button) => (button as HTMLButtonElement).click()),
+    );
   await expect(page.locator(".journey a[href='/learn/linear']")).toBeVisible();
+});
+
+test("studio landscape and lesson companion", async ({ page }) => {
+  await page.goto("/");
+  const plot = page.locator(".landscape");
+  await plot.hover();
+  await plot.getByLabel("Next step").click();
+  await expect(plot.locator(".readout")).toContainText("Step 15");
+  await plot.getByLabel("Reset descent").click();
+  await expect(plot.locator(".readout")).toContainText("Step 0");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/deep/lenet");
+  await expect(page.locator(".archDiagramCanvas")).toBeVisible();
+  await page.getByRole("button", { name: "Tutor & outline" }).click();
+  await page.getByRole("button", { name: "Why use pooling layers?" }).click();
+  await expect(page.getByLabel("Question", { exact: true })).toHaveValue(
+    "Why use pooling layers?",
+  );
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".outlineRail")).toBeHidden();
+  await page.getByLabel("Bookmark lesson").click();
+  await page.getByRole("button", { name: "Mark as read" }).click();
+  await page.reload();
+  await expect(page.getByLabel("Bookmark lesson")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByText("✓ Read · Undo")).toBeVisible();
+  await expect(page.locator(".railProgress")).toContainText("0%");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+});
+
+test("mistakes stay in My Learning until corrected", async ({ page }) => {
+  await page.goto("/deep/lenet");
+  await page.locator("#reasoning button.chip").nth(1).click();
+  await page.goto("/dashboard");
+  const retry = page.locator("a[href='/deep/lenet#reasoning']");
+  await retry.click();
+  await page.locator("#reasoning button.chip").first().click();
+  await page.goto("/dashboard");
+  await expect(page.getByText("1 concept checks solved")).toBeVisible();
+  await expect(retry).toHaveCount(0);
 });

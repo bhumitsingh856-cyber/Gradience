@@ -9,6 +9,7 @@ const withMdx = createMDX({
 export default withMdx({
   outputFileTracingRoot: process.cwd(),
   devIndicators: false,
+  allowedDevOrigins: ["127.0.0.1"],
   agentRules: false,
   experimental: { agentUpgrade: false },
   async headers() {

@@ -53,7 +53,7 @@ summary:hover {
   border-bottom: 2px solid transparent;
 }
 .tabs button[aria-pressed="true"] {
-  color: var(--accent);
+  color: var(--accent-text);
   border-color: var(--accent);
 }
 .tabs button:hover {
@@ -103,18 +103,20 @@ summary:hover {
   background: var(--accent);
 }
 .chip {
-  border-radius: 6px;
-  padding: 6px 10px;
+  border-radius: 9px;
+  padding: 6px 12px;
   border: 1px solid var(--border);
+  background: var(--panel);
   font-weight: 500;
 }
 .chip:hover {
   color: var(--ink);
+  border-color: var(--rule);
 }
 .chip[aria-pressed="true"],
 .icon[aria-pressed="true"] {
   background: var(--tint);
-  color: var(--accent);
+  color: var(--accent-text);
   border-color: var(--accent);
 }
 .tools {
@@ -178,7 +180,7 @@ summary:hover {
   display: block;
   font: 500 clamp(14px, 1.35vw, 21px) var(--mono);
   margin-top: 6px;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .range {
   display: grid;
@@ -192,7 +194,7 @@ summary:hover {
   width: 92px;
   padding: 5px;
   font: 13px var(--mono);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .range input[type="range"] {
   grid-column: 1/-1;
@@ -208,7 +210,7 @@ pre {
   white-space: pre-wrap;
   font: 13px/1.7 var(--mono);
   overflow-wrap: anywhere;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 pre {
   padding: 14px;

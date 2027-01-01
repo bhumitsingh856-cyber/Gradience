@@ -1,5 +1,19 @@
 # Gradience progress · 1 January 2027
 
+## Homepage descent direction
+
+Moved the loss and step display above the controls. Chrome checks at 320, 390, 820, 1280 and 1920 px showed at least 13 px of clearance.
+
+The preview and first playback now descend from the left purple peak. Verified Chrome playback from step 0, monotonic loss at all 18 slider rates and 34 passing frontend tests. Screenshot in frontend/.cache/left.png.
+
+## Gradience 2.0 Studio · 1 January 2027
+
+- Read the redesign brief and compared both WebPs and the three enlarged references with local Chrome renders. Reworked the hero composition, interactive descent surface, course art, module timelines, navigation and three-region study workspace. On touch devices the tutor and outline open from the lesson header. Desktop landscape controls appear on hover or keyboard focus.
+- Replaced generic diagram fallbacks with worked flows. Updated LeNet-5 with a hand-drawn digit, historical connectivity, 60,000 learned parameters and 840 fixed values, the original paper, plus a modern local torchvision MNIST training loop. Added lesson-specific tutor suggestions, KaTeX and table rendering, playlist URL support, explicit reading state and a retry list for missed conceptual checks. Numeric practice still has its own progress record.
+- Local verification passed production Webpack build with TypeScript, ESLint, 34 Vitest tests, 28 backend tests and Ruff. Eight targeted Chrome workflows passed including an axe check on the network lesson, opt-in media, guest tutor drafts, navigation, mobile drawer, reading, bookmarks, retries and descent. The full browser suite was not run. All 50 URLs in content/reading.ts returned HTTP 200. Playback and metadata across every provider remain unverified. The local LeNet example compiled and passed a forward and backward pass with 61,706 modern parameters. Full MNIST training was not run.
+- [Local screenshot gallery](frontend/.cache/studio.html) includes 24 production captures of home, DL overview, LeNet and convolution in both themes at 1440, 820 and 390 pixels. No page-level overflow in these measurements. Wide diagrams scroll internally. Chrome script/task samples in frontend/.cache/studio-final-metrics.log include cold desktop home 387/1553 ms and LeNet 227/977 ms. Single samples under concurrent testing are not isolated benchmarks. Further cold-load profiling is warranted.
+- Remaining work includes deeper individual architecture walkthroughs, independent resource and player checks throughout both tracks, broader accessibility and regression coverage and live authenticated AI verification. Existing database and indexing dependencies remain unresolved. No external indexing or deployment performed.
+
 ## Curriculum audit and revision · 1 January 2027
 
 - Baseline audit found 42 ML concepts, 12 separate algorithm workspaces and 66 DL lessons in nine broad groups. Optimization combined four adaptive rules in a single comparison. Architecture pages combined AlexNet with VGG, ResNet with DenseNet and MobileNet with EfficientNet. LSTM started with fixed gates. The Transformer demonstration stopped at a residual block. Lesson completion assessed arithmetic only.

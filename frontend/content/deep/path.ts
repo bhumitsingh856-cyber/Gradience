@@ -339,7 +339,7 @@ const lessons = [
     id: "lenet",
     title: "LeNet, channels and classification heads",
     sim: "lenet",
-    refs: ["CNN", "Vision"],
+    refs: ["LeNet","CNN", "Vision"],
     question: "How many values in six 14 by 14 maps?",
     answer: "1176",
     hint: "A 32-wide input through an unpadded 5-wide filter becomes 28, then pooling halves it to 14.",

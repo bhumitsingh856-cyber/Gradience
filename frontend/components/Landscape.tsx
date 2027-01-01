@@ -11,17 +11,20 @@ import {
 import { gsap } from "gsap";
 import { Icon } from "@/components/ui";
 import { land, trail, paint } from "@/components/visualization/landscape";
+
 export default function Landscape() {
   const canvas = useRef<HTMLCanvasElement>(null),
     [rate, setRate] = useState(0.06),
-    [index, setIndex] = useState(10),
+    [index, setIndex] = useState(14),
     [play, setPlay] = useState(false),
     [big, setBig] = useState(false),
     [angle, setAngle] = useState(0);
+  const preview = useRef(true);
   const drag = useRef<number | null>(null);
   const steps = useMemo(() => trail(rate), [rate]),
     i = Math.floor(index),
     p = steps[i];
+
   useEffect(() => {
     if (!play) return;
     const obj = { i: index },
@@ -47,6 +50,7 @@ export default function Landscape() {
     // The tween owns the fractional frame until paused.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [play, rate]);
+
   useEffect(() => {
     const el = canvas.current!;
     const draw = () =>
@@ -65,6 +69,7 @@ export default function Landscape() {
     });
     return () => observer.disconnect();
   }, [angle, index, steps]);
+
   useEffect(() => {
     const esc = (e: KeyboardEvent) => {
       if (e.key === "Escape") setBig(false);
@@ -72,20 +77,22 @@ export default function Landscape() {
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, []);
+
   const reset = () => {
     setPlay(false);
     setIndex(0);
     setAngle(0);
   };
+
   return (
-    <div className={"landscape " + (big ? "expanded" : "")}>
+    <div data-playing={play} className={"landscape " + (big ? "expanded" : "")}>
       <div className="landtitle row">
-        <small>Fig. 01</small>
-        <strong>Gradient descent</strong>
+        <small>Interactive Lab</small>
+        <strong>3D Loss Landscape</strong>
         <span className="grow" />
         <span className="live">
           <i />
-          Live
+          Live simulation
         </span>
         <Icon
           label={big ? "Exit fullscreen" : "Fullscreen"}
@@ -122,8 +129,11 @@ export default function Landscape() {
           onPointerUp={() => (drag.current = null)}
           onPointerCancel={() => (drag.current = null)}
         />
+        <div className="lossBadge" aria-hidden="true">
+          ℒ(θ)
+        </div>
         <div className="readout">
-          Loss <b>{land(p.x, p.y).toFixed(4)}</b>　　 Step <b>{i}</b>
+          Loss <b>{land(p.x, p.y).toFixed(4)}</b> · Step <b>{i}</b>
         </div>
       </div>
       <div className="row transport">
@@ -131,7 +141,8 @@ export default function Landscape() {
           aria-label={play ? "Pause descent" : "Run descent"}
           className="run"
           onClick={() => {
-            if (i === steps.length - 1) setIndex(0);
+            if (preview.current || i === steps.length - 1) setIndex(0);
+            preview.current = false;
             setPlay(!play);
           }}
         >
@@ -142,6 +153,7 @@ export default function Landscape() {
           disabled={i >= steps.length - 1}
           onClick={() => {
             setPlay(false);
+            preview.current = false;
             setIndex(i + 1);
           }}
         >
