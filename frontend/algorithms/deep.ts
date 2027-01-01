@@ -117,35 +117,80 @@ export function network(
   };
 }
 export function optimize(rate: number, n: number, warm: boolean) {
-  return seq(7, (j) => j).map((j) => {
-    let w = 3,
-      v = 0,
-      s = 0;
-    const path = [w];
-    for (let i = 1; i <= n; i++) {
-      const g = 2 * w,
-        a = rate * (warm ? Math.min(1, i / 4) * Math.min(1, 8 / i) : 1);
-      let d = g;
-      if (j === 1 || j === 2) {
-        v = 0.9 * v + g;
-        d = j === 1 ? v : g + 0.9 * v;
-      }
-      if (j === 3 || j === 4) {
-        s = j === 3 ? s + g * g : 0.99 * s + 0.01 * g * g;
-        d = g / (Math.sqrt(s) + 1e-8);
-      }
-      if (j >= 5) {
-        v = 0.9 * v + 0.1 * g;
-        s = 0.999 * s + 0.001 * g * g;
-        d =
-          v / (1 - 0.9 ** i) / (Math.sqrt(s / (1 - 0.999 ** i)) + 1e-8) +
-          (j === 6 ? 0.1 * w : 0);
-      }
-      w -= a * d;
-      path.push(w);
+  return Array.from({ length: 7 }, (_, j) => trajectory(j, rate, n, warm).path);
+}
+const rules = [
+  "gd",
+  "momentum",
+  "nesterov",
+  "adagrad",
+  "rmsprop",
+  "adam",
+  "adamw",
+  "stochastic",
+  "minibatch",
+];
+export function trajectory(
+  j: number,
+  rate: number,
+  n: number,
+  warm = false,
+  initial = 3,
+  rho = 0.99,
+) {
+  let g = 0,
+    d = 0;
+
+  let w = initial,
+    v = 0,
+    s = 0;
+  const path = [w];
+  for (let i = 1; i <= n; i++) {
+    const sign = i % 2 ? -1 : 1;
+    g =
+      j === 8
+        ? (2 * (w - sign * 2) + 2 * w) / 2
+        : 2 * (w - (j === 7 ? sign : 0));
+    const a = rate * (warm ? Math.min(1, i / 4) * Math.min(1, 8 / i) : 1);
+    d = g;
+    if (j === 1 || j === 2) {
+      v = 0.9 * v + g;
+      d = j === 1 ? v : g + 0.9 * v;
     }
-    return path;
-  });
+    if (j === 3 || j === 4) {
+      s = j === 3 ? s + g * g : rho * s + (1 - rho) * g * g;
+      d = g / (Math.sqrt(s) + 1e-8);
+    }
+    if (j === 5 || j === 6) {
+      v = 0.9 * v + 0.1 * g;
+      s = 0.999 * s + 0.001 * g * g;
+      d =
+        v / (1 - 0.9 ** i) / (Math.sqrt(s / (1 - 0.999 ** i)) + 1e-8) +
+        (j === 6 ? 0.1 * w : 0);
+    }
+    w -= a * d;
+    path.push(w);
+  }
+  return { path, g, d, v, s };
+}
+export function gateCell(x: number, h: number, c: number, weight: number) {
+  const f = sigmoid(weight * x - h),
+    i = sigmoid(x + h),
+    candidate = Math.tanh(2 * h),
+    o = sigmoid(h - x);
+  const retained = f * c,
+    write = i * candidate,
+    cell = retained + write;
+  return {
+    f,
+    i,
+    candidate,
+    o,
+    retained,
+    write,
+    cell,
+    hidden: o * Math.tanh(cell),
+  };
 }
 export function simulate(
   sim: string,
@@ -614,6 +659,31 @@ export const controls: Record<
   string,
   [string, number, number, number, number, number]
 > = {
+  vgg: ["Input width", 32, 96, 32, 32, 4],
+  densenet: ["Growth rate", 2, 32, 2, 4, 4],
+  efficientnet: ["Resolution multiplier", 1, 2, 0.1, 1.4, 3],
+  grouped: ["Input channels", 2, 16, 2, 8, 4],
+  transposed: ["Second feature", 0, 5, 0.5, 3, 4],
+  dimensions: ["Kernel width", 1, 5, 1, 3, 2],
+  stacked: ["Second input", -2, 2, 0.1, 1, 3],
+  seq2seq: ["Encoder memory", -2, 2, 0.1, 1, 4],
+  tokenization: ["Characters per chunk", 1, 5, 1, 2, 3],
+  qkv: ["Query feature", -3, 3, 0.25, 1, 4],
+  crossattention: ["Decoder query", -3, 3, 0.25, 1, 3],
+  ...Object.fromEntries(
+    rules.map((id) => [
+      id,
+      ["Learning rate", 0.01, 0.8, 0.01, 0.1, 12] as [
+        string,
+        number,
+        number,
+        number,
+        number,
+        number,
+      ],
+    ]),
+  ),
+  cnn: ["First filters", 2, 32, 2, 8, 5],
   tensors: ["Station reading", 1, 20, 1, 8, 3],
   partials: ["Holding y fixed", 0, 5, 1, 2, 8],
   chain: ["Upstream input", 1, 4, 0.5, 3, 5],
@@ -692,7 +762,228 @@ function lessonFrame(id: string, k: number, x: number): Frame {
     caption: string,
     extra: Partial<Frame> = {},
   ): Frame => ({ labels: labels.split("|"), values, caption, ...extra });
+  const rule = rules.indexOf(id);
+  if (rule >= 0) {
+    const { path, g, d, v, s } = trajectory(rule, x, k, false, 3, 0.9);
+    const w = path[k];
+    const labels = ["Weight", "Gradient used"],
+      values = [w, g];
+    if (rule === 1 || rule === 2) {
+      labels.push("Velocity");
+      values.push(v);
+    }
+    if (rule === 3 || rule === 4) {
+      labels.push("Squared scale", "Denominator");
+      values.push(s, Math.sqrt(s) + 1e-8);
+    }
+    if (rule === 5 || rule === 6) {
+      labels.push(
+        "First moment",
+        "Second moment",
+        "Corrected mean",
+        "Corrected square",
+      );
+      values.push(
+        v,
+        s,
+        k ? v / (1 - 0.9 ** k) : 0,
+        k ? s / (1 - 0.999 ** k) : 0,
+      );
+      if (rule === 6) {
+        labels.push("Decay amount");
+        values.push(k ? x * 0.1 * path[k - 1] : 0);
+      }
+    }
+    if (rule === 7) {
+      labels.push("Sampled target");
+      values.push(k ? (k % 2 ? -1 : 1) : 0);
+    }
+    if (rule === 8) {
+      labels.push("Row A slope", "Row B slope");
+      values.push(
+        k ? 2 * (path[k - 1] - (k % 2 ? -2 : 2)) : 0,
+        k ? 2 * path[k - 1] : 0,
+      );
+    }
+    labels.push("Direction", "Distance to zero");
+    values.push(d, Math.abs(w));
+    return table(
+      labels.join("|"),
+      values,
+      "Weight by update · " +
+        id +
+        " · " +
+        (k
+          ? fmt(path[k - 1]) +
+            " − " +
+            fmt(x) +
+            " × (" +
+            fmt(d) +
+            ") = " +
+            fmt(w)
+          : "Start at 3 with empty state.") +
+        " " +
+        (rule >= 7
+          ? rule === 7
+            ? "One target per update."
+            : "Mean of two examples per update."
+          : "Full gradient 2w."),
+      { lines: [trajectory(rule, x, 12, false, 3, 0.9).path], active: k },
+    );
+  }
   switch (id) {
+    case "cnn":
+      return row(
+        [
+          ["Image", "4 × 3 × 32 × 32", 0],
+          ["Conv 1 + ReLU", "4 × " + x + " × 32 × 32", 28 * x],
+          ["Max pool", "4 × " + x + " × 16 × 16", 0],
+          ["Conv 2 + ReLU", "4 × 16 × 16 × 16", 16 * (9 * x + 1)],
+          ["Global mean", "4 × 16", 0],
+          ["Linear", "4 × 3 logits", 51],
+        ],
+        "Parameters per layer · total " +
+          (28 * x + 16 * (9 * x + 1) + 51) +
+          ". Pooling changes shapes without learning any weights.",
+      );
+    case "vgg":
+      return row(
+        [
+          ["Block 1", "64 channels", x / 2],
+          ["Block 2", "128 channels", x / 4],
+          ["Block 3", "256 channels", x / 8],
+          ["Block 4", "512 channels", x / 16],
+          ["Block 5", "512 channels", x / 32],
+        ],
+        "For texture recognition a single wide filter sees a large area but makes just one linear measurement before activation. Two padded 3 by 3 layers insert an extra nonlinearity and see a 5 by 5 region. At constant width C their kernels use 18C² weights compared with 25C² for a single 5 by 5 layer.",
+      );
+    case "densenet":
+      return row(
+        [
+          ["Input", "Original maps", 8],
+          ["Layer 1", "Append once", 8 + x],
+          ["Layer 2", "Append twice", 8 + 2 * x],
+          ["Layer 3", "Append three times", 8 + 3 * x],
+          ["Transition", "Half the channels", (8 + 3 * x) / 2],
+        ],
+        "Imagine retaining both fine edges and broad textures for a later classifier. Addition mixes matching channels together. Concatenation keeps old channels addressable as distinct inputs. Predict the width of the fourth layer when four maps are added at each step.",
+      );
+    case "efficientnet":
+      return row(
+        [
+          ["Depth", "Repeat factor", 1.2],
+          ["Channels", "Input times output", 1.1 ** 2],
+          ["Area", "Square of resolution", x ** 2],
+          ["Work", "Approximate multiple", 1.2 * 1.1 ** 2 * x ** 2],
+        ],
+        "A larger photograph reveals small objects but also increases computation in every early layer. A wider network may represent more textures. Additional stages combine them across a larger receptive field. A fixed budget forces a trade between all three.",
+      );
+    case "grouped":
+      return row(
+        [
+          ["Standard", "All inputs per output", 9 * x * 16],
+          ["Two groups", "Half as many connections", 9 * x * 8],
+          ["Depthwise", "One kernel per input", 9 * x],
+          ["Pointwise", "Channel mixing", x * 16],
+          ["Combined", "Depthwise plus mixer", 25 * x],
+        ],
+        "For an embedded camera, estimate the cost of mapping eight inputs to sixteen outputs. Assume 3 by 3 filters and no biases. Predict which layer can detect a contrast between two different input channels.",
+      );
+    case "transposed":
+      return row(
+        [
+          ["Position 0", "Left tap", 2],
+          ["Position 1", "Center tap", 4],
+          ["Position 2", "Overlap", 2 + x],
+          ["Position 3", "Second center", 2 * x],
+          ["Position 4", "Right tap", x],
+        ],
+        "A segmentation system has two coarse scores and needs five fine positions. With kernel [1,2,1] and stride two, imagine stamping a scaled copy of this kernel at each coarse location. Predict the center value.",
+      );
+    case "dimensions":
+      return row(
+        [
+          ["Temporal", "Four channels eight outputs", 32 * x],
+          ["Planar", "Two sliding axes", 32 * x ** 2],
+          ["Volume", "Three sliding axes", 32 * x ** 3],
+        ],
+        "Use Conv1d on four simultaneous microphone signals, Conv2d on four image bands and Conv3d on a stack with depth plus height and width. Hold the output count at eight. Which design adds a factor of three when kernel width is three?",
+      );
+    case "stacked":
+      return row(
+        [
+          ["Lower t1", "Read the first input", Math.tanh(1)],
+          ["Upper t1", "Read lower state", Math.tanh(Math.tanh(1))],
+          [
+            "Lower t2",
+            "Carry lower history",
+            Math.tanh(x + 0.5 * Math.tanh(1)),
+          ],
+          [
+            "Upper t2",
+            "Combine both paths",
+            Math.tanh(
+              Math.tanh(x + 0.5 * Math.tanh(1)) + 0.5 * Math.tanh(Math.tanh(1)),
+            ),
+          ],
+        ],
+        "An acoustic model can first summarize changes in sound and then combine those changes into longer patterns. Two axes matter here. Moving right advances time. Moving upward changes the representation of the same instant.",
+      );
+    case "seq2seq":
+      return row(
+        [
+          ["Memory", "Final encoder state", x],
+          ["Start", "Read zero input", Math.tanh(x)],
+          ["Probability", "First token", 1 / (1 + Math.exp(-2 * Math.tanh(x)))],
+          ["Teacher", "Correct previous token", Math.tanh(1 + Math.tanh(x))],
+          [
+            "Free run",
+            "If previous choice was wrong",
+            Math.tanh(-1 + Math.tanh(x)),
+          ],
+        ],
+        "A one-to-one classifier maps a photograph to one label without requiring recurrence. A caption generator is one-to-many. A sentiment classifier is many-to-one. Tagging is aligned many-to-many. Translation is unaligned many-to-many and can emit two words for one source word.",
+      );
+    case "tokenization":
+      return row(
+        [
+          ["Characters", "Length before splitting", 10],
+          ["Pieces", "Round up", Math.ceil(10 / x)],
+          ["Full pairs", "Square the length", Math.ceil(10 / x) ** 2],
+          [
+            "Causal pairs",
+            "Include the diagonal",
+            (Math.ceil(10 / x) * (Math.ceil(10 / x) + 1)) / 2,
+          ],
+        ],
+        "A support model needs to read both common words and unseen part numbers. Word vocabularies can miss rare words. Characters lengthen the context. Subword algorithms learn common fragments while retaining ways to represent rare strings.",
+      );
+    case "qkv":
+      return row(
+        [
+          ["Query", "First coordinate", x],
+          ["First score", "Key one", x],
+          ["Second score", "Key negative one", -x],
+          ["First weight", "Row softmax", 1 / (1 + Math.exp(-2 * x))],
+          ["Message", "Weighted values", 4 - 2 / (1 + Math.exp(-2 * x))],
+        ],
+        "Consider looking up a noun for a pronoun. A matching feature can encode agreement while the returned feature carries meaning. Matching and message content need not have the same width.",
+      );
+    case "crossattention":
+      return row(
+        [
+          ["Left mass", "Exponentiate negative query", Math.exp(-x)],
+          ["Right mass", "Exponentiate query", Math.exp(x)],
+          ["Total", "Include middle mass one", Math.exp(-x) + 1 + Math.exp(x)],
+          [
+            "Context",
+            "Weighted source values",
+            (2 * Math.exp(-x) + 4 + 8 * Math.exp(x)) /
+              (Math.exp(-x) + 1 + Math.exp(x)),
+          ],
+        ],
+        "A translator may generate two target words while reading three source tokens. The lookup table is rectangular. The decoder must not see future targets, yet an offline translator may read the complete source.",
+      );
     case "tensors": {
       const readings = [
         [2, x, 3],
@@ -1566,4 +1857,24 @@ function lessonFrame(id: string, k: number, x: number): Frame {
     default:
       throw new Error("Unknown lesson " + id);
   }
+}
+
+export function translate(query: number, position: number) {
+  const scores = [query / Math.sqrt(2), (3 * query) / Math.sqrt(2)];
+  const [a, b] = distribution(scores);
+  const context = [2 * a, 4 * b];
+  const logits = [
+    context[1] - context[0],
+    context[0] - context[1],
+    position - 1,
+  ];
+  const probs = distribution(logits);
+  return {
+    scores,
+    attention: [a, b],
+    context,
+    logits,
+    probs,
+    output: ["voiture", "rouge", "fin"][probs.indexOf(Math.max(...probs))],
+  };
 }

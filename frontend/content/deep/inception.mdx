@@ -1,3 +1,5 @@
+An Inception module processes the same input with several parallel branches and concatenates their maps. The original family combined 1 by 1, 3 by 3 and 5 by 5 convolutions with a pooling branch to capture several spatial scales.
+
 A street scene contains small signs and large buildings. Inception processes several scales in parallel then concatenates channels. A 1 by 1 bottleneck mixes channels cheaply before a large filter.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ Design a branch for small signs while another branch handles large objects. Set 
 The reduction layer learns which feature combinations are worth sending through the expensive branch. An extremely narrow projection can remove useful distinctions permanently. Add activation between operations to increase flexibility. Inspect each branch’s output shape and cost independently. A cheap branch can still increase the next layer’s input width after concatenation.
 
 A 3 by 3 layer from 64 channels to 32 uses 18432 weights. Reducing to 16 first costs 1024 plus 4608. Preserve height and width with padding.
+
+A 1 by 1 filter sees every channel at a pixel and can reduce width before expensive spatial work. To compare costs include the reduction and the subsequent convolution. Pooling branches often use their own projection. Align all spatial sizes with padding, then add channel counts at concatenation. GoogLeNet stacked these modules and used auxiliary classifiers during training. Narrow bottlenecks save computation but can discard subtle evidence needed by the larger filters.
 
 ## From arithmetic to PyTorch
 
@@ -47,6 +51,8 @@ print(torch.cat([a, b], 1).shape)
 ```
 
 ## Practice
+
+<ConceptCheck question={"Which dimensions must agree before concatenating branches along channels?"} options={["Only their channel counts","Batch and spatial dimensions"]} correct={1} reason={"Concatenating on the channel axis preserves all other axes. Branch widths can differ."} />
 
 For bottleneck 32, what fraction of the original weight count remains? Ignore biases.
 

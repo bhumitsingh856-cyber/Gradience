@@ -1,0 +1,69 @@
+Nesterov momentum anticipates where stored velocity will take the parameters. The look-ahead formulation evaluates the slope after the momentum shift, allowing a correction before the full move.
+
+Approaching the bottom of a valley, yesterday’s direction may already be too aggressive. A slope measured farther ahead can signal a turn sooner.
+
+## Predict and experiment
+
+Start at weight three. Before stepping, predict the sign of the next weight. Compare rates 0.1 and 0.5. The plot follows one scalar and the readout gives the state used at each update. Open [the comparison lab](/deep/adaptive) to hold the objective fixed across methods.
+
+<Demo />
+
+## Follow the calculation
+
+The lab follows the PyTorch buffer convention. Form b = 6, then d = 6 + 0.9 × 6 = 11.4. The next weight is 1.86. The new gradient 3.72 makes b = 9.12 and d = 11.928. The second weight is 0.6672.
+
+**Update rule**　b ← μb + g, d ← g + μb, w ← w − ηd
+
+Here w is the parameter, η is the learning rate and g is the derivative before moving. The buffer b retains a fraction μ of its old value.
+
+## Reading the trajectory
+
+In the look-ahead notation a velocity v produces v′ = μv − η∇L(w + μv), then w′ = w + v′. Tracking the shifted point instead gives the buffer convention above for constant rate and momentum. Compare like coordinates. Acceleration guarantees for smooth convex objectives do not guarantee faster neural network training.
+
+## From arithmetic to PyTorch
+
+Compare the twelve manual updates with a real optimizer acting on a trainable scalar. Match the loss reduction and the order of targets before comparing the final values.
+
+```python
+# Manual calculation
+from math import sqrt
+w, b, m, s = 3., 0., 0., 0.
+for t in range(1,13):
+    g = 2*w
+    b = .9*b + g
+    direction = g+.9*b
+    w -= .1*direction
+    print(t,w,b,m,s)
+
+# PyTorch example
+import torch
+p = torch.nn.Parameter(torch.tensor(3.,dtype=torch.float64))
+opt = torch.optim.SGD([p],lr=.1,momentum=.9,nesterov=True)
+for t in range(1,13):
+    y = torch.tensor([0.],dtype=p.dtype)
+    opt.zero_grad()
+    (p-y).square().mean().backward()
+    opt.step()
+print(p.item())
+assert abs(w-p.item()) < 1e-6
+```
+
+## Practice
+
+<ConceptCheck question={"What distinguishes Nesterov from ordinary momentum?"} options={["It anticipates the momentum shift","It stores a running sum of squares"]} correct={0} reason={"The correction changes the direction to account for expected motion. Squared buffers belong to adaptive methods."} />
+
+With zero initial buffer, g = 2 and μ = 0.5, what direction is used? Change the initial conditions in both loops and check the first update by hand.
+
+<details>
+<summary>Show the worked solution</summary>
+
+Add the current gradient to half the updated buffer. The result is 3.
+
+</details>
+
+<details>
+<summary>Interview question · Why does a first-step comparison differ across textbooks?</summary>
+
+One sequence records base positions and another records shifted positions. Check which point is logged and how velocity is initialized.
+
+</details>

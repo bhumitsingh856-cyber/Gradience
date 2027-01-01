@@ -1,3 +1,5 @@
+Backpropagation through time is ordinary reverse differentiation applied to the unrolled copies of a recurrent transition. Each copy uses the same parameter object, so gradients from all its uses accumulate into one update.
+
 Unroll a forecast into a chain with one node per day. Send final error backward through time and add all contributions to the shared weights. Detaching a state keeps its value but cuts earlier gradients.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ A forecast uses the same weight on three days. Set it to 0.8. Step forward throu
 Truncated backpropagation keeps the numerical state while cutting earlier graph edges at a boundary. Detaching before day three leaves 0.64 as the weight derivative for this objective. It saves memory but changes the training signal. With nonlinear recurrence, multiply by local activation derivatives too. If losses occur at several times, each supplies an additional backward source.
 
 For h next = w times h and initial value 1, two steps give w². At w = 3 each occurrence contributes 3 for a total of 6. Truncating after step one leaves only 3.
+
+Suppose the only loss is at the final time. Each earlier hidden state receives that derivative through every intervening transition. Small local derivatives multiply into a vanishing signal. Multiple time-local losses add shorter paths. Truncated training carries the numerical state into the next window but detaches its history. This bounds memory while preventing later errors from teaching decisions before the cut. Choose the window with the expected delay in mind.
 
 ## From arithmetic to PyTorch
 
@@ -48,6 +52,8 @@ for cut in [False, True]:
 ```
 
 ## Practice
+
+<ConceptCheck question={"Which information crosses a detached window boundary?"} options={["State values","The full chain of previous derivatives"]} correct={0} reason={"Detaching preserves the forward value and stops derivatives from crossing the boundary."} />
 
 Replace the objective by the square of the final state. What extra multiplier appears?
 

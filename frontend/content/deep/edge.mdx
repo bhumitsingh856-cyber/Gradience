@@ -1,3 +1,5 @@
+An image classification experiment learns a mapping from pixels to class logits. A controlled stripe dataset isolates orientation while allowing brightness, position and background to vary independently.
+
 Build a tiny quality inspector for striped fabric. Create horizontal and vertical examples with noise, train two filters and inspect held-out accuracy. Increase noise and compare with a majority baseline. Inspect wrong images before adding capacity.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ Inspect a four-pixel-wide textile sample. Step from vertical to horizontal strip
 Run the synthetic baseline with the supplied seed. Keep a validation subset from the training rows for choosing noise, width and epochs. Inspect a few wrong cases, compare with the 50 percent balanced majority baseline and evaluate the frozen choice once on untouched rows. Repeat under lower contrast. A high score on generated stripes does not establish reliability on real fabric with lighting changes and camera artifacts.
 
 A 3 by 3 filter has nine weights per grayscale input. Pool each channel over space to get a short description. The linear head returns two competing scores. Randomize stripe phase to avoid position shortcuts.
+
+Record which image attributes correlate with the label in training. A model can exploit brightness instead of orientation if the two are coupled. Build a second test set that reverses that correlation while keeping labels correct. Inspect filters and errors by position. A sharp accuracy drop suggests a shortcut. Compare a shuffled-label control and retrain after balancing the nuisance factor.
 
 ## From arithmetic to PyTorch
 
@@ -77,6 +81,8 @@ with torch.inference_mode():
 ```
 
 ## Practice
+
+<ConceptCheck question={"Which test most directly probes reliance on brightness?"} options={["Score the same training images again","Reverse the brightness correlation on unseen images"]} correct={1} reason={"Breaking the training correlation tests whether the network follows brightness instead of orientation."} />
 
 What happens if every pixel receives the same brightness offset? How could you test whether the learned network behaves similarly?
 

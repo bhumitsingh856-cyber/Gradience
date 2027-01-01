@@ -1,3 +1,5 @@
+A forecasting pipeline maps observations available at a decision time to a future target. The forecast horizon specifies how far ahead to predict. The evaluation split must simulate information available at deployment.
+
 Predict demand from two synthetic measurements. Reserve validation and test rows first. Train in batches, switch to evaluation mode and retain the best validation weights. Compare test MSE with a constant training-mean baseline.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ Use the two-point regression experiment to decide when to save a model. Step at 
 The extended project produces two features, splits 120 training, 40 validation and 40 test examples, and compares a nonlinear model with the training mean. Log training loss weighted by batch size, validate without tracking gradients and copy the best state. Try widths 2, 8 and 32 while withholding the final test step. Select on validation, run the test once and report error relative to the baseline. For real weekly orders, evaluate future weeks and inspect unusually large misses separately.
 
 Weight each batch mean by its size when reporting epoch error. A two-row batch at loss 4 and one-row batch at loss 1 average to 3. Change hidden width from 8 to 2 and compare validation curves before using the test set.
+
+Write down a timestamp for every feature and label. Fit scaling on past rows only. Evaluate a last-value baseline before adding a neural model. For multi-step horizons keep windows whose labels cross the split out of training. Walk the cutoff forward and record errors separately by horizon. An improvement averaged over all days can hide poor forecasts at peak demand.
 
 ## From arithmetic to PyTorch
 
@@ -76,6 +80,8 @@ with torch.inference_mode():
 ```
 
 ## Practice
+
+<ConceptCheck question={"Which baseline is available at prediction time?"} options={["Tomorrow’s measured demand","The most recent observed demand"]} correct={1} reason={"The last observation is known at the forecast cutoff. Tomorrow’s actual value would leak the label."} />
 
 At rate 0.2, what does the small experiment do in one update? Is the exact training solution the best validation solution?
 

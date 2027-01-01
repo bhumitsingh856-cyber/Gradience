@@ -1,3 +1,5 @@
+A diffusion model learns to reverse a sequence of incremental corruptions. The forward process adds noise according to a schedule. A time-conditioned neural network estimates a quantity such as the noise present at a selected step.
+
 Add progressively more Gaussian noise to an image. Train a time-conditioned network to estimate the injected noise. Sampling starts from noise and applies a sequence of learned reverse transitions.
 
 ## Predict and experiment
@@ -29,6 +31,8 @@ At step t retain a fraction $α_t$ of signal power and add independent Gaussian 
 
 </details>
 
+For cumulative signal power a, form the noisy input as √a times the clean sample plus √(1−a) times standard noise. Training can sample a time directly without simulating all earlier steps. Minimize squared error against the sampled noise. At generation start from noise and use a scheduler to turn predictions into successive cleaner samples. Dividing by a tiny signal coefficient can amplify errors. Multiple model calls make sampling expensive. Compare quality at different step budgets while holding initial noise fixed.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -58,6 +62,8 @@ print(loss.item())
 ```
 
 ## Practice
+
+<ConceptCheck question={"Why supply the time index to the denoiser?"} options={["The index identifies the original training image","The same observation can require different corrections at different noise levels"]} correct={1} reason={"Time controls the expected signal-to-noise ratio and thus how much to trust the observation."} />
 
 Why is no information about the clean value available from this equation at a = 0?
 

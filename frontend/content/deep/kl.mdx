@@ -1,3 +1,5 @@
+KL divergence measures expected extra log loss when a target distribution P is represented by Q. Knowledge distillation uses a teacher distribution as P and trains a student to approximate it, often together with hard labels.
+
 A compact student can imitate a teacher’s whole distribution. Compare the extra surprise from coding teacher outcomes with student probabilities. Weight each log ratio by the teacher probability and sum.
 
 ## Predict and experiment
@@ -22,6 +24,8 @@ Teacher cross-entropy equals teacher entropy plus this KL divergence. The entrop
 
 Teacher [1,0] versus student [0.5,0.5] costs log 2. In general KL(P to Q) sums P log(P/Q). An impossible student event with positive teacher mass makes this infinite.
 
+Weight each log probability ratio by the teacher probability. A class the teacher considers plausible can teach similarity even when it is not the winning label. Reversing the distributions changes these weights and the behavior near zero probability. Use log-softmax for student inputs to PyTorch KLDivLoss and batchmean for a per-example divergence. Freeze the teacher while fitting the student.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -45,6 +49,8 @@ print(F.kl_div(q.log(), p, reduction="batchmean"))
 ```
 
 ## Practice
+
+<ConceptCheck question={"Why can two teachers with the same top class give different gradients?"} options={["Only the top class controls KL","They assign different mass to the other classes"]} correct={1} reason={"KL compares distributions over all classes. Soft targets transmit the teacher’s uncertainty about alternatives."} />
 
 Hold the teacher fixed and compare student probabilities 0.6 and 0.95. Which has smaller divergence?
 

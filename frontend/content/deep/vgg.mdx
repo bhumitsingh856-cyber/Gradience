@@ -1,0 +1,57 @@
+VGG is a family of image classifiers built from stacks of small, stride-one convolutions. VGG-16 counts thirteen convolutional and three fully connected layers with weights. Its regular structure makes a useful baseline for estimating the cost of depth.
+
+## Predict and experiment
+
+For texture recognition a single wide filter sees a large area but makes just one linear measurement before activation. Two padded 3 by 3 layers insert an extra nonlinearity and see a 5 by 5 region. At constant width C their kernels use 18C² weights compared with 25C² for a single 5 by 5 layer.
+
+<Demo />
+
+## Follow the calculation
+
+The five blocks use 2, 2, 3, 3 and 3 convolutions with channels 64, 128, 256, 512 and 512. Each block halves resolution with a 2 by 2 pool. Follow a 32-pixel crop from 32 to 16, 8, 4, 2 and finally 1. A conventional 224-pixel input instead ends at 7 by 7. The readout below tracks width after pooling.
+
+## Design decisions
+
+The original classifier flattens 7 × 7 × 512 features and uses two hidden layers of width 4096 before class logits. The first dense matrix alone contains over 102 million weights. Global pooling can dramatically reduce memory but changes the architecture. Compare VGG with AlexNet’s large early stride for tiny defects and with residual networks when deep optimization stalls.
+
+## From arithmetic to PyTorch
+
+Check the diagram with the first calculation. The framework example isolates the relevant operation. Change the dimensions or inputs and predict the resulting output before running it.
+
+```python
+# Manual calculation
+from math import tanh, exp, ceil
+x = 32
+print("Block 1", x/2)
+print("Block 2", x/4)
+print("Block 3", x/8)
+print("Block 4", x/16)
+print("Block 5", x/32)
+
+# PyTorch example
+import torch
+from torch import nn
+torch.manual_seed(7)
+net=nn.Sequential(nn.Conv2d(3,64,3,padding=1),nn.ReLU(),nn.Conv2d(64,64,3,padding=1),nn.ReLU(),nn.MaxPool2d(2))
+print(net(torch.randn(1,3,32,32)).shape)
+```
+
+## Practice
+
+<ConceptCheck question={"Why insert a ReLU between two small convolutions?"} options={["To add a nonlinear decision between spatial operations","To double the feature map resolution"]} correct={0} reason={"Without a nonlinearity a chain of linear filters remains linear."} />
+
+What spatial width remains from 64 after five pools?
+
+<details>
+<summary>Show the worked solution</summary>
+
+Divide by 32. The result is 2.
+
+</details>
+
+<details>
+<summary>Interview question · Does every pair of small filters save parameters?</summary>
+
+Only compare matched channel widths. A large intermediate expansion can reverse the saving.
+
+</details>

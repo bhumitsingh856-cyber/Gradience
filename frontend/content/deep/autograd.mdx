@@ -1,3 +1,5 @@
+Automatic differentiation evaluates the exact chain rule for the elementary operations actually executed, up to numerical precision. Reverse mode starts from a scalar objective and propagates sensitivities back to the recorded inputs.
+
 Instead of estimating slopes by nudging thousands of inputs, record each operation as it runs. Reverse mode starts from one scalar objective and reuses saved values to compute all parameter derivatives.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ Imagine a running tab for each trainable weight. Set x to 2 and follow two indep
 Autograd normally releases saved intermediates after a backward pass. A second backward on that same graph may fail. This is different from running the model again on a new batch. Use detach to intentionally break dependency and no_grad for operations that should not build a graph. For a vector output, select a scalar reduction or supply an upstream gradient.
 
 For x = 2 and loss x² the two paths through x times x each contribute 2. Backward accumulates 4 in the leaf buffer. Repeating with a fresh graph adds another 4 unless cleared.
+
+A trainable leaf keeps its accumulated gradient. An intermediate activation usually exists only to compute another value. Backward frees saved buffers by default. If two losses share a forward pass, adding them before one backward often saves memory. Detaching a tensor cuts the derivative path but can still share its storage. Clone it if later edits must be independent.
 
 ## From arithmetic to PyTorch
 
@@ -47,6 +51,8 @@ x.grad = None
 ```
 
 ## Practice
+
+<ConceptCheck question={"You want to log a prediction without retaining its training graph. Which operation helps?"} options={["Retain the graph on every backward","Detach the prediction"]} correct={1} reason={"Detaching removes the connection to earlier operations. Retaining the graph keeps its buffers alive."} />
 
 Two equally sized micro-batches give gradients 4 and 8 of their individual mean losses. How do you recover the gradient of the combined mean without storing both graphs?
 

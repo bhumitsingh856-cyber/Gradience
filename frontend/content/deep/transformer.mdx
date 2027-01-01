@@ -1,3 +1,7 @@
+A **Transformer** maps a sequence of representations to contextual representations using attention and position-wise neural networks. Attention lets one position gather information from other positions in a single layer. A feed-forward network transforms the features of each position. Stacking these operations lets relationships detected early influence later decisions.
+
+In “the bank flooded”, the final word can change how an encoder represents “bank”. A causal language model predicting “flooded” cannot see that future word. The visibility rules and training objective determine which task the same basic components can solve.
+
 Attention shares information between positions. A feed-forward network then processes each position separately with shared weights. Wrap sublayers in residual paths and normalization. A translation decoder adds masked attention and cross-attention.
 
 ## Predict and experiment
@@ -22,6 +26,38 @@ An encoder uses source self-attention. A decoder-only model uses causal self-att
 
 Expanding width 8 to 32 and projecting back takes 512 weights before biases per block, shared across positions. An encoder sees all source positions. A decoder predicts shifted targets.
 
+## Follow a translation through the architecture
+
+Consider a tiny English-to-French system translating “red car”. The vocabulary assigns integer IDs to pieces of text. Look up one vector per ID and add a position signal. Without order information a full self-attention layer would permute outputs along with the input. An encoder can read the entire source. A decoder starts with a start symbol and generates “voiture”, “rouge”, then an end symbol.
+
+1. **Encode.** With batch size one, two source tokens and width four the input has shape 1 × 2 × 4. Each of two heads receives query, key and value projections of width two. Queries ask which positions matter. Keys are addresses. Values carry content.
+2. **Match.** For one head let the second query be [1,1], keys [1,0] and [1,2]. Dot products are 1 and 3. Scaling by √2 produces 0.707 and 2.121. Subtract the larger score before exponentiating. The weights are approximately 0.196 and 0.804. With values [2,0] and [0,4] the mixture is [0.392,3.216].
+3. **Merge and refine.** Concatenate two heads along features and project back to width four. Add the original token vector. Layer normalization uses the features of that particular token. A shared two-layer network expands each vector, applies a nonlinearity and contracts it again. Another residual connection completes the block. Repeat for all encoder layers.
+4. **Decode.** Shift the French targets right, so inputs are start, voiture, rouge. Causal self-attention allows the second query to see start and voiture. Mask future scores before softmax. Cross-attention then uses decoder queries with keys and values from the final encoder memory. Each head has a 3 × 2 cross-attention table. A feed-forward sublayer follows. Each sublayer has its own residual path and normalization.
+5. **Predict.** A learned matrix maps each final vector to vocabulary logits. Suppose the first vector is [1,−1,0,0] and the three output rows select respectively its first feature, neither feature, and its second feature. The scores [1,0,−1] give probabilities [0.665,0.245,0.090]. If voiture is first, its loss is −log(0.665) ≈ 0.408. At inference append the chosen word and run the next prediction until the end token or a length cap.
+
+The experiment below reuses the two source keys and values but connects them to a different, explicitly specified output head. It lets you isolate the effect of changing a query while keeping the source fixed.
+
+<TranslationLab />
+
+## The compact equations
+
+For a token matrix $X$, form $Q=XW_Q$, $K=XW_K$ and $V=XW_V$. With independent unit-variance coordinates, summing $d_k$ products gives a score variance near $d_k$. Dividing by its square root keeps typical scores from saturating softmax. Each row normalizes independently. A mask M adds zero to visible scores and negative infinity to forbidden ones.
+
+$
+A=\operatorname{softmax}\left(QK^T/\sqrt{d_k}+M\right),\qquad Y=AV
+$
+
+An attention block of width four with full-width projections needs four matrices of size 4 × 4, or 64 weights before biases. Expanding to sixteen and back adds 128. Splitting the same width across more heads changes the partition without multiplying those totals. Doubling sequence length quadruples the entries of a dense self-attention table.
+
+The original post-normalization block normalizes after residual addition. A pre-normalization block normalizes the input to each branch instead. Padding masks exclude missing positions, while causal masks enforce time order. Masking every key in a row can make its softmax undefined.
+
+## Choose the information path
+
+Use encoder-only [BERT](/deep/bert) for contextual labeling with both sides visible. Use decoder-only [GPT](/deep/gpt) for continuation. An encoder-decoder separates a fully visible source from an autoregressive target. A [Vision Transformer](/deep/vit) embeds image patches. During training teacher forcing supplies correct preceding targets in parallel. During generation mistakes become future inputs, so evaluate free-running outputs as well as teacher-forced loss.
+
+The second program trains a two-symbol copying task. The first printed shape checks the bare stack. The loop adds learned positions, token embeddings, a vocabulary head and shifted targets. Its final check generates from its own predictions on sequences absent from training.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -33,6 +69,11 @@ a = [v + sum(x) / 2 for v in x]
 m = sum(a) / 2
 z = [v - m for v in a]
 print(a, z, [v + 2 * max(v, 0) for v in z])
+
+from math import exp,sqrt,log
+p = 1/(1+exp(2/sqrt(2)))
+print("head", [2*p,4*(1-p)])
+print("first loss",log(1+exp(-1)+exp(-2)))
 
 # PyTorch example
 import torch
@@ -48,9 +89,44 @@ print(
         tgt_mask=m.generate_square_subsequent_mask(3),
     ).shape
 )
+
+torch.set_num_threads(1)
+# 0 is start, 1..3 are symbols, 4 is end.
+x = torch.cartesian_prod(torch.arange(1,4),torch.arange(1,4))
+train = x[:,0] != x[:,1]
+emb, pos, read = nn.Embedding(5,8), nn.Embedding(3,8), nn.Linear(8,5)
+def encode(ids):
+    return emb(ids) + pos(torch.arange(ids.size(1)))
+def predict(src,tgt):
+    mask = m.generate_square_subsequent_mask(tgt.size(1))
+    return read(m(encode(src),encode(tgt),tgt_mask=mask))
+opt = torch.optim.Adam(nn.ModuleList([emb,pos,m,read]).parameters(),lr=.01)
+src = x[train]
+start = torch.zeros_like(src[:,:1])
+for step in range(200):
+    opt.zero_grad()
+    scores = predict(src,torch.cat([start,src],1))
+    target = torch.cat([src,start+4],1)
+    loss = F.cross_entropy(scores.flatten(0,1),target.flatten())
+    loss.backward()
+    opt.step()
+m.eval()
+with torch.no_grad():
+    out = torch.zeros_like(x[~train,:1])
+    for _ in range(3):
+        token = predict(x[~train],out)[:,-1].argmax(-1,keepdim=True)
+        out = torch.cat([out,token],1)
+    print("unseen inputs",x[~train],"generated",out[:,1:])
+
 ```
 
+## Did the decoder learn to copy?
+
+One seeded CPU run generated [1,1,4], [2,1,4] and [3,3,4]. Token 4 correctly ended all three sequences. Only two entire outputs were correct. During training the second symbol always differed from the first. The model might exploit that regularity. Test this hypothesis by adding one repeated pair to training, keeping the other two for evaluation and repeating several seeds. Report exact sequence accuracy separately from token accuracy. Three examples are too few to establish the cause.
+
 ## Practice
+
+<ConceptCheck question={"A decoder trained on shifted labels performs perfectly but fails when generating. What should you inspect first?"} options={["Whether source attention sees all source tokens","Whether the target self-attention mask leaks future labels"]} correct={1} reason={"An offline translator may see the entire source. Looking one target position ahead can reveal the answer during training."} />
 
 If the context projected to [3,−3] instead, what would the normalized pair become? Ignore epsilon.
 

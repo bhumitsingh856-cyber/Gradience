@@ -1,0 +1,58 @@
+Cross-attention lets one sequence read another. Decoder hidden states produce queries. Encoder outputs supply keys and values. In self-attention all three come from the same sequence.
+
+## Predict and experiment
+
+A translator may generate two target words while reading three source tokens. The lookup table is rectangular. The decoder must not see future targets, yet an offline translator may read the complete source.
+
+<Demo />
+
+## Follow the calculation
+
+Take a single scalar query 1, source keys [−1,0,1] and values [2,4,8]. Exponentiate the scores and divide by their sum 4.086. The weights are about [0.090,0.245,0.665]. The weighted source value is about 6.48. Reverse the query to emphasize the first token.
+
+## Design decisions
+
+The decoder first mixes the visible target prefix, then uses the resulting representation to query the source. Mask padded source keys before normalization. Do not apply a triangular target mask across source columns unless a streaming task requires restricted source visibility. Key and value projections of an unchanged source can be reused across decoding steps.
+
+## From arithmetic to PyTorch
+
+Check the diagram with the first calculation. The framework example isolates the relevant operation. Change the dimensions or inputs and predict the resulting output before running it.
+
+```python
+# Manual calculation
+from math import tanh, exp, ceil
+x = 1
+print("Left mass", exp(-x))
+print("Right mass", exp(x))
+print("Total", exp(-x)+1+exp(x))
+print("Context", (2*exp(-x)+4+8*exp(x))/(exp(-x)+1+exp(x)))
+
+# PyTorch example
+import torch
+from torch import nn
+torch.manual_seed(7)
+q=torch.ones(1,1,1)
+k=torch.tensor([[[-1.],[0.],[1.]]])
+v=torch.tensor([[[2.],[4.],[8.]]])
+print(torch.nn.functional.scaled_dot_product_attention(q,k,v))
+```
+
+## Practice
+
+<ConceptCheck question={"Which sequence controls the number of output positions?"} options={["The query sequence","The key sequence"]} correct={0} reason={"Every query row produces one mixture, regardless of how many source keys are available."} />
+
+Four decoder positions read seven source tokens. How many scores in one head?
+
+<details>
+<summary>Show the worked solution</summary>
+
+There are four rows of seven scores. The result is 28.
+
+</details>
+
+<details>
+<summary>Interview question · Why can the decoder read the full input at inference?</summary>
+
+Offline translation receives the full source before generation. Future targets are still unavailable.
+
+</details>

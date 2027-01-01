@@ -1,0 +1,70 @@
+Mini-batch gradient descent averages the gradients of a subset of rows at a shared parameter value, then applies one update. It balances the cost of one update against the reliability of its direction.
+
+A GPU can process many images together. A larger batch improves parallelism until memory or bandwidth limits dominate. It also reduces the number of updates per epoch.
+
+## Predict and experiment
+
+Start at weight three. Before stepping, predict the sign of the next weight. Compare rates 0.1 and 0.5. The plot follows one scalar and the readout gives the state used at each update. Open [the comparison lab](/deep/adaptive) to hold the objective fixed across methods.
+
+<Demo />
+
+## Follow the calculation
+
+Cycle between pairs [−2,0] and [0,2]. Starting at 3 the first gradients are 10 and 6, giving a mean of 8. The next weight is 2.2. In the second batch the mean gradient is 2.4. All examples within a pair see the same weight.
+
+**Update rule**　w ← w − η sum(gᵢ)/B
+
+Here w is the parameter, η is the learning rate and g is the derivative before moving. The targets below define the sampling order.
+
+## Reading the trajectory
+
+For independent samples the variance of the mean falls as 1/B. Correlated rows from the same video may add little information. A last short batch should be averaged using its actual size. Compare both examples seen and update count when changing B.
+
+## From arithmetic to PyTorch
+
+Compare the twelve manual updates with a real optimizer acting on a trainable scalar. Match the loss reduction and the order of targets before comparing the final values.
+
+```python
+# Manual calculation
+from math import sqrt
+w, b, m, s = 3., 0., 0., 0.
+for t in range(1,13):
+    g = 2*w
+    batch = [-2,0] if t%2 else [0,2]
+    g = sum(2*(w-y) for y in batch)/2
+    direction = g
+    w -= .1*direction
+    print(t,w,b,m,s)
+
+# PyTorch example
+import torch
+p = torch.nn.Parameter(torch.tensor(3.,dtype=torch.float64))
+opt = torch.optim.SGD([p],lr=.1)
+for t in range(1,13):
+    y = torch.tensor([-2.,0.] if t%2 else [0.,2.],dtype=p.dtype)
+    opt.zero_grad()
+    (p-y).square().mean().backward()
+    opt.step()
+print(p.item())
+assert abs(w-p.item()) < 1e-6
+```
+
+## Practice
+
+<ConceptCheck question={"Which change reduces the benefit of averaging a batch?"} options={["Sampling independent observations","Repeated highly correlated examples"]} correct={1} reason={"Correlated errors tend to move together and cancel less effectively."} />
+
+With 19 rows and batches of four, how many updates if the final batch is kept? Change the initial conditions in both loops and check the first update by hand.
+
+<details>
+<summary>Show the worked solution</summary>
+
+Four complete batches and one partial batch. The result is 5.
+
+</details>
+
+<details>
+<summary>Interview question · When does gradient accumulation change the answer?</summary>
+
+Changing weights between sub-batches or averaging unequal means without weighting changes the update. BatchNorm also sees only its local rows.
+
+</details>

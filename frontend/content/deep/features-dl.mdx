@@ -1,3 +1,5 @@
+Representation learning means fitting intermediate features jointly with the final predictor. A representation is the vector produced at some internal layer. A useful representation makes the downstream decision simpler while preserving relevant distinctions.
+
 A first layer can spot a rising edge. Later layers combine edges into corners and shapes. A representation is the vector passed forward. Compare hidden responses for neighboring inputs.
 
 ## Predict and experiment
@@ -22,6 +24,8 @@ For a one-dimensional continuous function on a closed bounded interval, place kn
 
 Two ReLU units give max(0,x) + max(0,−x) = absolute value of x. More hinges can approximate continuous curves on a closed bounded interval. With suitable nonlinearities, sufficiently wide networks approximate continuous functions on compact domains arbitrarily well.
 
+A shifted ReLU produces a hinge. Linear combinations of hinges can approximate a continuous one-dimensional curve by joining line segments. Adding hinges increases expressive capacity. Universal approximation results concern existence given sufficient capacity and suitable assumptions. They do not tell an optimizer where the weights are, how many examples suffice or how predictions behave beyond the observed range.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -44,6 +48,8 @@ print(h, h.sum(1))
 ```
 
 ## Practice
+
+<ConceptCheck question={"What does an approximation theorem establish?"} options={["Existence of a sufficiently accurate representation under assumptions","Guaranteed discovery by gradient descent"]} correct={0} reason={"A capacity result gives no guarantee about the trajectory of an optimizer on finite data."} />
 
 Build a function with slope 1 below x = 2 and slope 3 above it, passing through the origin.
 

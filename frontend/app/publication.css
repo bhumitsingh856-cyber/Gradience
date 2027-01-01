@@ -578,3 +578,37 @@ td {
 .page[data-section="tutor"] .studyTutor {
   padding: clamp(16px, 4vw, 46px);
 }
+
+.gateDiagram {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+}
+.gateDiagram > div {
+  padding: 10px;
+  border: 1px solid var(--border);
+  color: var(--accent);
+}
+.gateDiagram code {
+  color: var(--copper);
+}
+
+.conceptCheck {
+  margin: 24px 0;
+  padding: 18px;
+  border: 1px solid var(--border);
+}
+.conceptCheck legend {
+  font: 13px var(--mono);
+  color: var(--accent);
+  padding: 0 6px;
+}
+.conceptCheck button {
+  text-align: left;
+  font-size: 15px;
+  padding: 10px;
+  white-space: normal;
+}
+.conceptCheck [role="status"]:empty {
+  display: none;
+}

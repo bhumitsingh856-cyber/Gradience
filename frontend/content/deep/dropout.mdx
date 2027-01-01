@@ -1,3 +1,5 @@
+Dropout regularizes training by randomly suppressing activations. In inverted dropout each surviving value is divided by its survival probability. Weight decay instead shrinks parameters during optimization. They affect different parts of training.
+
 Keep a team from depending on a single specialist. During training drop random activations and scale survivors. Decay instead shrinks parameters at updates.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ Watch a row of six features. At drop probability 0.5 predict what happens to the
 Dropout regularizes by changing which activations cooperate on each training pass. Weight decay discourages large parameter values. Tune them separately. Excessive values can increase both training and validation loss. Use evaluation mode before collecting ordinary predictions. Preserving the mean of an activation does not guarantee identical predictions after later nonlinear transformations.
 
 With probability 0.5 a value 4 becomes zero or 8. Its expected value stays 4. Evaluation mode disables ordinary dropout. Decay remains an optimizer setting.
+
+With keep probability one half, an activation of three becomes zero or six. Its mean remains three but its variance increases. Downstream nonlinearities mean the deterministic evaluation network need not equal the average prediction of all sampled networks. Compare train and evaluation losses on the same inputs with dropout disabled before diagnosing underfitting. Excessive masking can erase scarce features in a narrow layer.
 
 ## From arithmetic to PyTorch
 
@@ -46,6 +50,8 @@ print(d(x))
 ```
 
 ## Practice
+
+<ConceptCheck question={"Which action disables standard PyTorch dropout when predicting?"} options={["Only turn off gradient recording","Call model.eval()"]} correct={1} reason={"Evaluation mode switches off dropout. Gradient tracking controls a separate mechanism."} />
 
 With three independent units dropped at probability 0.5, how often do all three disappear? What risk does this create?
 

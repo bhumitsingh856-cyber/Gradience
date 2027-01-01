@@ -1,3 +1,5 @@
+A loss landscape assigns a scalar objective to each parameter setting. At a stationary point the gradient vanishes. A saddle has nearby directions of both increasing and decreasing loss, so local flatness need not mean the model has finished learning.
+
 A mountain pass rises east and falls north. A flat gradient can hide an escape direction. Compare a bowl and a saddle along perpendicular slices.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ Hold x at zero and step y through zero. The bowl and saddle have the same value 
 A stationary point can also be flat in some directions. Zero curvature in one direction leaves higher-order terms unresolved. In large networks a two-dimensional plot is only a slice. Use it to reason about a specific perturbation. Avoid declaring an optimum simply because a training curve flattened or one projection looks bowl-shaped.
 
 At the origin x²−y² has gradient (2x,−2y) = (0,0). Moving one unit along x raises loss by 1 while moving along y lowers it by 1.
+
+Probe the origin of x² minus y² along two axes. Both derivatives vanish there. Moving along x increases loss and moving along y decreases it. The Hessian describes these second-order changes. Its opposite eigenvalue signs diagnose a strict saddle. A single projection can hide an escape direction. Inspect multiple directions and gradient norms before deciding that a plateau calls for a smaller learning rate.
 
 ## From arithmetic to PyTorch
 
@@ -48,6 +52,8 @@ print(
 ```
 
 ## Practice
+
+<ConceptCheck question={"Does a zero gradient certify a minimum?"} options={["Yes, because no first-order direction improves it","No, curvature may allow descent"]} correct={1} reason={"A direction of negative curvature can decrease the objective even when its first derivative vanishes."} />
 
 At x = 1 and y = 0.5 calculate the saddle gradient and the next point at rate 0.1.
 

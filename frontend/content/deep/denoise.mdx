@@ -1,3 +1,5 @@
+A denoising autoencoder reconstructs a clean target from a corrupted version of that same observation. Corruption makes direct copying costly and encourages learning regularities shared across examples.
+
 Learn to repair noisy measurements by corrupting the input but keeping the original target. The bottleneck favors shared structure over isolated disturbances.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ A signal contains two stable plateaus separated by an edge. Add noise of amplitu
 Denoising training supplies a corrupt input and a clean target. With squared loss the best deterministic estimate is the conditional mean of clean outcomes given the observation. If several sharp details are equally plausible, averaging can blur them. Test structured corruption as well as independent noise. Pair averaging fails if a genuine edge lies inside a pair.
 
 A clean [2,2] corrupted to [1,3] can be recovered by a mean code. Training against the corrupted target instead would reward reproducing the noise.
+
+Supply new noise to the input but preserve an independent clean target. Under squared loss the best prediction is the conditional mean of the clean signal given the noisy observation. Multiple plausible reconstructions can therefore average into a blurry result. Match the corruption process to deployment. A model trained on independent Gaussian noise may fail on scratches. Hold out complete original observations before generating multiple corruptions.
 
 ## From arithmetic to PyTorch
 
@@ -47,6 +51,8 @@ print(loss.item())
 ```
 
 ## Practice
+
+<ConceptCheck question={"Which pair trains a standard denoising autoencoder?"} options={["Identical corrupted input and target","Corrupted input and clean target"]} correct={1} reason={"Using the noisy target would reward copying its corruption."} />
 
 Try the exact clean signal [1,4,1,4] with no noise. What does the fixed decoder do?
 

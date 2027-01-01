@@ -1,3 +1,5 @@
+A fully connected layer is a learned affine map. Every output unit has one coefficient per input feature and usually one bias. It acts on the final input axis and shares its weights across earlier axes.
+
 Give every hidden detector its own copy of the scoring rule. A dense layer connects every input to every detector. Weights rotate and stretch features while a bias shifts the response.
 
 ## Predict and experiment
@@ -29,6 +31,8 @@ Let X hold examples as rows, W hold one row per detector and G hold the upstream
 
 </details>
 
+For text with shape (batch,time,features), applying a dense layer at every token changes feature width but leaves token order and count intact. Tokens cannot exchange information through this map alone. Flattening time into features allows mixing but ties the weight shape to a fixed sequence length. Use recurrence or attention when sequence length must vary.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -53,6 +57,8 @@ print(
 ```
 
 ## Practice
+
+<ConceptCheck question={"Can a token-wise linear layer by itself read neighboring words?"} options={["Yes, all tokens share its parameters","No, each position is processed separately"]} correct={1} reason={"Sharing a rule across positions does not supply that rule with the other positions as inputs."} />
 
 A batch of 32 passes through a biased layer from 10 to 6. Count stored parameters, output elements and multiplications.
 

@@ -1,3 +1,5 @@
+An autoencoder learns an encoder that maps data to a latent representation and a decoder that reconstructs the input. Reconstruction error supplies the training signal without class labels. A bottleneck restricts what can be carried forward.
+
 Compress a pair of related measurements into a single coordinate. An encoder maps data to a code and a decoder reconstructs it. Train both to reduce reconstruction error.
 
 ## Predict and experiment
@@ -22,6 +24,8 @@ A learned encoder and decoder can discover a different line or a curved manifold
 
 Encoding [2,4] by its mean gives 3. Decoding to [3,3] loses a difference, giving mean squared error 1. Move the coordinate and compare reconstructions.
 
+A narrow linear autoencoder trained with squared error on centered data can recover the principal subspace under suitable optimization, though its coordinates need not be the principal axes. Nonlinear models can represent curved structure. A wide unrestricted decoder may simply copy examples. For anomaly detection train on representative normal samples, choose a threshold on held-out data and measure false alarms. Some anomalies reconstruct well, so error alone cannot guarantee novelty.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -43,6 +47,8 @@ print(F.mse_loss(m(x), x))
 ```
 
 ## Practice
+
+<ConceptCheck question={"Why can low reconstruction loss coexist with useless features?"} options={["The network can learn a shortcut that copies inputs","Every reconstruction model learns class boundaries"]} correct={0} reason={"A copying shortcut can preserve every pixel while failing to organize examples by class."} />
 
 Can [2,4] and [1,5] be distinguished by the mean encoder? Which example pays the larger error?
 

@@ -1,3 +1,5 @@
+An embedding is a learned table mapping discrete token IDs to continuous vectors. Positional information distinguishes occurrences of the same token at different locations. Both are required in a standard text Transformer with no other order signal.
+
 A dictionary index is an address rather than a measure of meaning. Look up a learned vector for each token and add a position vector so order can affect the result.
 
 ## Predict and experiment
@@ -22,6 +24,8 @@ Actual sinusoidal encodings use pairs of coordinates at different frequencies. N
 
 A token [1,2] plus position [0.1,−0.2] gives [1.1,1.8]. A table for 100 words at width 8 has 800 parameters. Sinusoidal positions can also be fixed.
 
+A vocabulary of 10,000 pieces at width 256 requires 2.56 million embedding values. Lookup selects a row, equivalent to multiplying a one-hot vector by the table without materializing it. Add a learned or sinusoidal position vector of matching width. Learned absolute positions have a trained length range. Rotary methods instead rotate query and key coordinate pairs so relative offsets influence scores. Position IDs must advance correctly during cached decoding.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -45,6 +49,8 @@ print(words(torch.tensor([3, 2, 3])) + pos(torch.arange(3)))
 ```
 
 ## Practice
+
+<ConceptCheck question={"Two equal token IDs occur at different positions. Before adding position signals, what do they retrieve?"} options={["Different rows chosen by sentence position","The same embedding row"]} correct={1} reason={"A token ID selects a fixed row. Position and context are added by subsequent operations."} />
 
 For vocabulary size 1000, maximum length 128 and width 32, compare trainable counts for learned and fixed positions.
 

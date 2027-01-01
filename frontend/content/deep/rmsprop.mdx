@@ -1,0 +1,69 @@
+RMSprop normalizes the current gradient by a moving root mean square of recent gradients. Exponential decay lets the scale adapt when the loss surface changes.
+
+In a recurrent model a difficult sequence can produce a large spike. A permanent accumulator might suppress updates long after that sequence leaves the batch.
+
+## Predict and experiment
+
+Start at weight three. Before stepping, predict the sign of the next weight. Compare rates 0.1 and 0.5. The plot follows one scalar and the readout gives the state used at each update. Open [the comparison lab](/deep/adaptive) to hold the objective fixed across methods.
+
+<Demo />
+
+## Follow the calculation
+
+Use decay 0.9. The first gradient of 6 produces s = 3.6. Divide 6 by √3.6 and move about 0.3162. On the next step retain 3.24 and add one tenth of the new squared gradient. The early scale is small because this version has no bias correction.
+
+**Update rule**　s ← ρs + (1 − ρ)g², w ← w − ηg/(√s + ε)
+
+Here w is the parameter, η is the learning rate and g is the derivative before moving. The denominator uses a small positive ε to keep division defined. The program prints the state after every step.
+
+## Reading the trajectory
+
+At decay 0.9 a spike contributes about 0.35 of its original contribution after ten more updates. A smaller decay responds faster but is noisier. Centered RMSprop subtracts a squared running mean. Momentum is optional. Frameworks can place epsilon differently, so compare update equations before comparing logs.
+
+## From arithmetic to PyTorch
+
+Compare the twelve manual updates with a real optimizer acting on a trainable scalar. Match the loss reduction and the order of targets before comparing the final values.
+
+```python
+# Manual calculation
+from math import sqrt
+w, b, m, s = 3., 0., 0., 0.
+for t in range(1,13):
+    g = 2*w
+    s = .9*s + .1*g*g
+    direction = g/(sqrt(s)+1e-8)
+    w -= .1*direction
+    print(t,w,b,m,s)
+
+# PyTorch example
+import torch
+p = torch.nn.Parameter(torch.tensor(3.,dtype=torch.float64))
+opt = torch.optim.RMSprop([p],lr=.1,alpha=.9)
+for t in range(1,13):
+    y = torch.tensor([0.],dtype=p.dtype)
+    opt.zero_grad()
+    (p-y).square().mean().backward()
+    opt.step()
+print(p.item())
+assert abs(w-p.item()) < 1e-6
+```
+
+## Practice
+
+<ConceptCheck question={"Which method gradually discounts an old gradient spike?"} options={["AdaGrad","RMSprop"]} correct={1} reason={"Exponential decay repeatedly reduces earlier contributions while a cumulative sum retains them."} />
+
+With s = 4, g = 0 and decay 0.9, what is the next s? Change the initial conditions in both loops and check the first update by hand.
+
+<details>
+<summary>Show the worked solution</summary>
+
+Only the retained part remains. The result is 3.6.
+
+</details>
+
+<details>
+<summary>Interview question · Why can a rare gradient cause a large step?</summary>
+
+After a quiet interval the scale decays. The first new gradient contributes only a fraction of its square.
+
+</details>

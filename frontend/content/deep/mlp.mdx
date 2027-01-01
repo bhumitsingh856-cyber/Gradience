@@ -1,3 +1,5 @@
+A multilayer perceptron is a feed-forward composition of dense layers and nonlinearities. Depth counts successive transformations. Width counts units working in parallel. Parameters are learned, while depth and width are chosen before training.
+
 A multilayer perceptron is a feedforward artificial neural network. The input layer carries measurements, hidden layers detect combinations and the output layer converts them into predictions. Try making one hidden layer wider.
 
 ## Predict and experiment
@@ -29,6 +31,8 @@ Denote the preactivation of layer l by $z_l=W_l h_{l-1}+b_l$ and its output by $
 
 </details>
 
+A hidden unit defines a feature that changes across a learned boundary. Later layers combine these features to form regions a single line cannot separate. Removing every nonlinearity collapses the entire chain to one affine map because multiplying matrices gives another matrix. Check this in the lab with identity activations. More width changes parameter count but cannot restore nonlinear behavior.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -51,6 +55,8 @@ print(m(torch.eye(2)), sum(p.numel() for p in m.parameters()))
 ```
 
 ## Practice
+
+<ConceptCheck question={"What lets a deep dense model represent a bent decision boundary?"} options={["More consecutive affine layers alone","Nonlinear hidden activations"]} correct={1} reason={"Repeated affine maps collapse to one affine map. Nonlinear activations allow different regions to use different slopes."} />
 
 For the same hand model, change only the target to 2. How do the output gradients change?
 

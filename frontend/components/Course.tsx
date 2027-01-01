@@ -1,5 +1,8 @@
 "use client";
+import "katex/dist/katex.min.css";
 import { Index, Outline } from "./Reading";
+import { registry, type Id } from "@/algorithms";
+import { ConceptCheck } from "./ConceptCheck";
 import Link from "next/link";
 import {
   isValidElement,
@@ -15,6 +18,10 @@ import { Resources } from "./Resources";
 import { download, mark, useLocal } from "@/lib/local";
 import { deep, groups as deepTracks } from "@/content/deep/path";
 const Tutor = lazy(() => import("./playground/Tutor"));
+const TranslationLab = lazy(() =>
+  import("./GateLab").then((m) => ({ default: m.TranslationLab })),
+);
+const GateLab = lazy(() => import("./GateLab"));
 const DeepLab = lazy(() => import("./DeepLab"));
 const deepChapters = Object.fromEntries(
   deep.map((l) => [l.id, lazy(() => import(`../content/deep/${l.id}.mdx`))]),
@@ -26,6 +33,20 @@ const chapters = Object.fromEntries(
     lazy(() => import(`../content/fundamentals/${l.id}.mdx`)),
   ]),
 );
+const labs: Record<string, string[]> = {
+  "Supervised learning": [
+    "linear",
+    "polynomial",
+    "ridge",
+    "lasso",
+    "logistic",
+    "knn",
+    "tree",
+    "bayes",
+  ],
+  "Unsupervised learning": ["kmeans", "dbscan", "pca"],
+  "Model evaluation and optimization": ["descent"],
+};
 export function Curriculum({
   only,
   dl = false,
@@ -36,6 +57,9 @@ export function Curriculum({
   const base = dl ? "/deep/" : "/course/";
   const paths = dl ? deepTracks : tracks;
   const done = useLocal(dl ? "deep" : "course").split(",");
+  const anchors = dl
+    ? [0, 1, 9, 2, 3, 10, 4, 5, 6, 11, 7, 8]
+    : [0, 1, 2, 4, 5, 3, 6];
   const groups = paths.filter((g) => !only || g.title === only);
   const path = groups.flatMap((g) => g.lessons.map((l) => l.id));
   const count = path.filter((id) => done.includes(id)).length;
@@ -57,14 +81,18 @@ export function Curriculum({
       {!only && (
         <div className="row flex-wrap">
           {groups.map((g, j) => (
-            <Link key={g.title} className="chip" href={"#track-" + j}>
+            <Link key={g.title} className="chip" href={"#track-" + anchors[j]}>
               {g.title}
             </Link>
           ))}
         </div>
       )}
       {groups.map((g, j) => (
-        <section key={g.title} className="courseList" id={"track-" + j}>
+        <section
+          key={g.title}
+          className="courseList"
+          id={"track-" + anchors[j]}
+        >
           <div className="sectionhead mt-8">
             <h3>
               <code>{String(j + 1).padStart(2, "0")}　</code>
@@ -77,7 +105,8 @@ export function Curriculum({
           </div>
           {j > 0 && (
             <p className="muted">
-              Builds on <a href={"#track-" + (j - 1)}>{groups[j - 1].title}</a>
+              Builds on{" "}
+              <a href={"#track-" + anchors[j - 1]}>{groups[j - 1].title}</a>
             </p>
           )}
           {g.title === "Ensemble learning" && !only && (
@@ -86,24 +115,21 @@ export function Curriculum({
               <strong>Open the ensemble path</strong>
             </Link>
           )}
+          {!dl && labs[g.title] && (
+            <div className="row flex-wrap mt-4">
+              <small>Algorithm workspaces</small>
+              {labs[g.title].map((id) => (
+                <Link key={id} prefetch={false} href={"/learn/" + id}>
+                  {registry[id as Id][0]}
+                </Link>
+              ))}
+            </div>
+          )}
           {g.lessons.map((l, i) => (
             <div key={l.id} className="courseList">
-              {g.title === "Ensemble learning" &&
-                [0, 3, 7, 12, 15].includes(i) && (
-                  <h4 className="mt-6 mb-2">
-                    {
-                      (
-                        {
-                          0: "Foundations",
-                          3: "Bagging and randomized trees",
-                          7: "Boosting",
-                          12: "Combining predictions",
-                          15: "Model selection",
-                        } as Record<number, string>
-                      )[i]
-                    }
-                  </h4>
-                )}
+              {l.chapter !== g.lessons[i - 1]?.chapter && (
+                <h4 className="mt-6 mb-2">{l.chapter}</h4>
+              )}
               <Link prefetch={false} href={base + l.id} key={l.id}>
                 <code>
                   {done.includes(l.id) ? "✓" : String(i + 1).padStart(2, "0")}
@@ -144,6 +170,9 @@ export default function Lesson({ i, dl = false }: { i: number; dl?: boolean }) {
       if (node) setSource(node.textContent || "");
     };
     return {
+      ConceptCheck,
+      GateLab,
+      TranslationLab,
       Demo: () => (
         <div id="simulation">
           {sim ? <DeepLab id={l.id} sim={sim} /> : <Demo id={l.id} />}
@@ -163,7 +192,6 @@ export default function Lesson({ i, dl = false }: { i: number; dl?: boolean }) {
   }, [l.id, sim]);
   const [answer, set] = useState(""),
     [feedback, say] = useState("");
-  const done = useLocal(dl ? "deep" : "course").split(",");
   return (
     <main className="wrap page reader">
       <Index dl={dl} id={l.id} />
@@ -190,7 +218,7 @@ export default function Lesson({ i, dl = false }: { i: number; dl?: boolean }) {
       <article className="prose">
         <small>
           <Link href={home}>{dl ? "Deep Learning" : "Machine Learning"}</Link>
-          　/　{group.title}　/　{group.level}　·　
+          　/　{group.title}　/　{l.chapter}　/　{group.level}　·　
           {group.lessons.findIndex((a) => a.id === l.id) + 1} of{" "}
           {group.lessons.length}
         </small>
@@ -210,7 +238,7 @@ export default function Lesson({ i, dl = false }: { i: number; dl?: boolean }) {
           <a href="#simulation">Playground</a>
           <a href="#calculation">Mathematics</a>
           <a href="#implementation">Implementation</a>
-          <a href="#assessment">Practice</a>
+          <a href={dl ? "#reasoning" : "#assessment"}>Practice</a>
           <a href="#references">Resources</a>
         </div>
         <Suspense fallback={<p role="status">Opening lesson…</p>}>

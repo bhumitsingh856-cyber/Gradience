@@ -1,3 +1,5 @@
+A tensor in a neural network is a multidimensional array whose axes give each value a role. A scalar has no axes, a vector has one and a matrix has two. Rank here counts axes. Shape records their lengths.
+
 One thermometer gives a scalar. Line up three stations for a vector, record two days for a matrix and stack weeks for a higher rank tensor. Name each axis before calculating.
 
 ## Predict and experiment
@@ -22,6 +24,8 @@ A reduction summarizes the axis you name. If a batch of images has shape (8,3,32
 
 Two rows of three readings contain 2 × 3 = 6 numbers. Indexing row zero returns a length-three vector. A scalar has zero axes even when its value is zero.
 
+Write axis names before inspecting sizes. A batch of 20 recordings with 30 time points and two microphones has shape (20,30,2). A mean over time returns 20 pairs. A mean over the batch instead aligns unrelated recordings by clock time. Both reductions are legal. Whether either answers your question depends on how the data was collected.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -42,6 +46,8 @@ print(x, x[0], x[0, 0], torch.stack([x] * 4).shape)
 ```
 
 ## Practice
+
+<ConceptCheck question={"You need one value per microphone per recording. Which axis should disappear?"} options={["Time","Microphone"]} correct={0} reason={"A time reduction leaves recording and microphone axes intact. Reducing microphones would merge the signals you need to compare."} />
 
 For two weeks of two days and three stations, first average over days and then over weeks. How many numbers remain and what do they measure?
 

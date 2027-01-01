@@ -1,3 +1,5 @@
+Initialization selects parameter values before training. Randomly differentiating otherwise identical hidden units breaks symmetry. Variance scaling controls how quickly activation and gradient magnitudes change across layers.
+
 Give different detectors distinct starting points while keeping typical signal size stable. Count incoming and outgoing connections. He compensates for ReLU discarding roughly half the signal energy.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ Set the incoming width to 8. Compare how the expected squared signal changes ove
 These rules are starting hypotheses, not exact laws for correlated trained activations. The graph uses a repeated reference factor to isolate one effect. Real stacks can vary in width. Choose the gain for the actual activation, verify matrix orientation and inspect empirical output statistics on a batch before training. Biases usually need no random symmetry breaking if incoming weights already differ.
 
 With eight inputs and eight outputs Xavier normal variance is 2/(8+8) = 0.125. He normal variance is 2/8 = 0.25. These are variances, so sample with their square roots.
+
+For n independent zero-mean inputs of variance one and independent weights of variance v, the preactivation variance is approximately nv. A symmetric input passed through ReLU retains about half its second moment. Choosing v = 2/n compensates for that loss. Xavier balances input and output widths using variance 2 divided by their sum. Use the actual fan-in of a convolutional filter including its input channels. Inspect layerwise statistics on real batches because correlations violate the derivation.
 
 ## From arithmetic to PyTorch
 
@@ -47,6 +51,8 @@ for f in [nn.init.xavier_normal_, nn.init.kaiming_normal_]:
 ```
 
 ## Practice
+
+<ConceptCheck question={"Why can zero initialization stall a hidden layer?"} options={["Identical units receive identical updates","Zero weights make the learning rate infinite"]} correct={0} reason={"Symmetric units compute identical features and receive matching gradients, keeping their weights tied."} />
 
 What changes for fan-in 32 under He normal initialization? How would you test the prediction?
 

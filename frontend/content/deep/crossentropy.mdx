@@ -1,3 +1,5 @@
+Cross-entropy is the average negative log probability assigned to target outcomes. For a hard class label this becomes negative log likelihood. Binary classification models two complementary outcomes, while categorical classification chooses one among several classes.
+
 Use one logit per independent yes or no question. For mutually exclusive classes use a vector of competing logits. Negative log likelihood penalizes assigning low probability to the observed outcome.
 
 ## Predict and experiment
@@ -29,6 +31,8 @@ For target class t, substitute softmax into the negative log. This gives $L=\log
 
 </details>
 
+Subtracting each probability target from the predicted softmax probability gives the corresponding logit gradient for a single hard-label example. A confident wrong class receives a strong correction. Passing probabilities into a logits loss applies normalization again and flattens this signal. For multiple independent labels use binary cross-entropy with logits per label. Mask padded targets when averaging sequences.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -58,6 +62,8 @@ print(
 ```
 
 ## Practice
+
+<ConceptCheck question={"What should enter PyTorch CrossEntropyLoss for ordinary class indices?"} options={["Already normalized probabilities","Raw class scores"]} correct={1} reason={"The loss computes a stable log-softmax internally. Applying softmax twice changes the scores and gradients."} />
 
 For scores [0,0,0] and any correct class, what loss should a new model report? Why is this a useful debugging check?
 

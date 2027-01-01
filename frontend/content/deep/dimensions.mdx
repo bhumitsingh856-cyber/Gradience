@@ -1,0 +1,56 @@
+A convolution’s dimensionality counts the axes over which its kernel slides. Channels describe measurements at one position. Batch indexes independent examples. Neither counts as a sliding axis.
+
+## Predict and experiment
+
+Use Conv1d on four simultaneous microphone signals, Conv2d on four image bands and Conv3d on a stack with depth plus height and width. Hold the output count at eight. Which design adds a factor of three when kernel width is three?
+
+<Demo />
+
+## Follow the calculation
+
+One temporal filter sees 4 × 3 values. Eight filters require 96 weights. A square filter sees 4 × 9 values, giving 288 weights across all outputs. A cube sees 4 × 27, giving 864. Bias would add eight in every case.
+
+## Design decisions
+
+A volume uses N,C,D,H,W layout. Treating slices as channels fixes the slice count and gives separate coefficients to each absolute slice. Sliding over depth instead reuses coefficients across depths. If time spacing or slice thickness differs from image resolution, use an anisotropic kernel such as 1 by 3 by 3 before mixing distant slices.
+
+## From arithmetic to PyTorch
+
+Check the diagram with the first calculation. The framework example isolates the relevant operation. Change the dimensions or inputs and predict the resulting output before running it.
+
+```python
+# Manual calculation
+from math import tanh, exp, ceil
+x = 3
+print("Temporal", 32*x)
+print("Planar", 32*x**2)
+print("Volume", 32*x**3)
+
+# PyTorch example
+import torch
+from torch import nn
+torch.manual_seed(7)
+for d,op in enumerate([nn.Conv1d,nn.Conv2d,nn.Conv3d],1):
+    m=op(4,8,3,bias=False)
+    print(m.weight.numel(),m(torch.rand(1,4,*([6]*d))).shape)
+```
+
+## Practice
+
+<ConceptCheck question={"When should depth be a sliding axis?"} options={["Each channel is a distinct fixed sensor type","A local pattern can recur at different depths"]} correct={1} reason={"A sliding filter shares its pattern detector across positions."} />
+
+How many weights in one 2 by 2 by 2 filter reading three channels?
+
+<details>
+<summary>Show the worked solution</summary>
+
+Eight spatial positions each see three channels. The result is 24.
+
+</details>
+
+<details>
+<summary>Interview question · Is an RGB image a three-dimensional convolution problem?</summary>
+
+Usually the channels are measurements at each pixel. Only height and width are sliding axes.
+
+</details>

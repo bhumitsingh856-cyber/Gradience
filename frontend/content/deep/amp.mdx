@@ -1,3 +1,5 @@
+Automatic mixed precision uses reduced precision for selected operations while keeping sensitive calculations in higher precision. Gradient scaling multiplies the loss before backward to keep small gradients representable.
+
 Use lower precision for suitable matrix operations and higher precision for sensitive reductions. Scaling the loss before backward helps small float16 gradients survive. Undo the scale before clipping.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ Follow a gradient of one hundred-millionth through a simulated half-precision ro
 Autocast selects precision per operation. The example keeps sensitive loss arithmetic in full precision. Loss scaling addresses limited exponent range and cannot recover precision already lost in a forward operation. The simulation assumes gradual underflow and illustrates only very small quantities. Actual hardware and bfloat16 behavior differ. Use the CPU path as a correctness baseline before timing a CUDA run.
 
 Multiplying a gradient of 0.001 by 1024 gives 1.024. Dividing again restores its intended size. The script enables scaling only on CUDA and keeps the CPU baseline in full precision.
+
+Float16 has a narrow exponent range. Bfloat16 preserves a wider range with fewer fraction bits. Autocast chooses operation dtypes. A gradient scaler can skip a step on nonfinite gradients and reduce the scale. Unscale before computing or clipping gradient norms. Otherwise the effective threshold changes with the scale. Compare memory, throughput and validation error to a float32 reference rather than assuming a speedup.
 
 ## From arithmetic to PyTorch
 
@@ -56,6 +60,8 @@ print(device, loss.item())
 ```
 
 ## Practice
+
+<ConceptCheck question={"When should you clip scaled gradients?"} options={["After unscaling them","Before unscaling them"]} correct={0} reason={"The clipping threshold is defined for actual gradients. Scaling them first changes their apparent norm."} />
 
 A gradient norm of 2 is scaled by 1024. What happens if you clip at 1 before unscaling?
 

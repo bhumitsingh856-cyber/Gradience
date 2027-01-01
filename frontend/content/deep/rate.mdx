@@ -1,3 +1,5 @@
+A learning-rate scheduler is a rule that changes the optimizer’s step multiplier during training. Warmup gradually raises the multiplier at the start. Decay later reduces the size of parameter corrections.
+
 Approach a parking space with progressively smaller moves. Warmup starts with short steps while estimates stabilize. Decay reduces later oscillations. Plot loss against updates and check validation separately.
 
 ## Predict and experiment
@@ -28,6 +30,20 @@ For loss w², subtracting rate times 2w multiplies w by 1−2 rate. A rate of 0.
 For $L=aw^2/2$ with positive a, the update multiplies weight by $1-ηa$. A fixed rate converges from any starting value exactly when the magnitude of that multiplier is below one. This requires $0 \lt η \lt 2/a$. In a multi-dimensional positive definite quadratic the largest curvature gives the tightest bound, so the steepest direction can limit progress along flatter directions.
 
 </details>
+
+A step schedule multiplies the rate at fixed milestones. Cosine decay moves smoothly from a peak to a floor. A plateau scheduler waits for validation improvement and reduces the rate after a patience window. Choose the clock explicitly. A five-epoch warmup with 100 updates per epoch requires 500 optimizer updates. Calling an epoch scheduler after every batch can exhaust the entire schedule before meaningful learning starts. When resuming, restore the scheduler counter alongside optimizer buffers.
+
+## Build a schedule you can audit
+
+Suppose training runs for twelve optimizer updates with a peak rate of 0.02. Four linear warmup steps give 0.005, 0.010, 0.015 and 0.020. For the remaining eight updates choose a cosine decay to a floor of 0.002. At update eight, progress through decay is (8 − 4) / 8 = 0.5. The cosine is zero and the new rate is halfway between the peak and floor, or 0.011.
+
+$$
+\eta(t)=\eta_{min}+\frac{\eta_{max}-\eta_{min}}{2}\left(1+\cos\left(\pi\frac{t-W}{T-W}\right)\right)
+$$
+
+Use this branch from the end of warmup W through the final update T. A longer warmup leaves fewer high-rate updates. If loss spikes just as warmup ends, test a lower peak before lengthening the schedule. If the validation curve is still improving at the floor, compare a longer decay with the same optimizer and starting weights.
+
+**Implementation exercise.** Log the parameter-group rate immediately before each optimizer step. Implement the twelve values above and check the rates at updates four, eight and twelve. Contrast this schedule with the lab’s reciprocal decay. A plateau scheduler instead needs a validation measurement and should advance after evaluation, not blindly after every training batch.
 
 ## From arithmetic to PyTorch
 
@@ -61,6 +77,8 @@ for _ in range(8):
 ```
 
 ## Practice
+
+<ConceptCheck question={"With four micro-batches accumulated per step, when should an update-based scheduler advance?"} options={["After each optimizer step","After each individual micro-batch"]} correct={0} reason={"The learning-rate clock must match actual parameter changes. Accumulating gradients alone leaves weights unchanged."} />
 
 At rate 0.75 does crossing zero mean divergence? Calculate three weights from 1.
 

@@ -142,7 +142,11 @@ function Plot({ f }: { f: Frame }) {
               cy={y(a[active])}
               r="5"
               fill={colors[i]}
-            />
+            >
+              <title>
+                Step {active} · {fmt(a[active])}
+              </title>
+            </circle>
           ))}
         </>
       )}
@@ -350,6 +354,9 @@ export default function DeepLab({ sim, id }: { sim: string; id: string }) {
         </div>
       )}
       <Plot f={f} />
+      {f.lines && custom && f.lines[0].length === 13 && !f.trace && (
+        <small>Update 0 → 12　·　Weight　·　Horizontal line at zero</small>
+      )}
       {f.lines && !custom && (
         <small>
           {

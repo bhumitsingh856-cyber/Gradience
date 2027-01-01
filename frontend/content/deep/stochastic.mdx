@@ -1,0 +1,69 @@
+Stochastic gradient descent estimates the gradient from one sampled example per step. Libraries also call the same update on a small batch SGD. The sampling rule lives in the data loader.
+
+A recommendation model may need to update after a single click. Each click gives fast but noisy feedback, especially when popular items dominate the stream.
+
+## Predict and experiment
+
+Start at weight three. Before stepping, predict the sign of the next weight. Compare rates 0.1 and 0.5. The plot follows one scalar and the readout gives the state used at each update. Open [the comparison lab](/deep/adaptive) to hold the objective fixed across methods.
+
+<Demo />
+
+## Follow the calculation
+
+Use alternating targets −1 and 1 to make sampling visible. At 3 the first gradient is 8 and the update gives 2.2. The next target gives gradient 2.4 and weight 1.96. The experiment uses a reproducible order instead of random draws.
+
+**Update rule**　w ← w − η gᵢ
+
+Here w is the parameter, η is the learning rate and g is the derivative before moving. The targets below define the sampling order.
+
+## Reading the trajectory
+
+Under uniform random sampling, at fixed weights the expected gradient equals the full gradient. At the optimum zero the individual gradients are still ±2. A fixed rate leaves fluctuations. Shuffle rows to avoid long biased runs and decay the rate to settle.
+
+## From arithmetic to PyTorch
+
+Compare the twelve manual updates with a real optimizer acting on a trainable scalar. Match the loss reduction and the order of targets before comparing the final values.
+
+```python
+# Manual calculation
+from math import sqrt
+w, b, m, s = 3., 0., 0., 0.
+for t in range(1,13):
+    g = 2*w
+    g = 2*(w-(-1 if t%2 else 1))
+    direction = g
+    w -= .1*direction
+    print(t,w,b,m,s)
+
+# PyTorch example
+import torch
+p = torch.nn.Parameter(torch.tensor(3.,dtype=torch.float64))
+opt = torch.optim.SGD([p],lr=.1)
+for t in range(1,13):
+    y = torch.tensor([-1.] if t%2 else [1.],dtype=p.dtype)
+    opt.zero_grad()
+    (p-y).square().mean().backward()
+    opt.step()
+print(p.item())
+assert abs(w-p.item()) < 1e-6
+```
+
+## Practice
+
+<ConceptCheck question={"Why might SGD move away from a minimizer of the mean loss?"} options={["The mean loss must have a nonzero gradient there","Individual examples can still have nonzero gradients"]} correct={1} reason={"Conflicting single-example gradients can cancel in the average."} />
+
+Starting at zero, sample target 1 at rate 0.1. What is the next weight? Change the initial conditions in both loops and check the first update by hand.
+
+<details>
+<summary>Show the worked solution</summary>
+
+Subtract 0.1 times negative two. The result is 0.2.
+
+</details>
+
+<details>
+<summary>Interview question · Does a noisy loss prove divergence?</summary>
+
+Inspect a moving average and a fixed validation set. Individual examples can have conflicting gradients even at the empirical optimum.
+
+</details>

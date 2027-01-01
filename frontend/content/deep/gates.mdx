@@ -1,3 +1,5 @@
+GELU and SiLU multiply the input by a smooth gate computed from that same input. GELU uses the standard normal cumulative probability. SiLU uses sigmoid. Both pass large positive values almost unchanged and suppress strongly negative values.
+
 Instead of cutting off negative evidence, multiply the signal by a smooth gate. GELU uses the standard normal cumulative probability. SiLU uses sigmoid. These are common hidden units in text and vision models.
 
 ## Predict and experiment
@@ -22,6 +24,8 @@ A smooth activation can retain small negative values while changing gradually th
 
 At 1 the gates give about 0.841 and 0.731. For x times gate g, the product rule gives slope g + xg′. Both slopes equal 0.5 at zero and can turn slightly negative below zero.
 
+The product rule gives two gradient paths. For SiLU one passes the gate value and another differentiates the gate itself. Near zero the slope is one half. Some negative inputs have negative slope, so these functions need not preserve ordering everywhere. Test both throughput and validation quality when replacing ReLU. Approximate GELU implementations can give slightly different values.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -45,6 +49,8 @@ for f in [F.gelu, F.silu]:
 ```
 
 ## Practice
+
+<ConceptCheck question={"Why can the derivative differ from the gate value?"} options={["The gate depends on the input too","Multiplication always stops gradients"]} correct={0} reason={"The derivative of x times a gate includes the gate plus x times the gate derivative."} />
 
 At x = 0 what happens if the incoming gradient is −4? Compare both gates with the ReLU convention.
 

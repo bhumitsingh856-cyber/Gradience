@@ -1,3 +1,5 @@
+Softmax normalizes competing scores on a chosen axis into a categorical distribution. Each score is a logit. Raising one score changes every probability in the same row because all share a denominator.
+
 A camera must choose one animal. Exponentiate class scores and divide by their sum. Temperature divides the scores first. Lower temperatures concentrate probability on the highest score.
 
 ## Predict and experiment
@@ -29,6 +31,8 @@ Write $S=\sum_j e^{z_j}$ and $p_i=e^{z_i}/S$. Increasing score i changes both it
 
 </details>
 
+Subtract the maximum score before exponentiating. The common factor cancels and the largest exponential becomes one. This prevents overflow without changing the distribution. Temperature divides logits before normalization. Positive temperatures preserve the winning class while changing confidence. For independent labels such as music and speech in one clip, use separate sigmoid outputs instead.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -54,6 +58,8 @@ print(e / e.sum(), s.softmax(0))
 ```
 
 ## Practice
+
+<ConceptCheck question={"An image can contain both a dog and a cat. Which outputs allow both probabilities to approach one?"} options={["Independent sigmoids","A two-class softmax"]} correct={0} reason={"Softmax probabilities must sum to one. Independent sigmoid outputs can both exceed 0.9."} />
 
 Suppose a fourth class duplicates the highest score. What happens to the winning probability at temperature 1?
 

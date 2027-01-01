@@ -1,3 +1,5 @@
+A vanilla recurrent neural network applies the same state transition at successive positions. Its hidden state is a fixed-width summary of the prefix seen so far. Recurrence makes the output depend on order without needing separate parameters for every time index.
+
 Predict tomorrow’s demand by combining today’s observation with yesterday’s summary. Reuse the same weights at every step. The hidden state carries information forward, so swapping inputs can change the result.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ Treat the first observation as a sudden spike in demand. Keep retention at 0.5. 
 A recurrent layer reuses weights, allowing variable-length inputs with a fixed number of parameters. The hidden state still needs a clear lifecycle. Reset between unrelated users. Carry it across consecutive segments of the same stream only when timestamps align. If padding is present, the last padded position may no longer represent the last real observation. The gated rows provide controls for the next two lessons.
 
 Start at zero and apply tanh(input + 0.5 × old state). Input 1 gives 0.762. Next input zero still gives about 0.364.
+
+At step t compute $h_t=\tanh(W_x x_t+W_h h_{t-1}+b)$. For three input features and five hidden units the input matrix is 5 by 3 and the recurrent matrix is 5 by 5. The same two matrices process ten or a thousand readings. A linear head can predict from the last state or every state. Reset between independent streams. Processing is sequential and long delays can overwhelm this compact summary. Compare a gated cell when the early signal fades.
 
 ## From arithmetic to PyTorch
 
@@ -48,6 +52,8 @@ print(out, h)
 ```
 
 ## Practice
+
+<ConceptCheck question={"What grows when you double sequence length at fixed width?"} options={["The number of transition evaluations","The number of distinct recurrent weights"]} correct={0} reason={"Every step invokes the same transition with a new state. It does not allocate another learned matrix."} />
 
 Under the same rule compare sequences [1,0] and [0,1]. Both have mean 0.5. Do they end in the same state?
 

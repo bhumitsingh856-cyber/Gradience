@@ -1,3 +1,5 @@
+Backpropagation computes derivatives of a scalar objective with respect to each trainable parameter by traversing a computation graph in reverse. An optimizer uses those derivatives afterward. Keeping the two operations separate lets many optimizers use the same model.
+
 Trace a wrong bill backward. Start with the loss slope, multiply by each local derivative and collect the gradient at every weight. Only then apply the learning rate to update parameters.
 
 ## Predict and experiment
@@ -29,6 +31,8 @@ For one scalar prediction $p=wx+b$, the squared residual gives $\partial L/\part
 
 </details>
 
+For an affine layer with output y = Wx + b and incoming derivative δ, each weight gradient equals its output derivative times its input activation. Bias receives δ. Input gradients are the transpose of W times δ. Sum contributions over the batch and respect any averaging already in the loss. Compute upstream gradients with the same weights used in the forward pass. Updating a later layer too early silently changes the derivative.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -57,6 +61,8 @@ print(w, (2 * w) ** 2)
 ```
 
 ## Practice
+
+<ConceptCheck question={"When should an ordinary optimizer update weights?"} options={["After gradients for the whole forward graph are computed","While propagating through each later layer"]} correct={0} reason={"Upstream derivatives require the weights from the same forward pass. Changing them midway mixes two different models."} />
 
 Keep x = 2 and w = 2 but set target 3 and include a bias initially zero. Update both at rate 0.05.
 

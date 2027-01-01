@@ -1,3 +1,5 @@
+BERT is a bidirectional Transformer encoder pretrained to infer selected hidden tokens from visible context. Its output contains a contextual vector for every input position. Original BERT also included a sentence-pair prediction objective.
+
 Hide a word and use both left and right context to restore it. BERT pretrains a bidirectional encoder using masked tokens and originally a sentence-pair task. Adapt its contextual features to classification.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ Hide the noun in “the missing word by the river.” Compare bank and shop. Set
 BERT pretraining selects some token positions for prediction. The original recipe sometimes substitutes a random token or leaves the input unchanged among selected positions. A vocabulary head converts contextual hidden states into token logits. For sentiment classification, replace that head with a task-specific classifier and fine-tune on labeled reviews. The miniature encoder below has random weights and shows shape flow only.
 
 For one masked position and vocabulary 20 the prediction head returns 20 scores. Compute the reconstruction loss only at selected positions. The example builds a tiny untrained analogue.
+
+Tokenize with the checkpoint vocabulary. Add position and segment embeddings, mark padding, and use unrestricted attention between real tokens. For masked language modeling compute loss only at selected positions. Original training selected roughly 15 percent of tokens and sometimes left them unchanged or replaced them with random tokens. Downstream tagging reads every vector while classification can use a pooled representation. Missing right context at generation time makes an ordinary encoder a poor match for left-to-right continuation.
 
 ## From arithmetic to PyTorch
 
@@ -56,6 +60,8 @@ assert torch.allclose(
 ```
 
 ## Practice
+
+<ConceptCheck question={"Which context is appropriate for recovering a masked word in a complete document?"} options={["Only tokens strictly to its left","Both left and right visible context"]} correct={1} reason={"Masked-token prediction uses visible context on either side. A causal mask would block useful right context."} />
 
 Why would applying loss at every unchanged position make this exercise easier in an unhelpful way?
 

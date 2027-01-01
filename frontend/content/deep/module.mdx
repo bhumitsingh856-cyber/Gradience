@@ -1,3 +1,5 @@
+An nn.Module is a callable object that registers trainable parameters, persistent buffers and nested modules. Its forward method defines the data path. Registration determines what appears in the state dictionary and moves between devices.
+
 Build a reusable risk scorer. Register layers in the constructor and describe data flow in forward. Calling the model preserves PyTorch hooks. Inspect named parameters before creating an optimizer.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ A scoring model accepts two measurements and returns one logit. Set the hidden w
 Parameter registration matters when saving, moving devices and optimizing. A layer kept only inside an ordinary list can still participate in forward arithmetic while disappearing from named_parameters. ModuleList registers the children and leaves execution order to you. Sequential registers and chains them automatically. Inspect names and shapes before training and verify that one intended parameter changes after an update.
 
 A biased 2 to 4 layer has 12 parameters. A 4 to 1 layer adds 5. Reusing a layer twice still registers one parameter set.
+
+Create reusable layers in the constructor. Building a fresh layer inside forward resets its weights on every call and usually excludes them from the optimizer. Use ModuleList for a variable number of layers. A plain Python list does not register children automatically. Store fixed tensors needed at inference as buffers. Compare named parameters with the planned architecture before starting a long run.
 
 ## From arithmetic to PyTorch
 
@@ -57,6 +61,8 @@ print(m(torch.ones(3, 2)), sum(p.numel() for p in m.parameters()))
 ```
 
 ## Practice
+
+<ConceptCheck question={"Which container registers a variable collection of layers?"} options={["ModuleList","A plain Python list"]} correct={0} reason={"Registration makes the parameters visible to model.parameters(), state saving and device transfers."} />
 
 Replace the final output with three competing classes and keep width four. How many learned values and what target shape are needed for five samples?
 

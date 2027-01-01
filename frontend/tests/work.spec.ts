@@ -555,3 +555,31 @@ test("tutor suggestions keep lesson drafts separate", async ({ page }) => {
   await page.getByText("Ask about this lesson").click();
   await expect(field).toHaveValue(prompt);
 });
+
+test("chapter navigation and learned gates", async ({ page }) => {
+  await page.goto("/deep");
+  await expect(page.locator(".journey>section")).toHaveCount(12);
+  await page.locator(".journey a[href='/deep/lstm']").click();
+  await expect(page.locator(".katex-mathml").first()).toHaveCSS(
+    "position",
+    "absolute",
+  );
+  const cell = page.locator("figure").filter({ hasText: "One learned cell" });
+  const result = await cell.locator("output").innerText();
+  await page.getByLabel("Forget weight w value").fill("0");
+  await expect(cell.locator("output")).not.toHaveText(result);
+  await page
+    .locator("#reasoning button")
+    .filter({ hasText: "Yes, if" })
+    .click();
+  await expect(page.locator("#reasoning")).toContainText("That follows");
+  await page.goto("/deep/transformer");
+  await page.getByLabel("Query scale value").fill("-1");
+  await expect(page.getByText("Highest probability → rouge")).toBeVisible();
+  await page.goto("/deep/adam");
+  await page.getByRole("button", { name: "Step", exact: true }).click();
+  await expect(page.locator(".dlLab")).toContainText("2.9");
+  await page.goto("/roadmap");
+  await expect(page.locator(".journey>section")).toHaveCount(7);
+  await expect(page.locator(".journey a[href='/learn/linear']")).toBeVisible();
+});

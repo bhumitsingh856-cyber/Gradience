@@ -21,12 +21,11 @@ import { deep } from "@/content/deep/path";
 const paths = [
   ["Machine Learning", "roadmap"],
   ["Deep Learning", "deep"],
-  ["Network playground", "deep/mlp"],
-  ["Practical PyTorch", "deep#track-8"],
 ];
 const tools = [
   ["Ensemble learning", "ensembles"],
   ["ML playground", "playground"],
+  ["Network playground", "deep/mlp"],
   ["Dataset studio", "datasets"],
   ["Advanced labs", "advanced"],
   ["Model comparison", "compare"],
@@ -191,8 +190,8 @@ function Header() {
           {links(
             [
               ["Algorithms", "algorithms"],
-              ...paths.slice(0, 2),
-              ...paths.slice(3),
+              ...paths,
+              ["Practical PyTorch", "deep#track-8"],
               ...tools,
               ...study,
               ...deep.map((l) => [l.title, "deep/" + l.id]),

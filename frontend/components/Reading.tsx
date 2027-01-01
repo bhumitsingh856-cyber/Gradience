@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { Fragment } from "react";
 import { useEffect, useRef, useState } from "react";
 import { tracks } from "@/content/fundamentals/course";
 import { groups } from "@/content/deep/path";
@@ -39,19 +40,23 @@ export function Index({ dl, id }: { dl: boolean; id: string }) {
               <span>{String(j + 1).padStart(2, "0")}</span> {g.title}
             </summary>
             {g.lessons.map((l, i) => (
-              <Link
-                key={l.id}
-                prefetch={false}
-                aria-current={l.id === id ? "page" : undefined}
-                href={(dl ? "/deep/" : "/course/") + l.id}
-              >
-                <span
-                  aria-label={done.includes(l.id) ? "Practiced" : undefined}
+              <Fragment key={l.id}>
+                {g.lessons[i - 1]?.chapter !== l.chapter && (
+                  <small className="block mt-3">{l.chapter}</small>
+                )}
+                <Link
+                  prefetch={false}
+                  aria-current={l.id === id ? "page" : undefined}
+                  href={(dl ? "/deep/" : "/course/") + l.id}
                 >
-                  {done.includes(l.id) ? "✓" : i + 1}
-                </span>
-                {l.title}
-              </Link>
+                  <span
+                    aria-label={done.includes(l.id) ? "Practiced" : undefined}
+                  >
+                    {done.includes(l.id) ? "✓" : i + 1}
+                  </span>
+                  {l.title}
+                </Link>
+              </Fragment>
             ))}
           </details>
         ))}

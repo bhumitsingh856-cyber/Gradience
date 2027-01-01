@@ -458,23 +458,51 @@ const lessons = [
   ...additions,
 ];
 export const tracks = [
-  ["Foundations", "paradigms math explore"],
+  ["ML fundamentals", "Starting with data:paradigms math explore"],
   [
-    "Preprocessing and features",
-    "clean encoding features select-features reduce",
+    "Data preprocessing and feature engineering",
+    "Preparing inputs:clean encoding features",
+    "Choosing dimensions:select-features reduce",
   ],
-  ["Training and generalization", "training loss fit regularize robust"],
-  ["Validation and decisions", "validation metrics imbalance cost tune nested"],
-  ["Advanced models", "kernel linkage isolation"],
+  [
+    "Supervised learning",
+    "Fitting a model:training loss fit",
+    "Generalization:regularize robust kernel",
+  ],
+  [
+    "Unsupervised learning",
+    "Clustering:linkage",
+    "Anomaly detection:isolation",
+  ],
   [
     "Ensemble learning",
-    "ensemble diversity bootstrap bagging forest-lab extra-trees oob adaboost gradient-boost xgboost lightgbm catboost voting stacking blending selection",
+    "Foundations:ensemble diversity bootstrap",
+    "Bagging and randomized trees:bagging forest-lab extra-trees oob",
+    "Boosting:adaboost gradient-boost xgboost lightgbm catboost",
+    "Combining predictions:voting stacking blending",
+    "Model selection:selection",
   ],
-  ["Interpretation and delivery", "explain permutation production drift"],
-].map(([title, ids], i) => ({
+  [
+    "Model evaluation and optimization",
+    "Measuring performance:validation metrics imbalance cost",
+    "Choosing settings:tune nested",
+  ],
+  [
+    "Applied machine learning",
+    "Explanation:explain permutation",
+    "Deployment:production drift",
+  ],
+].map(([title, ...chapters], i) => ({
   title,
-  level: i < 2 ? "Beginner" : i < 4 ? "Intermediate" : "Advanced",
-  lessons: ids.split(" ").map((id) => lessons.find((l) => l.id === id)!),
+  level: i < 2 ? "Beginner" : i < 6 ? "Intermediate" : "Advanced",
+  lessons: chapters.flatMap((part) => {
+    const [chapter, ids] = part.split(":");
+    return ids.split(" ").map((id) => {
+      const lesson = lessons.find((l) => l.id === id);
+      if (!lesson) throw Error("Missing lesson " + id);
+      return { ...lesson, chapter, group: title };
+    });
+  }),
 }));
 export const course = tracks.flatMap((group) => group.lessons);
 export const nativeLessons = additions.filter((l) => l.native).map((l) => l.id);

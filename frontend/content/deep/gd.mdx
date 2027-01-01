@@ -1,0 +1,69 @@
+Full-batch gradient descent updates every parameter using the mean gradient over the entire training set. An epoch is one pass through those rows, so this method performs one update per epoch.
+
+For a small calibration dataset you can afford to use every measurement before moving. For millions of images the delay before the first update may outweigh the benefit of an exact empirical gradient.
+
+## Predict and experiment
+
+Start at weight three. Before stepping, predict the sign of the next weight. Compare rates 0.1 and 0.5. The plot follows one scalar and the readout gives the state used at each update. Open [the comparison lab](/deep/adaptive) to hold the objective fixed across methods.
+
+<Demo />
+
+## Follow the calculation
+
+Average the squared errors against labels −1 and 1. At 3 their gradients are 8 and 4. Average to 6, multiply by 0.1 and subtract to reach 2.4. The derivative of the mean is 2w.
+
+**Update rule**　w ← w − η mean(g)
+
+Here w is the parameter, η is the learning rate and g is the derivative before moving. The targets below define the sampling order.
+
+## Reading the trajectory
+
+The new weight is (1 − 2η)w. Repeated multiplication converges if the magnitude of this factor is below one. Between 0.5 and 1 the sign alternates while the error falls. At 1 the sign flips forever. In multiple dimensions the steepest curvature limits the rate.
+
+## From arithmetic to PyTorch
+
+Compare the twelve manual updates with a real optimizer acting on a trainable scalar. Match the loss reduction and the order of targets before comparing the final values.
+
+```python
+# Manual calculation
+from math import sqrt
+w, b, m, s = 3., 0., 0., 0.
+for t in range(1,13):
+    g = 2*w
+    g = ((2*(w+1)) + (2*(w-1)))/2
+    direction = g
+    w -= .1*direction
+    print(t,w,b,m,s)
+
+# PyTorch example
+import torch
+p = torch.nn.Parameter(torch.tensor(3.,dtype=torch.float64))
+opt = torch.optim.SGD([p],lr=.1)
+for t in range(1,13):
+    y = torch.tensor([-1.,1.],dtype=p.dtype)
+    opt.zero_grad()
+    (p-y).square().mean().backward()
+    opt.step()
+print(p.item())
+assert abs(w-p.item()) < 1e-6
+```
+
+## Practice
+
+<ConceptCheck question={"Which condition makes a sum of micro-batch gradients match a full mean?"} options={["Update weights after each micro-batch","Use consistent weights and proper sample weighting"]} correct={1} reason={"Each term in the full gradient must be evaluated at the same parameter vector."} />
+
+At rate 0.5 where does the first update land? Change the initial conditions in both loops and check the first update by hand.
+
+<details>
+<summary>Show the worked solution</summary>
+
+The mean gradient is six. The move is three. The result is 0.
+
+</details>
+
+<details>
+<summary>Interview question · Why can micro-batches reproduce a full gradient?</summary>
+
+Accumulate size-weighted gradients without moving parameters until all rows have contributed. Batch-dependent layers can break equivalence.
+
+</details>

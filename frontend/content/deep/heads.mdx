@@ -1,3 +1,5 @@
+Multi-head attention computes several attention distributions with different learned projections, concatenates their returned vectors and applies an output projection. Each head can route a different kind of information.
+
 Each token can query all tokens in the same sequence. Several heads use separate projections so one can follow proximity while another follows content. Concatenate outputs and mix with a learned projection.
 
 ## Predict and experiment
@@ -29,6 +31,8 @@ For width d and h equal heads, a single query projection per head uses $d(d/h)$ 
 
 </details>
 
+At model width 256 with eight equal heads, split the projected features into groups of 32. Every head still sees all eligible token positions. Each scales scores by the square root of 32. Concatenation restores width 256. A projection can mix syntax and location cues without forcing heads to agree on one distribution. Heads sometimes learn redundant patterns. Compare performance after masking one head before claiming it has a unique semantic role.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -58,6 +62,8 @@ print(y.shape, a.shape)
 ```
 
 ## Practice
+
+<ConceptCheck question={"When splitting features across heads, what remains available to each head?"} options={["Only its own consecutive slice of tokens","All positions allowed by its mask"]} correct={1} reason={"Heads split projected features, not time. Each head can form a different routing pattern over the same visible tokens."} />
 
 A model has width 64, eight equal heads and 20 tokens. Count the width of one head and all attention scores for one sample.
 

@@ -1,3 +1,5 @@
+Learning curves track a metric over updates on fitting and held-out examples. Early stopping chooses a checkpoint from validation performance before additional fitting damages generalization.
+
 A student memorizes practice answers while new scores fall. If both errors remain high check capacity or optimization. If validation worsens as training improves, retain the best earlier checkpoint.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ Before playing, choose a checkpoint rule. Step through the illustrative train an
 Validation noise can make a tiny improvement meaningless. Define the metric direction and minimum meaningful change in advance. Store a copy of the best parameters because a reference to a live training state can keep changing. For imbalanced decisions monitor the operational metric too. A falling average loss can coexist with a poor threshold.
 
 Validation losses 5, 3, 4, 6 reach their minimum at epoch 2. With patience two, stop after epoch 4 and restore epoch 2. Choose width, rate and decay on validation and test only after selection.
+
+Suppose validation loss goes 0.5, 0.4, 0.41, 0.42. A patience of two stops after the fourth measurement, but the best weights came from the second. Store a separate copy. Run validation without augmentation and in evaluation mode. Otherwise dropout or changing statistics can obscure the comparison. Repeatedly selecting against a test set turns it into another validation set.
 
 ## From arithmetic to PyTorch
 
@@ -84,6 +88,8 @@ with torch.inference_mode():
 ```
 
 ## Practice
+
+<ConceptCheck question={"Which checkpoint should you restore when patience expires?"} options={["The best validation checkpoint","Always the last one"]} correct={0} reason={"Patience is a waiting period. The final epoch may already have worse validation performance."} />
 
 Using patience two and a minimum improvement of 0.1, follow validation scores 3, 2.95, 2.93, 2.4. Does the run reach the last score?
 

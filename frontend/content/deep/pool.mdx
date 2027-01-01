@@ -1,3 +1,5 @@
+Pooling summarizes a local neighborhood without learning a spatial kernel. Max pooling reports the largest response, while average pooling reports the local mean. Stride controls how far the next neighborhood moves.
+
 A scanner can skip positions or surround an image with zeros. Max pooling keeps the strongest response and average pooling summarizes a region. Both can lose precise location.
 
 ## Predict and experiment
@@ -22,6 +24,8 @@ Max pooling sends the incoming derivative to the selected maximum, with an imple
 
 With width 5, kernel 3, padding 1 each side and stride 2 there are floor((5+2−3)/2)+1 = 3 positions. Two stride-one 3-wide filters see five original positions.
 
+During backward a unique maximum receives the whole incoming gradient. Average pooling distributes it among the contributing entries. Max pooling can preserve a small strong feature but also amplify a single noise spike. Averaging can erase a rare event. Compare an image and its one-pixel translation before assuming pooling creates invariance. A feature that crosses a window boundary can still change the result sharply.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -44,6 +48,8 @@ print(F.max_pool2d(x, 2), F.avg_pool2d(x, 2))
 ```
 
 ## Practice
+
+<ConceptCheck question={"With one unique maximum, where does the max-pool gradient go?"} options={["The winning location","All locations equally"]} correct={0} reason={"Only changing the unique winner changes the maximum locally."} />
 
 For width 9, kernel 3 and stride 2, compare no padding to one cell of padding on each side.
 

@@ -1,3 +1,5 @@
+An artificial neuron forms a weighted sum of features, adds an intercept and applies an activation. A perceptron uses a threshold to make a discrete decision. A differentiable neuron instead supplies a signal suitable for gradient-based training.
+
 A fraud alarm combines signals such as unusual distance and transaction size. Multiply each signal by its importance, add a bias and compare with a threshold. A perceptron changes its weights after mistakes.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ A screening rule missed a suspicious transaction with feature value 2. Set the r
 The bias is equivalent to a weight on a permanent input of one. It lets the threshold move away from the origin. A perceptron learns from classification errors directly. It does not require a derivative through the discontinuous hard threshold. Cycling through separable examples can find a separating boundary, but contradictory labels can keep the updates going indefinitely.
 
 Inputs 2 and 1 with weights 0.5 and −1 give zero. Bias 0.2 turns the alarm on. For a missed positive example add the learning rate times each input to its weight.
+
+For two features the zero-score equation traces a line. Its normal vector is the weight vector. Adding bias shifts the boundary without rotating it. Positive rescaling of the entire affine expression keeps threshold decisions unchanged but changes sigmoid confidence. One threshold cannot separate XOR because each class lies on opposite corners of a square.
 
 ## From arithmetic to PyTorch
 
@@ -47,6 +51,8 @@ print(w, w @ x)
 ```
 
 ## Practice
+
+<ConceptCheck question={"Which change moves a linear boundary parallel to itself?"} options={["Rotate the weight vector","Adjust only its bias"]} correct={1} reason={"The weight vector determines the normal direction and bias controls the offset."} />
 
 A mistaken positive prediction occurred on x = 3 with true label zero. At rate 0.1, what corrections should be made?
 

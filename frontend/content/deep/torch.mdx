@@ -1,3 +1,5 @@
+A PyTorch tensor is a typed array backed by storage on a device. Shape describes logical dimensions. Strides describe how moving along each axis changes the storage offset. The dtype controls precision and bytes per element.
+
 Before a large image run, check dtype, shape and device. A tensor uses one storage format and device. Move both inputs and parameters together. A GPU can help large parallel operations but transfers cost time.
 
 ## Predict and experiment
@@ -22,6 +24,8 @@ A device transfer copies data when the destination differs. Move model and input
 
 A float32 takes four bytes. A 32 by 128 activation takes 16384 bytes before gradients. A dense map from 128 to 64 needs 8192 multiply-accumulates per example plus bias additions.
 
+A transpose can be a view with different strides sharing the original storage. Editing such a view can change the original. A reshape may copy if the layout is incompatible. Check device and dtype before multiplication. Moving a model to an accelerator does not automatically move newly created inputs. Estimate memory for saved activations, gradients and optimizer buffers in addition to the dataset.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -43,6 +47,8 @@ print(x.device, x.numel() * x.element_size(), x.mean(0).shape)
 ```
 
 ## Practice
+
+<ConceptCheck question={"Which operation guarantees separate storage for an ordinary tensor copy?"} options={["Clone the tensor","Transpose its axes"]} correct={0} reason={"Transposition can preserve shared storage. A clone allocates an independent copy."} />
 
 If the 8192 weights use float32 and Adam stores a gradient and two float32 moment tensors for them, estimate the combined storage before other buffers.
 

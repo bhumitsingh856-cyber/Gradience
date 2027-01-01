@@ -1,4 +1,14 @@
-# Gradience progress · 31 December 2026
+# Gradience progress · 1 January 2027
+
+## Curriculum audit and revision · 1 January 2027
+
+- Baseline audit found 42 ML concepts, 12 separate algorithm workspaces and 66 DL lessons in nine broad groups. Optimization combined four adaptive rules in a single comparison. Architecture pages combined AlexNet with VGG, ResNet with DenseNet and MobileNet with EfficientNet. LSTM started with fixed gates. The Transformer demonstration stopped at a residual block. Lesson completion assessed arithmetic only.
+- Reorganized the existing ML material into seven modules with chapter headings and direct workspace links. Twelve DL modules now organize 87 lessons. Kept prior lesson IDs, numerical progress keys, original comparative simulations, independent labs and numbered fragment destinations including the PyTorch shortcut. The recommended sequence changed, so the previous and next links have changed too.
+- Reference chapters cover Adam state correction, an entire CNN classifier, LSTM gate projections and Transformer source-to-target prediction. Added 21 independent lessons across optimizer rules, convolution variants, architectures, recurrence, tokenization and attention. Each DL page includes an explicit definition, implementation, conceptual choice with explanations and the retained numeric practice flow. Concept choices give immediate feedback. Numerical answers remain the persisted practiced count.
+- CPU execution in a disposable PyTorch environment passed all 87 combined manual and framework scripts. Tiny synthetic tests check mechanisms only. The Transformer copied two of three unseen repeated-symbol pairs in the seeded run. The lesson explains how to test for a possible shortcut. GPU execution and larger real-world training runs were not tested. All 49 unique URLs in the shared resource catalog returned HTTP 200 after redirects. Availability does not establish playback or future link stability.
+- Verification passed production Webpack compilation, TypeScript, ESLint, 34 frontend unit tests, 28 backend tests and Ruff. A first Chrome pass graded all 42 ML lessons and caught oversized math SVGs on mobile. Loading the KaTeX stylesheet directly on the lesson route fixed the duplicated equation display and overflow. The final focused Chrome run passed all five checks, including stepping and grading all 87 DL lessons at 390px, roadmap navigation, gate and attention controls, reasoning feedback, theme switching and anchor uniqueness.
+- Chrome DevTools production samples for script/task duration in ms included Adam 113/465, CNN 96/456, LSTM 136/499 and Transformer 117/570. The first cold tensor visit was higher at 336/1045. These single samples overlapped browser verification and do not establish performance parity. Cold startup remains a profiling target.
+- The Pinecone index has not been refreshed. Provider setup and authorization requirements from the tutor entry still apply. The new material varies in depth. In particular the short architecture labs isolate blocks, dimensionality and cost rather than training full ImageNet models.
 
 ## Completed work
 

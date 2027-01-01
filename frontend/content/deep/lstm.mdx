@@ -1,3 +1,7 @@
+A **long short-term memory network** is a recurrent neural network with two states per layer. A cell vector carries memory through time. A hidden vector communicates with the next layer, the predictor and the next time step. A gate is a learned, input-dependent multiplier between zero and one. Each memory coordinate gets its own gate values.
+
+In a support conversation, “my parcel never arrived” should affect a decision several sentences later. An ordinary recurrent update repeatedly overwrites a bounded hidden state. An LSTM gives the old memory an additive route forward and learns when to retain it, when to write a correction and when to expose it.
+
 Keep a running notebook. A forget gate retains part of the old cell. An input gate writes part of a candidate. An output gate exposes part of the squashed cell to the next layer.
 
 ## Predict and experiment
@@ -29,6 +33,36 @@ Concatenate the current input and previous hidden state. Three separate affine p
 
 </details>
 
+## Computing the gates from evidence
+
+The first experiment holds gates fixed to isolate the memory arithmetic. A real cell computes them afresh for each observation. Concatenate the current feature vector and the previous hidden state into $u_t=[x_t,h_{t-1}]$. Four different sets of weights read that same evidence. Sigmoid converts a real score to a soft switch. The candidate uses tanh so it can write a negative correction.
+
+$
+f_t=\sigma(W_f u_t+b_f),\quad i_t=\sigma(W_i u_t+b_i)
+$
+$
+g_t=\tanh(W_g u_t+b_g),\quad o_t=\sigma(W_o u_t+b_o)
+$
+$
+c_t=f_t\odot c_{t-1}+i_t\odot g_t,\quad h_t=o_t\odot\tanh(c_t)
+$
+
+The circle product multiplies corresponding coordinates. Forget and input gates are independent. Both can be open, so a cell can accumulate evidence. The cell itself can exceed one although the visible output stays bounded.
+
+<GateLab />
+
+Try input 1, previous hidden 0.5 and old cell 2. In this one-unit cell the four affine scores in forget, input, candidate and output order are 0.5, 1.5, 1 and −0.5. They give 0.6225, 0.8176, 0.7616 and 0.3775. The old memory contributes 1.245 and the new write contributes about 0.623. The cell reaches 1.868 and the visible hidden state is about 0.360. Change only the previous hidden value. The previous cell stays fixed but the gate decisions change.
+
+## From a cell to a trained sequence model
+
+For input width D and hidden width H, each block reads D + H numbers and produces H scores. PyTorch packs input, forget, candidate and output rows together and stores two bias vectors. A single unidirectional layer therefore contains $4H(D+H+2)$ parameters. For D = 1 and H = 3 that is 72. A final linear readout to one number adds four.
+
+With batch first, four time steps for each of two examples produce outputs of shape **2 × 4 × 3**. Final hidden and cell states each have shape **1 × 2 × 3**. Feed the final hidden vector into a classifier for a sequence label. For tagging, predict from every output and mask padded positions. Use packed sequences or actual lengths to avoid treating padding as evidence.
+
+Training unrolls the same cell across time. A later loss sends gradients through both the hidden feedback and the memory path. On the direct path each step multiplies by the forget gate. A gate near one helps preserve gradients. Other paths include derivatives of the gates themselves. Saturated switches learn slowly, and long chains can still lose information. Clip large gradients after backward. Detach state between truncated training windows and reset it between unrelated sequences.
+
+The program below learns to recall the first bit after three distractors. A split by complete sequence keeps validation examples separate. Compare a vanilla RNN at increasing delays before paying for four projections per step.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -40,6 +74,13 @@ from math import tanh
 cell = 0.75 * 2 + 0.5 * 1
 print(cell, 0.8 * tanh(cell))
 
+from math import exp
+def sigmoid(x):
+    return 1/(1+exp(-x))
+x,h,c = 1,.5,2
+c = sigmoid(x-h)*c + sigmoid(x+h)*tanh(2*h)
+print(c, sigmoid(h-x)*tanh(c))
+
 # PyTorch example
 import torch
 from torch import nn
@@ -49,9 +90,31 @@ torch.manual_seed(7)
 m = nn.LSTM(1, 3, batch_first=True)
 out, (h, c) = m(torch.rand(1, 4, 1))
 print(h, c)
+
+torch.set_num_threads(1)
+from itertools import product
+x = torch.tensor(list(product([0.,1.], repeat=4))).unsqueeze(-1)
+labels = x[:,0,0]
+train = torch.arange(16)%4 != 3
+head = nn.Linear(3,1)
+opt = torch.optim.Adam(list(m.parameters())+list(head.parameters()),lr=.04)
+for epoch in range(180):
+    opt.zero_grad()
+    _, (last, _) = m(x[train])
+    logits = head(last[-1]).squeeze(-1)
+    loss = F.binary_cross_entropy_with_logits(logits,labels[train])
+    loss.backward()
+    nn.utils.clip_grad_norm_(m.parameters(),1.)
+    opt.step()
+with torch.no_grad():
+    _, (last, _) = m(x[~train])
+    print("held-out probabilities", head(last[-1]).sigmoid().flatten(), labels[~train])
+
 ```
 
 ## Practice
+
+<ConceptCheck question={"The output gate is nearly closed. Can evidence reappear later?"} options={["Yes, if the cell retains it","No, closing the output erases memory"]} correct={0} reason={"The output gate controls the exposed hidden vector. The forget and input gates control the cell update."} />
 
 What happens with forget 1, write zero and output zero? Can the next step recover the old information?
 

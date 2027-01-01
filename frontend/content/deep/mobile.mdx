@@ -1,3 +1,5 @@
+MobileNet is a family of efficient convolutional networks. The original version splits a dense convolution into independent spatial filtering per channel and a pointwise channel mixer. Later versions use inverted residual blocks.
+
 Fit a camera model on a phone. MobileNet separates per-channel spatial filtering from pointwise mixing. EfficientNet balances depth, width and input resolution together instead of enlarging only one.
 
 ## Predict and experiment
@@ -22,6 +24,8 @@ MobileNet separates spatial and channel work. Later variants expand the hidden w
 
 For 8 input and 16 output channels a 3 by 3 convolution takes 1152 weights. Depthwise plus pointwise needs 72 + 128 = 200. Doubling image width and height multiplies spatial work by four.
 
+In MobileNetV2 a narrow input expands with a 1 by 1 convolution, receives a depthwise spatial transformation and projects back to a narrow linear bottleneck. An identity shortcut is possible when stride and width agree. Avoiding a final rectifier protects low-dimensional information. The pointwise layers may dominate total work. Compare actual inference latency and accuracy after changing width or input resolution because fewer multiplications need not mean faster memory access.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -45,6 +49,8 @@ print(sum(p.numel() for p in m.parameters()))
 ```
 
 ## Practice
+
+<ConceptCheck question={"Which stage mixes information between channels in a depthwise separable pair?"} options={["The pointwise projection","An independent depthwise filter"]} correct={0} reason={"Each depthwise output uses just one input channel. A pointwise projection can combine all channels."} />
 
 Keep eight input channels but request 32 output channels. What stays fixed and what doubles?
 

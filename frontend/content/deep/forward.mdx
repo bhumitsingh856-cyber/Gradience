@@ -1,3 +1,5 @@
+Forward propagation evaluates a model from input to prediction with parameters held at their current values. An activation is an intermediate output. A logit is a raw class score before probability normalization.
+
 Estimate delivery time from distance and traffic. Compute weighted sums, add offsets and apply an activation at each hidden unit. Cache intermediate values for learning. The final regression head can stay linear.
 
 ## Predict and experiment
@@ -22,6 +24,8 @@ A forward pass is a function evaluation. A target is optional until a loss is ne
 
 A hidden ReLU gets 2 × 3 − 1 = 5. An output weight of 4 sends 20 to the prediction. Compare the graph before and after changing the activation.
 
+Separate preprocessing, model evaluation and decision policy. A change in a classification threshold can flip a decision while the logits stay identical. A change in feature units instead changes the first affine operation. To debug discrepancies between training and deployment, compare transformed inputs first, then layer outputs in order. Use evaluation mode so random masks do not obscure the first disagreement.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -44,6 +48,8 @@ print(h, 4 * h)
 ```
 
 ## Practice
+
+<ConceptCheck question={"The threshold changes but the network stays fixed. What must remain unchanged for the same deterministic input?"} options={["The final decision","The logits"]} correct={1} reason={"The threshold is applied after computing the logits and cannot change them."} />
 
 Apply the rule to distances 0.25, 0.5 and 1. Locate the point where the slope changes.
 

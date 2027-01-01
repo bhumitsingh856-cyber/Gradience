@@ -1,3 +1,5 @@
+An attention mask specifies which key positions a query may read. A causal mask excludes future tokens. A padding mask excludes artificial sequence fillers. Cross-attention may use a different source length from its target length.
+
 A translator can read the whole source but cannot peek at future target words. Mask forbidden keys before softmax. Cross-attention takes decoder queries and encoder keys and values.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ Let a future token have an unusually strong match. Set future score to 5. Compar
 Causal masking enforces time order. A padding mask instead describes which positions contain data. Combine them carefully so every valid query has an allowed key. Boolean mask conventions vary between PyTorch APIs. Inspect the returned weights on a three-token example before scaling. A translation model can use all three forms of attention in one forward pass.
 
 With two allowed keys and one forbidden, three equal logits become probabilities 0.5, 0.5 and 0. Cross-attention from 3 outputs to 5 inputs needs 15 scores per head.
+
+Add a large negative score to forbidden entries before normalization. Zeroing probabilities afterward without renormalizing changes the total returned magnitude. For two padded sequences in a batch, construct masks from the real lengths and ensure every meaningful row retains a visible key. Test causality by modifying future token IDs and verifying earlier logits remain unchanged in evaluation mode. Verify the boolean mask convention of the specific attention function.
 
 ## From arithmetic to PyTorch
 
@@ -55,6 +59,8 @@ print(
 ```
 
 ## Practice
+
+<ConceptCheck question={"Why can masking after softmax leave a distorted output?"} options={["Forbidden positions already took probability mass","Softmax ignores every zero logit"]} correct={0} reason={"A hidden key may have taken nearly all the softmax mass. Removing it afterward leaves the visible weights too small."} />
 
 If a decoder has four valid tokens, how many entries are permitted by an inclusive causal mask? How many are blocked?
 

@@ -1,0 +1,94 @@
+A **convolutional neural network** learns local patterns with filters reused across positions, then combines the patterns over progressively larger regions. In a classifier a final head converts the resulting features into one score per class. Convolution is one layer in this pipeline.
+
+Consider a camera sorting striped packaging. A vertical edge can appear anywhere. Giving every pixel its own edge detector wastes examples. A shared detector receives training signals from every location. Its output preserves where the match occurred. A later layer can distinguish a single edge from a repeated stripe.
+
+## Predict and experiment
+
+Follow a batch of four RGB images through two convolutional stages. Change the number of filters in the first stage. Predict which spatial dimensions, channel counts and parameter totals must change. The diagram tracks tensor sizes and learned coefficients. A separate [kernel experiment](/deep/conv) computes the actual pixel responses.
+
+<Demo />
+
+## Follow the calculation
+
+Start with a 32 by 32 image. Each location has red, green and blue values. PyTorch places batch and channel axes first. The input shape is therefore **4 × 3 × 32 × 32**.
+
+1. One 3 by 3 filter covers all three input channels. It needs 27 weights and a bias. Each output is a sum over 27 products plus that bias. Eight filters learn 224 numbers and produce eight feature maps. With one zero around each side and stride one the spatial width stays 32.
+2. ReLU replaces negative responses by zero. A 2 by 2 maximum with stride two retains one strong response per window. The result has shape **4 × 8 × 16 × 16**. Neither operation adds learned weights.
+3. Sixteen new 3 by 3 filters each see eight channels. They require 16 × (72 + 1) = 1,168 parameters. With the same padding and stride as the first convolution the result is **4 × 16 × 16 × 16**.
+4. Average each feature map over its 256 locations. The batch now has four vectors of length 16. A linear map to three classes adds 3 × 17 = 51 parameters. Total trainable count is 1,443. Increasing the batch size affects memory and arithmetic but leaves this count alone.
+
+## What a feature can see
+
+Let input width be $n$, kernel width $k$, symmetric padding $p$, stride $s$ and dilation $d$. A dilated kernel spans $1+d(k-1)$ positions. Starting at the first legal position, count how many whole strides fit before the last tap crosses the padded boundary.
+
+$$
+n_{out}=1+\left\lfloor\frac{n+2p-1-d(k-1)}{s}\right\rfloor
+$$
+
+A width-three kernel with dilation two touches positions 0, 2 and 4. It covers five positions with three taps. Padding supplies boundary context, but zeros can create artificial edges. Stride discards intermediate positions and can miss small objects.
+
+Track the receptive field by carrying two numbers, span and jump. Initially both are one. The first convolution raises span to three. Pooling raises it to four and doubles the jump. The next convolution adds two jumps, giving eight pixels. Global averaging eventually reads every location. The theoretical span bounds which pixels can matter. Learned weights determine which actually matter.
+
+## Architecture choices and failure modes
+
+Shared filtering tends to move the response when an object translates. Global pooling can reduce sensitivity to position. Boundaries and striding break exact translation behavior. For a classification label this trade can be useful. For a defect mask keep the spatial grid and use a decoder or skip connections.
+
+A temporal Conv1d slides along time. Conv2d slides along two image axes. Conv3d slides through depth or time as well, increasing memory. Standard filters mix every input channel. [Grouped and depthwise layers](/deep/grouped) constrain that mixing. A pointwise filter can restore cross-channel communication. A [transposed layer](/deep/transposed) distributes an input over a larger output grid.
+
+During training cross-entropy compares logits to class indices. The head sends a gradient to every pooled channel. Averaging divides it among locations. ReLU gates the signal and a maximum routes it to a winning location. Since a kernel is shared, its gradient sums contributions from all uses. This is how one filter learns from edges in different parts of an image.
+
+## From arithmetic to PyTorch
+
+The first program counts parameters. The training program uses generated vertical, horizontal and diagonal lines on noisy backgrounds. Test positions differ from training positions. Inspect losses and accuracy before changing pooling or padding.
+
+```python
+# Manual calculation
+for width in (4, 8, 16):
+    first = width*(3*3*3+1)
+    second = 16*(width*3*3+1)
+    print(width, first, second, first+second+51)
+
+# PyTorch example
+import torch
+from torch import nn
+torch.manual_seed(4)
+torch.set_num_threads(1)
+def images(positions):
+    a, b = torch.meshgrid(torch.arange(32), torch.arange(32), indexing="ij")
+    xs, ys = [], []
+    for p in positions:
+        for c, mask in enumerate((a==p, b==p, (a+b)%32==p)):
+            xs.append(mask.float()[None].repeat(3,1,1)+.04*torch.randn(3,32,32))
+            ys.append(c)
+    return torch.stack(xs), torch.tensor(ys)
+x,y = images(range(4,28,2))
+xt,yt = images(range(5,28,2))
+net = nn.Sequential(nn.Conv2d(3,8,3,padding=1),nn.ReLU(),nn.MaxPool2d(2),
+    nn.Conv2d(8,16,3,padding=1),nn.ReLU(),nn.AdaptiveAvgPool2d(1),
+    nn.Flatten(),nn.Linear(16,3))
+assert sum(p.numel() for p in net.parameters()) == 1443
+opt = torch.optim.Adam(net.parameters(),lr=.01)
+for epoch in range(40):
+    opt.zero_grad()
+    loss = nn.functional.cross_entropy(net(x),y)
+    loss.backward()
+    opt.step()
+net.eval()
+with torch.no_grad():
+    print("held-out accuracy", (net(xt).argmax(1)==yt).float().mean())
+```
+
+## Practice
+
+<ConceptCheck question={"You double both image dimensions. Which head keeps its parameter count?"} options={["Flattening followed by an unrestricted dense layer","Global averaging followed by a fixed linear map"]} correct={1} reason={"Averaging leaves one value per channel. Flattening gives a separate input for every new location."} />
+
+Replace global averaging with flattening. What changes in the head and what information can it now exploit?
+
+<details>
+<summary>Show the worked solution</summary>
+
+The head sees 16 × 16 × 16 = 4,096 inputs. Three classes use 12,291 parameters. Separate weights can now reward an edge at one location more than another, which risks memorizing training positions.
+
+</details>
+
+**Interview question.** Would doubling image width and height quadruple parameter count? Compare the two heads above. For a project, train on centered lines and measure accuracy separately for lines near the boundary.

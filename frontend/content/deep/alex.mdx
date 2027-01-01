@@ -1,3 +1,5 @@
+AlexNet is a large-scale image classifier with five convolutional and three fully connected layers. It combined GPU training, rectified activations, augmentation and dropout to train a deep model on a large labeled image collection.
+
 AlexNet used large early filters, ReLUs and dropout to classify large photographs. VGG instead repeats small filters before each reduction. Compare a coarse first sweep with stacked fine sweeps.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ A camera sees a narrow crack. Compare the number of spatial positions kept by a 
 AlexNet made aggressive early reduction practical for large images and used rectification and dropout. VGG regularized the architecture around repeated small kernels with nonlinearities between them. Equal receptive field does not imply equal functions. More intermediate activations can increase memory and runtime even when parameter count falls. The slider deliberately compares isolated operations rather than reconstructing the full networks.
 
 Two 3 by 3 filters cover a 5 by 5 region at unit stride. With constant width C they use 18C² weights compared with 25C² for one large filter, plus an extra opportunity for nonlinearity.
+
+A large initial filter and stride rapidly shrink the image. Later layers use smaller filters to combine patterns, followed by a large dense classifier. The historical two-GPU design split some channels into groups. Its local response normalization is uncommon in modern variants. ReLU helped avoid slow learning in saturated units. Random crops and reflections supplied additional views. For small images reduce the first stride or compare a uniform small-kernel VGG stem before adopting the original design.
 
 ## From arithmetic to PyTorch
 
@@ -49,6 +53,8 @@ for m in [
 ```
 
 ## Practice
+
+<ConceptCheck question={"Why might the original stem fail on tiny images?"} options={["It removes spatial detail very early","It has no trainable filters"]} correct={0} reason={"An early large stride samples fewer locations. A narrow visual feature can disappear before deeper layers see it."} />
 
 How many stride-one 3 by 3 layers produce the same nominal receptive field as an 11 by 11 layer? Do they also match stride 4?
 

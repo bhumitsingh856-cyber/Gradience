@@ -1,0 +1,58 @@
+Queries, keys and values are learned linear projections. A query describes what a position seeks. A key controls how strongly a source matches it. A value supplies the information returned if that source is selected.
+
+## Predict and experiment
+
+Consider looking up a noun for a pronoun. A matching feature can encode agreement while the returned feature carries meaning. Matching and message content need not have the same width.
+
+<Demo />
+
+## Follow the calculation
+
+Use a query representation [1,2] and projection column [1,0]. The scalar query is 1. Let source rows [1,2] and [−1,4] project their first feature to keys and second to values. Scores are 1 and −1. The first weight is 1 divided by 1 + exp(−2), approximately 0.881. The returned value is 2.238.
+
+## Design decisions
+
+For n queries and m sources, Q has n rows, K and V each have m rows. Only query and key widths must match. Multiplying Q by transposed K produces n by m scores. Softmax over m makes each row a distribution. Multiplying by V yields n output rows. A large weight identifies routing strength but cannot by itself quantify the eventual prediction change.
+
+## From arithmetic to PyTorch
+
+Check the diagram with the first calculation. The framework example isolates the relevant operation. Change the dimensions or inputs and predict the resulting output before running it.
+
+```python
+# Manual calculation
+from math import tanh, exp, ceil
+x = 1
+print("Query", x)
+print("First score", x)
+print("Second score", -x)
+print("First weight", 1/(1+exp(-2*x)))
+print("Message", 4-2/(1+exp(-2*x)))
+
+# PyTorch example
+import torch
+from torch import nn
+torch.manual_seed(7)
+s=torch.tensor([[1.,2.],[-1.,4.]])
+q=torch.tensor([[1.,2.]])@torch.tensor([[1.],[0.]])
+print((q@s[:,:1].T).softmax(-1)@s[:,1:])
+```
+
+## Practice
+
+<ConceptCheck question={"With queries and keys fixed, which change alters the returned message but preserves routing?"} options={["Changing values","Changing the attention temperature"]} correct={0} reason={"Temperature rescales scores before softmax. Values are combined after normalization."} />
+
+How many scores arise from three queries and five keys?
+
+<details>
+<summary>Show the worked solution</summary>
+
+Every query compares to all five keys. The result is 15.
+
+</details>
+
+<details>
+<summary>Interview question · What if only V changes?</summary>
+
+With independent projections and fixed Q and K, routing weights stay fixed while returned content changes.
+
+</details>

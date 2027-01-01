@@ -265,3 +265,24 @@ it("matches lesson solutions for independent architecture and optimizer calculat
   expect(simulate("vit", 4, 1, 0, 3, 2).grid!.at(-1)).toEqual([4, 0, 2, 2]);
   expect(simulate("project", 3, 0.1, 0, 3, 2).values[2]).toBeCloseTo(0.0625);
 });
+
+import { gateCell, trajectory } from "../algorithms/deep";
+it("matches gate projections, layer counts and momentum state", () => {
+  const cell = gateCell(1, 0.5, 2, 1);
+  expect(cell.cell).toBeCloseTo(1.8676, 3);
+  expect(cell.hidden).toBeCloseTo(0.36, 3);
+  expect(gateCell(1, 0.5, 2, 0).write).toBe(cell.write);
+  expect(trajectory(5, 0.1, 2).s).toBeCloseTo(0.069604);
+  expect(trajectory(2, 0.1, 2).path[2]).toBeCloseTo(0.6672);
+  expect(
+    simulate("cnn", 0, 8, 0, 3, 2).trace!.reduce((n, r) => n + r[2], 0),
+  ).toBe(1443);
+});
+
+import { translate } from "../algorithms/deep";
+it("changes cross attention with the query and preserves probability mass", () => {
+  expect(translate(1, 1).attention[0]).toBeCloseTo(0.19557, 4);
+  expect(translate(-1, 1).output).toBe("rouge");
+  expect(translate(0, 3).output).toBe("fin");
+  expect(translate(1, 1).probs.reduce((a, b) => a + b)).toBeCloseTo(1);
+});

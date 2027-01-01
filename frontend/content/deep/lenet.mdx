@@ -1,3 +1,5 @@
+LeNet-5 is a convolutional classifier designed for handwritten characters. Its central design alternates local feature extraction with spatial reduction, then combines the resulting features to recognize a whole symbol.
+
 Read a handwritten digit. LeNet alternates local feature extraction with downsampling before dense classification. Hidden channels can specialize in different strokes. Build a small modernized grayscale version.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ Set the image side to 32. Predict the width of the flattened code. Change to a 2
 This is a compact LeNet-inspired classifier. The historical network had additional dense stages and different connectivity. The useful design principle is gradual conversion of spatial detail into channel evidence. Flatten only after preserving the batch axis. If image dimensions vary, consider resizing or an adaptive pooling stage before the head. Both decisions change what details the model can retain.
 
 A 32-wide input through an unpadded 5-wide filter becomes 28, then pooling halves it to 14. A second filter and pool leave 5 by 5 maps across 16 channels, or 400 inputs.
+
+The historical network takes a padded grayscale 32 by 32 image. Six 5 by 5 filters yield 28 by 28 maps. Subsampling halves the width. Sixteen maps at width ten become width five. A final 5 by 5 stage collapses space into 120 features, followed by 84 units and a character readout. Original subsampling and partial channel connectivity differ from common modern ReLU and max-pool variants. For a 28-pixel input calculate the flatten size again before loading the same classifier.
 
 ## From arithmetic to PyTorch
 
@@ -53,6 +57,8 @@ print(m(torch.rand(2, 1, 32, 32)).shape)
 ```
 
 ## Practice
+
+<ConceptCheck question={"Why can an unpadded 28-pixel input break the classifier?"} options={["The final spatial dimensions change","The input automatically gains color channels"]} correct={0} reason={"Smaller inputs produce smaller feature maps after valid convolution and pooling, altering the flattened width."} />
 
 Follow a 28 by 28 input through the same layers. What must replace the 400 in the final linear layer?
 

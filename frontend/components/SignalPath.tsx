@@ -2,6 +2,75 @@ import { fmt, type Frame } from "@/algorithms/deep";
 // Each node is placed in calculation order. Edges may fork, join or run backward.
 type Diagram = { labels: string[]; xy: number[][]; edges: number[][] };
 const diagrams: Record<string, Diagram> = {
+  cnn: {
+    labels: ["RGB", "Conv 1", "Pool", "Conv 2", "Average", "Classifier"],
+    xy: [
+      [53, 38],
+      [235, 38],
+      [422, 38],
+      [422, 160],
+      [235, 160],
+      [53, 160],
+    ],
+    edges: [
+      [0, 1],
+      [1, 2],
+      [2, 3],
+      [3, 4],
+      [4, 5],
+    ],
+  },
+  stacked: {
+    labels: ["Lower 1", "Upper 1", "Lower 2", "Upper 2"],
+    xy: [
+      [90, 157],
+      [90, 38],
+      [390, 157],
+      [390, 38],
+    ],
+    edges: [
+      [0, 1],
+      [0, 2],
+      [1, 3],
+      [2, 3],
+    ],
+  },
+  qkv: {
+    labels: ["Query", "Key A", "Key B", "Weight A", "Mix"],
+    xy: [
+      [54, 100],
+      [177, 38],
+      [177, 162],
+      [302, 100],
+      [426, 100],
+    ],
+    edges: [
+      [0, 1],
+      [0, 2],
+      [1, 3],
+      [2, 3],
+      [3, 4],
+    ],
+  },
+  densenet: {
+    labels: ["Input", "Dense 1", "Dense 2", "Dense 3", "Compress"],
+    xy: [
+      [54, 38],
+      [175, 38],
+      [303, 38],
+      [423, 38],
+      [423, 163],
+    ],
+    edges: [
+      [0, 1],
+      [0, 2, 100],
+      [0, 3, 150],
+      [1, 2],
+      [1, 3, 98],
+      [2, 3],
+      [3, 4],
+    ],
+  },
   chain: {
     labels: ["x", "2x", "z² + x", "2z", "4z", "4z + 1"],
     xy: [

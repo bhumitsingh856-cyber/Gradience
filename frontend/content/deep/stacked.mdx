@@ -1,0 +1,59 @@
+A stacked recurrent network processes a sequence with several recurrent layers. Each layer has its own state across time. At each time the lower layer’s output supplies the input to the layer above.
+
+## Predict and experiment
+
+An acoustic model can first summarize changes in sound and then combine those changes into longer patterns. Two axes matter here. Moving right advances time. Moving upward changes the representation of the same instant.
+
+<Demo />
+
+## Follow the calculation
+
+Use two scalar tanh layers, input [1,1], input weights one and recurrent weights one half. From zero states the first lower state is tanh(1) ≈ 0.762. The first upper state is tanh(0.762) ≈ 0.642. At time two the lower state becomes tanh(1 + 0.381) ≈ 0.881. The upper state is tanh(0.881 + 0.321) ≈ 0.834.
+
+## Design decisions
+
+Weights are shared through time within each layer. They differ across depth. In a two-layer batch-first RNN the returned output holds the top layer at every time. The final state stacks both layers. For input width D and hidden H a second vanilla layer adds H × (2H + 2) parameters in PyTorch. Extra layers increase latency and gradient path length. Compare with a wider single layer before increasing depth.
+
+## From arithmetic to PyTorch
+
+Check the diagram with the first calculation. The framework example isolates the relevant operation. Change the dimensions or inputs and predict the resulting output before running it.
+
+```python
+# Manual calculation
+from math import tanh, exp, ceil
+x = 1
+print("Lower t1", tanh(1))
+print("Upper t1", tanh(tanh(1)))
+print("Lower t2", tanh(x+.5*tanh(1)))
+print("Upper t2", tanh(tanh(x+.5*tanh(1))+.5*tanh(tanh(1))))
+
+# PyTorch example
+import torch
+from torch import nn
+torch.manual_seed(7)
+net=nn.RNN(1,1,2,batch_first=True)
+with torch.no_grad():
+    for name,p in net.named_parameters():
+        p.fill_(0 if "bias" in name else .5 if "hh" in name else 1)
+print(net(torch.ones(1,2,1)))
+```
+
+## Practice
+
+<ConceptCheck question={"What carries information between times in a stacked network?"} options={["Only the last layer’s output bias","Separate recurrent states at each layer"]} correct={1} reason={"Every recurrent layer consumes its own previous state as well as the lower representation."} />
+
+How many scalar states must be carried between steps for three layers of width four per example?
+
+<details>
+<summary>Show the worked solution</summary>
+
+Each layer has its own four values. The result is 12.
+
+</details>
+
+<details>
+<summary>Interview question · Does stacking give access to future words?</summary>
+
+No. Each forward layer still depends only on the available prefix.
+
+</details>

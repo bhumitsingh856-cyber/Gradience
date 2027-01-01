@@ -1,0 +1,58 @@
+EfficientNet is a family of image networks that scales depth, width and image resolution together from a baseline. The original baseline uses inverted bottlenecks with depthwise filtering and channel attention.
+
+## Predict and experiment
+
+A larger photograph reveals small objects but also increases computation in every early layer. A wider network may represent more textures. Additional stages combine them across a larger receptive field. A fixed budget forces a trade between all three.
+
+<Demo />
+
+## Follow the calculation
+
+For a dense convolution doubling channels roughly quadruples work because both input and output widths grow. Increasing height and width by 1.4 multiplies spatial work by 1.96. With depth factor 1.2 and channel factor 1.1 the combined proxy is 1.2 × 1.21 × 1.96 ≈ 2.846.
+
+## Design decisions
+
+Compound scaling raises three base factors to the same exponent. The original search constrains the product of depth, squared width and squared resolution factors to about two per unit exponent. The lab varies resolution separately to isolate sensitivity. Real blocks round widths and repeat counts. Depthwise cost scales differently, and memory traffic can dominate latency. Measure on the deployment device.
+
+## From arithmetic to PyTorch
+
+Check the diagram with the first calculation. The framework example isolates the relevant operation. Change the dimensions or inputs and predict the resulting output before running it.
+
+```python
+# Manual calculation
+from math import tanh, exp, ceil
+x = 1.4
+print("Depth", 1.2)
+print("Channels", 1.1**2)
+print("Area", x**2)
+print("Work", 1.2*1.1**2*x**2)
+
+# PyTorch example
+import torch
+from torch import nn
+torch.manual_seed(7)
+layer=nn.Conv2d(16,16,3,padding=1,groups=16)
+for size in (32,48):
+    y=layer(torch.randn(1,16,size,size))
+    print(y.shape,y.numel()*9)
+```
+
+## Practice
+
+<ConceptCheck question={"Which resource should guide a final mobile deployment decision?"} options={["Measured end-to-end latency on the device","Only the number of trainable parameters"]} correct={0} reason={"Resolution and kernel efficiency can dominate cost even when parameter count is small."} />
+
+If only resolution doubles, what is the spatial cost factor?
+
+<details>
+<summary>Show the worked solution</summary>
+
+Both axes double. The result is 4.
+
+</details>
+
+<details>
+<summary>Interview question · Why can a smaller model be slower?</summary>
+
+Different kernels can have different hardware utilization. Time a warmed-up model at the target batch size.
+
+</details>

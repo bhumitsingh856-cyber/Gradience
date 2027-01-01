@@ -1,3 +1,5 @@
+A regression loss assigns a cost to a continuous prediction error. Mean squared error averages squared residuals. Mean absolute error averages their magnitudes. Huber loss joins a quadratic region near zero to linear tails.
+
 A delivery forecast misses by a few minutes most days and an hour during storms. Choose the price of an error. Average individual losses and optionally add a parameter penalty to make the training objective.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ A large delivery delay may be an expensive failure or a faulty timestamp. Set th
 Use the deployment cost to choose the objective. A mean forecast is useful for total inventory, while a median forecast minimizes expected absolute deviation. Huber gives a smooth central region and bounded slope on large errors. Its threshold has the same units as the residual, so converting hours to minutes requires reconsidering the threshold. Loss numbers from different objectives do not share a common scale.
 
 A miss of 3 costs 9 squared or 3 absolute. Unit Huber uses half squared error up to 1 then absolute error minus 0.5, giving 2.5. MSE favors a conditional mean and MAE a median.
+
+For a distribution with occasional very large delays, squared error targets the conditional mean and can move sharply after a single extreme observation. Absolute error targets a conditional median. Huber limits the influence of large residuals through its slope. Choose the transition in target units. A threshold of one hour has a different meaning after changing hours to minutes.
 
 ## From arithmetic to PyTorch
 
@@ -48,6 +52,8 @@ for f in [F.mse_loss, F.l1_loss, F.huber_loss]:
 ```
 
 ## Practice
+
+<ConceptCheck question={"Which target best matches minimizing expected absolute error?"} options={["A conditional variance","A conditional median"]} correct={1} reason={"At a median the mass on either side balances the opposing slopes of absolute error."} />
 
 For target 5 and prediction 2, which way should the prediction move under all three losses?
 

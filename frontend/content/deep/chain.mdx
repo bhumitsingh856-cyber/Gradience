@@ -1,3 +1,5 @@
+The chain rule computes the derivative of a composition by multiplying local sensitivities along each dependency path. When paths meet, their contributions add. A computation graph records these dependencies even if a variable appears more than once.
+
 A shipping fee depends on package volume, which depends on size. Draw an arrow per dependency. Evaluate from inputs to cost, then walk backward multiplying local effects. Add contributions where paths meet.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ One input affects the bill directly and through a squared charge. Keep x at 3. F
 A computational graph lets us reuse the value 6 instead of expanding every occurrence of 2x. At a fork, all downstream uses matter. At a chain, each local scaling acts on the previous one. These are exactly the rules needed to train a weight that feeds several later neurons. The simpler calculation below removes the direct charge for comparison.
 
 If z = 2x and L = z², at x = 3 the intermediate value is 6. A unit change in z changes loss locally by 12. Multiply by 2 to get 24 per unit x.
+
+Consider a shared parameter that contributes to two predictions. A small increase changes both losses at once. The total change is the sum of the two changes, including their signs. Equal and opposite gradients can cancel even when neither prediction is correct. Check each branch separately before diagnosing a zero gradient as a disconnected graph.
 
 ## From arithmetic to PyTorch
 
@@ -48,6 +52,8 @@ print(z.grad, x.grad)
 ```
 
 ## Practice
+
+<ConceptCheck question={"Two branches use the same weight. How should their derivatives combine?"} options={["Multiply the two contributions","Add their signed contributions"]} correct={1} reason={"A small change to the shared weight affects both paths simultaneously. Their signed effects can reinforce or cancel."} />
 
 Replace the direct charge with 3x. What changes in the reverse pass at x = 3?
 

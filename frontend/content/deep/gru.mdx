@@ -1,3 +1,5 @@
+A gated recurrent unit is a recurrent cell that maintains one hidden vector. Two learned sigmoid gates control reuse of the old state and its contribution to a candidate replacement. Unlike an LSTM it has no separate cell vector.
+
 A GRU merges storage and output. A reset gate changes how much past state enters a candidate. An update gate mixes the candidate with the previous state. Compare memory after a pulse.
 
 ## Predict and experiment
@@ -29,6 +31,16 @@ For input width D and hidden width H, one PyTorch GRU layer in one direction sto
 
 </details>
 
+Let x be the observation and h the previous hidden vector. Compute reset $r=\sigma(W_rx+U_rh+b_r)$ and update $z=\sigma(W_zx+U_zh+b_z)$. PyTorch forms $n=\tanh(W_nx+b_n+r\odot(U_nh+c_n))$ and returns $(1-z)\odot n+z\odot h$. Some implementations multiply h by reset before the matrix operation. The two orders can differ when coordinates mix. For input D and width H the PyTorch layer learns 3H(D+H+2) numbers. Training through time adjusts each projection from all losses. A large z gives a short gradient path but repeated small values still forget. Compare held-out performance and latency with an LSTM for streaming signals.
+
+## Train and inspect the state transition
+
+For a streaming classifier feed each new observation with the last hidden state and project the result to class logits. A sequence classifier usually takes only the final valid hidden state. A tagger produces an output at every valid time step. With padded examples the final tensor position can be padding, so use lengths or packed inputs.
+
+For a single training sequence, an output error reaches the previous state through the retained branch, the candidate branch and the gates themselves. Holding the gates and candidate fixed gives a direct derivative of z. The full derivative also contains the difference between the old state and candidate multiplied by the derivative of z. When the two values already agree, changing z has little immediate effect. This explains why observed gate magnitude alone cannot diagnose learning.
+
+**Implementation exercise.** Reuse the [first-bit memory task](/deep/lstm) with a GRU. Replace the hidden-cell pair by one final hidden tensor in training and evaluation. At input width one and hidden width three verify that the recurrent layer has 54 parameters instead of 72. Compare accuracy at four and twelve steps using the same split rule. Log both parameter count and time per example.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -52,6 +64,8 @@ print(m(torch.rand(1, 4, 1))[0])
 ```
 
 ## Practice
+
+<ConceptCheck question={"A reset gate closes but the update gate stays near one. What survives?"} options={["Most of the previous state","Only the new candidate"]} correct={0} reason={"Reset affects candidate construction. A high retention gate still passes most of the old hidden state directly."} />
 
 Set z to 0.5. Is the resulting state the mean of the previous state and the candidate? What is it?
 

@@ -1,3 +1,5 @@
+A convolutional layer is a collection of learned local linear filters followed by optional biases. Each filter produces a spatial feature map. One filter spans all input channels in an ordinary ungrouped layer. Its coefficients are reused at every valid position.
+
 Scan a photo with a small stencil. Multiply matching pixels and filter weights, then add. Reuse those weights at each position to produce a feature map. PyTorch calls this convolution although it uses cross-correlation without flipping.
 
 ## Predict and experiment
@@ -29,6 +31,8 @@ A filter of width K and dilation D spans $D(K-1)+1$ input positions because ther
 
 </details>
 
+Start with a single bright pixel on a dark image and a horizontal difference filter. Moving the bright pixel one column usually shifts the response one column. At the border padding determines what happens. A constant input produces zero interior response for a zero-sum filter. Bias can shift that baseline. Test the detector with constant patches before interpreting its sign. Reversing the kernel would reverse the response of an antisymmetric edge detector.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -50,6 +54,8 @@ print((x[0, 0, :2, :2] * k).sum(), F.conv2d(x, k))
 ```
 
 ## Practice
+
+<ConceptCheck question={"Why can the same detector respond on both sides of an image?"} options={["The same kernel is reused spatially","Each location learns independent coefficients"]} correct={0} reason={"Every spatial position contributes to the same learned kernel, so a detector trained on the left also operates on the right."} />
 
 Negate every kernel weight at the strong boundary. How does a ReLU after the filter affect the result?
 

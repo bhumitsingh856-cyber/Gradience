@@ -1,3 +1,5 @@
+Data augmentation is the training-time generation of additional views by applying transformations with known effects on the target. Classification often seeks invariance. Localization instead requires transforming the target coordinates with the image.
+
 A pet remains a pet when reflected. Generate plausible variants after splitting data and apply random transforms to training cases. Preserve label meaning and transform position annotations with the image.
 
 ## Predict and experiment
@@ -22,6 +24,8 @@ Define invariance for the task before choosing transformations. Classification m
 
 A three-column row [1,2,3] becomes [3,2,1]. Flipping twice restores the original. At probability 0.5 expect about half a batch to be reflected.
 
+Choose transformations using the task semantics. Mirroring an animal may preserve its label while mirroring a directional road sign can change its meaning. A crop can remove the object entirely. Split by original example or subject before generating related views. Keep evaluation transforms deterministic unless deliberately averaging predictions over test-time views. Compare class-specific errors to detect harmful assumptions.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -43,6 +47,8 @@ print(torch.where(torch.rand(4, 1, 1, 1) < 0.5, x.flip(-1), x))
 ```
 
 ## Practice
+
+<ConceptCheck question={"A training photo is flipped for object detection. What else must change?"} options={["Only the image filename","Its bounding box coordinates"]} correct={1} reason={"A spatial label must still describe the transformed object. Mirroring the image changes both box edges."} />
 
 An object occupies columns 0 and 1 of a width-five image. Where is its reflected bounding interval, using inclusive pixel coordinates?
 

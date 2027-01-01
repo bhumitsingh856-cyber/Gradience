@@ -1,3 +1,5 @@
+Sigmoid and tanh are smooth saturating activations. Sigmoid maps a real logit to a number between zero and one. Tanh maps a real input to a signed output between negative and positive one. Both compress large magnitudes.
+
 A gate controls what fraction of a signal passes. Sigmoid maps a score to zero through one. Tanh also carries negative values and centers zero at zero. Compare slopes far from the center.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ Track sigmoid, tanh and their slopes from negative to positive inputs. Stop at z
 The identity tanh(x) = 2 sigmoid(2x) − 1 shows how input and output scaling change the same S-shaped idea. Sigmoid is useful as an independent probability or a gate controlling a fraction. Tanh is useful for a bounded signed candidate. Deep hidden stacks need careful initialization because saturation slows recovery from a poor starting point.
 
 Sigmoid at zero is 0.5. Its derivative s(1−s) is 0.25 there. Tanh at zero is zero with derivative 1−tanh²(x) = 1. Both slopes flatten at extreme inputs.
+
+For sigmoid output p the derivative is p(1−p), at most one quarter. Tanh has derivative one minus its output squared. At zero it passes a unit slope. At large magnitudes both become almost flat. Use sigmoid for independent gates, tanh for a signed candidate and a fused loss on logits for binary prediction. Inspect preactivation histograms before blaming the optimizer.
 
 ## From arithmetic to PyTorch
 
@@ -46,6 +50,8 @@ for f in [torch.sigmoid, torch.tanh]:
 ```
 
 ## Practice
+
+<ConceptCheck question={"Which function can directly write a negative candidate to a memory cell?"} options={["Tanh","Sigmoid"]} correct={0} reason={"Tanh has range from −1 to 1, whereas sigmoid is always positive."} />
 
 A sigmoid output is 0.99. Estimate the output change when its input increases by 0.01.
 

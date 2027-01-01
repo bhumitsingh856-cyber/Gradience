@@ -1,3 +1,5 @@
+Transfer learning initializes part of a model from a previous training task. A backbone produces features. A head maps them to the target labels. Feature extraction freezes the backbone. Fine-tuning permits it to adapt.
+
 For a small flower collection choose a backbone trained on similar images with a suitable input size and device budget. Freeze its feature extractor and replace its head. After the head stabilizes unfreeze late blocks with a smaller rate.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ The miniature model multiplies a backbone weight by a head weight. Keep the back
 Choose pretraining by similarity of data, resolution, licensing and device cost. A frozen natural-image network may provide poor features for unfamiliar sensors. Try the final block first and monitor validation drift. Freezing gradients does not freeze batch-normalization buffers. The script first learns an eight-way synthetic task, then replaces the head for a related five-way task. Compare the two validation losses. To isolate the benefit of pretraining, also repeat with a fresh random backbone on the same target rows.
 
 A 128-feature backbone needs a new 5-class head with 128 × 5 + 5 = 645 trainable numbers. The script uses a randomly initialized stand-in to demonstrate freezing offline. The linked tutorial loads pretrained weights.
+
+Start by reproducing the checkpoint’s input resolution, scaling and channel order. Replace the old head and train the new one on a training split. Then unfreeze a late stage at a lower rate and compare validation performance. Include newly trainable parameters in the optimizer. Freezing gradients alone does not freeze BatchNorm running statistics. Small target sets or a large domain mismatch can produce negative transfer. Keep a simple baseline and check which classes improve.
 
 ## From arithmetic to PyTorch
 
@@ -83,6 +87,8 @@ fit_stage(opt)
 ```
 
 ## Practice
+
+<ConceptCheck question={"After unfreezing a layer, why might its weights still never change?"} options={["The validation split is held out","Its parameters were omitted from the optimizer"]} correct={1} reason={"An optimizer only steps parameters registered in its parameter groups."} />
 
 If a frozen extractor fits the training set poorly, what evidence would justify unfreezing it?
 

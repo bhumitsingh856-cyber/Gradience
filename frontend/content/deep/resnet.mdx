@@ -1,3 +1,5 @@
+ResNet is a convolutional family built from residual blocks. A basic block uses two spatial convolutions. A bottleneck block first reduces channel width, processes space and then restores width. The shortcut is added to that result.
+
 ResNet adds a correction to a previous image representation. DenseNet concatenates earlier channels so later blocks can reuse the original maps directly. Inspect the two merge operations.
 
 ## Predict and experiment
@@ -22,6 +24,8 @@ ResNet encourages refinement through addition. DenseNet preserves distinct earli
 
 Adding two 16-channel maps keeps 16 channels. Concatenating them gives 32. With growth rate 4, three dense steps add 12 channels before compression.
 
+ResNet-18 uses four stages with two basic blocks per stage. A common stem reduces resolution before those stages. Later stages typically halve resolution while increasing channels. The shortcut may use a strided projection at a transition. Global average pooling and a linear classifier finish the network. Learning a small correction can be easier than repeatedly relearning an identity mapping. Compare this with DenseNet, where earlier maps occupy additional channels rather than being added.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -45,6 +49,8 @@ print((x + h).shape, torch.cat([x, h], 1).shape)
 ```
 
 ## Practice
+
+<ConceptCheck question={"What happens to a matching identity shortcut if the residual branch becomes zero?"} options={["The output must be zero","The input passes through"]} correct={1} reason={"An identity shortcut adds the original input directly to the residual."} />
 
 For growth rate 8, how many channels enter block four? If a transition halves its output, what width leaves the transition?
 

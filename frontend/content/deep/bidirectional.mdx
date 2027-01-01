@@ -1,3 +1,5 @@
+A bidirectional recurrent network runs two separately parameterized recurrences over the same sequence in opposite directions. At each position their aligned states are combined, commonly by concatenation.
+
 Resolve the meaning of bank by reading the surrounding sentence in both directions. For translation an encoder summarizes source tokens and a decoder predicts target tokens from that context and earlier outputs.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ The middle observation is ambiguous. Step left to right, then right to left. Cha
 A bidirectional encoder is useful for tagging a completed document or translating a sentence already provided. It leaks information for online forecasting. The final backward state corresponds to the start of the original sequence, so using the last output row as both terminal states is a common indexing mistake. The PyTorch example explicitly reads directional states and passes the combined vector to a separate decoder.
 
 Concatenating two directional states of width 4 gives 8. Use that summary to initialize an 8-wide decoder. During teacher forcing feed the previous correct target. At inference feed a generated one.
+
+For a word at position three the forward state summarizes positions one through three. The backward state summarizes the end through position three. With hidden width H this yields 2H features. For a whole-sequence summary use both final directional states. The last output position alone contains only a short backward context. Padding can corrupt that context unless true lengths are respected. Future values are useful in offline tagging but leak information in forecasting.
 
 ## From arithmetic to PyTorch
 
@@ -53,6 +57,8 @@ print(dec(torch.zeros(1, 1, 2), torch.cat(list(h), 1)[None])[0])
 ```
 
 ## Practice
+
+<ConceptCheck question={"Can an online forecaster read a backward state computed from tomorrow’s actual measurements?"} options={["Yes, if the loss uses only past labels","No, those readings are unavailable at decision time"]} correct={1} reason={"A backward pass over the full series would reveal future observations to the predictor."} />
 
 An encoder has hidden width 6 per direction and a decoder expects width 8. How can you connect them?
 

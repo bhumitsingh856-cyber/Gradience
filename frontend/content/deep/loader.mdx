@@ -1,3 +1,5 @@
+A Dataset defines how to retrieve examples. A sampler defines which indices to request. A DataLoader groups results and collates them into batches, optionally using worker processes to overlap preparation with computation.
+
 Package sensor readings with labels. A dataset returns one transformed case. The loader samples indices and stacks compatible cases into batches. Fit any scaling on training data only.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ A sensor archive has five rows. Set batch size to 3. Follow the shuffled row ind
 A map-style Dataset defines length and indexed access. A sampler chooses positions. The DataLoader combines examples and optionally overlaps fetching with computation. Start with zero worker processes while debugging so exceptions are easy to locate. On Windows guard multiprocessing entry points when adding workers. Keep random augmentation inside training and reuse only the fitted deterministic transforms on validation.
 
 Readings 2 and 4 have training mean 3. Subtract that same 3 from validation value 8 to get 5. Keep validation order stable for debugging.
+
+A training sampler often shuffles indices. A time-series split may prohibit shuffling before windows are constructed. Variable-length sequences need a custom collator to pad examples and return lengths. Measure time waiting for batches before increasing worker count. Multiple workers can duplicate memory or random streams. Check a complete epoch for missing and repeated IDs, especially with iterable datasets.
 
 ## From arithmetic to PyTorch
 
@@ -48,6 +52,8 @@ for a, b in torch.utils.data.DataLoader(data, 4, shuffle=True):
 ```
 
 ## Practice
+
+<ConceptCheck question={"Where should variable-length examples be padded together?"} options={["In the optimizer update","In the batch collator"]} correct={1} reason={"The collator sees the entire batch and can pad to its longest example."} />
 
 A fresh validation reading is 14. What value reaches the model? What would go wrong if it were centered using its own one-row split?
 

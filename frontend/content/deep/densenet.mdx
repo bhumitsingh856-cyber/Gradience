@@ -1,0 +1,60 @@
+DenseNet is a convolutional architecture in which every layer inside a dense block receives the concatenated outputs of all earlier layers, including the block input. Each layer appends a small number of new maps called the growth rate.
+
+## Predict and experiment
+
+Imagine retaining both fine edges and broad textures for a later classifier. Addition mixes matching channels together. Concatenation keeps old channels addressable as distinct inputs. Predict the width of the fourth layer when four maps are added at each step.
+
+<Demo />
+
+## Follow the calculation
+
+Start with eight maps of the same height and width. The first layer creates four more. The next layer sees twelve and produces another four. After three layers the width is twenty. A transition with compression one half produces ten maps and can pool to halve resolution.
+
+## Design decisions
+
+A dense layer commonly uses normalization, activation and a 1 by 1 bottleneck before a 3 by 3 convolution. Within a block spatial dimensions must match. Transitions separate blocks. Short paths make early features accessible to the loss, but storing and reading all those maps costs memory. Profile activation memory alongside parameter count before choosing this for segmentation.
+
+## From arithmetic to PyTorch
+
+Check the diagram with the first calculation. The framework example isolates the relevant operation. Change the dimensions or inputs and predict the resulting output before running it.
+
+```python
+# Manual calculation
+from math import tanh, exp, ceil
+x = 4
+print("Input", 8)
+print("Layer 1", 8+x)
+print("Layer 2", 8+2*x)
+print("Layer 3", 8+3*x)
+print("Transition", (8+3*x)/2)
+
+# PyTorch example
+import torch
+from torch import nn
+torch.manual_seed(7)
+a=torch.randn(1,8,6,6)
+for _ in range(3):
+    new=nn.Conv2d(a.size(1),4,3,padding=1)(a).relu()
+    a=torch.cat([a,new],1)
+print(a.shape)
+```
+
+## Practice
+
+<ConceptCheck question={"What changes at each dense layer within a block?"} options={["Feature width increases","The spatial resolution must decrease"]} correct={0} reason={"Concatenation requires matching spatial dimensions while preserving earlier maps."} />
+
+Start with 12 maps and append 6 in each of four layers. Final width?
+
+<details>
+<summary>Show the worked solution</summary>
+
+Add 4 × 6 to 12. The result is 36.
+
+</details>
+
+<details>
+<summary>Interview question · Why would a stride-two layer break a dense block?</summary>
+
+Its spatial axes no longer agree with earlier tensors. Downsample the combined tensor at a transition.
+
+</details>

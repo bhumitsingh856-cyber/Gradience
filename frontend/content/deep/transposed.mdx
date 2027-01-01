@@ -1,0 +1,59 @@
+A transposed convolution applies the transpose of the linear map represented by a convolution. It spreads each input activation across an output patch and sums overlaps. It is useful in decoders that must reconstruct a dense spatial grid.
+
+## Predict and experiment
+
+A segmentation system has two coarse scores and needs five fine positions. With kernel [1,2,1] and stride two, imagine stamping a scaled copy of this kernel at each coarse location. Predict the center value.
+
+<Demo />
+
+## Follow the calculation
+
+At input [2,3] the first stamp is [2,4,2,0,0]. The second is [0,0,3,6,3]. Adding yields [2,4,5,6,3]. Step through the five output locations. Padding zero and dilation one give length (2 − 1) × 2 + 3 = 5.
+
+## Design decisions
+
+For ordinary convolution y = Ax, the input gradient from upstream vector g is Aᵀg. Transposed convolution uses this same operation in a forward layer. A stride can discard information, so reversing shape cannot generally recover x. Output padding resolves ambiguous output lengths. Uneven overlap can yield checkerboard patterns. Compare interpolation followed by ordinary convolution.
+
+## From arithmetic to PyTorch
+
+Check the diagram with the first calculation. The framework example isolates the relevant operation. Change the dimensions or inputs and predict the resulting output before running it.
+
+```python
+# Manual calculation
+from math import tanh, exp, ceil
+x = 3
+print("Position 0", 2)
+print("Position 1", 4)
+print("Position 2", 2+x)
+print("Position 3", 2*x)
+print("Position 4", x)
+
+# PyTorch example
+import torch
+from torch import nn
+torch.manual_seed(7)
+up=nn.ConvTranspose1d(1,1,3,stride=2,bias=False)
+with torch.no_grad():
+    up.weight.copy_(torch.tensor([[[1.,2.,1.]]]))
+print(up(torch.tensor([[[2.,3.]]])))
+```
+
+## Practice
+
+<ConceptCheck question={"A decoder restores the original shape. Did it recover every input value?"} options={["Yes, equal shape guarantees equality","Not necessarily, downsampling can discard information"]} correct={1} reason={"The transpose redistributes activations and need not invert the original map."} />
+
+With the same kernel and input [2,4], what is the central output?
+
+<details>
+<summary>Show the worked solution</summary>
+
+The overlapping taps each have weight one. The result is 6.
+
+</details>
+
+<details>
+<summary>Interview question · Why is this not an inverse?</summary>
+
+Two different inputs can share a strided output. The transpose redistributes values without uniquely restoring the original.
+
+</details>

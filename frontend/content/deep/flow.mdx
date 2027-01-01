@@ -1,3 +1,5 @@
+Gradient flow describes how a loss sensitivity changes as it propagates through a network. Products of small local derivatives can suppress early-layer updates. Repeated amplification can produce exploding gradients that dominate a training step.
+
 Pass a message through many amplifiers. Reverse signals also multiply along a chain. Consistent attenuation starves early layers while amplification can destabilize a whole update.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ Set the local derivative to 0.5. Step backward ten layers. Repeat with 1.5. Comp
 In a real chain, weights and activation derivatives form matrices. Some directions may grow while others shrink. The scalar demonstration isolates multiplication. Track gradient norms by layer before clipping so the diagnostic is visible. A shortcut adds an identity derivative but repeated positive corrections can still amplify signals. Clipping cannot recover information already lost in saturated units.
 
 Four factors of 0.5 give 0.0625. Four factors of 2 give 16. Norm clipping rescales a gradient [3,4] of length 5 to [0.6,0.8] for cap 1.
+
+Compute the norm of all gradients together. If that norm is 10 and the limit is 2, multiply every component by 0.2. This preserves direction. Clamping individual components can rotate the vector. Clip after backward and after undoing mixed-precision scaling. Constant clipping can hide unstable dynamics. To address disappearing gradients inspect activation saturation, initialization and short residual paths.
 
 ## From arithmetic to PyTorch
 
@@ -46,6 +50,8 @@ print(nn.utils.clip_grad_norm_([p], 1.0), p.grad)
 ```
 
 ## Practice
+
+<ConceptCheck question={"Which intervention preserves the direction of a large gradient?"} options={["Scale the whole vector by a common factor","Clamp every coordinate independently"]} correct={0} reason={"Uniform rescaling preserves component ratios. Independent clipping can change those ratios."} />
 
 What does a cap of 1 do to gradients [0.03,0.04] and [6,8]?
 

@@ -1,3 +1,5 @@
+Adaptive optimizers rescale individual coordinates using statistics of earlier gradients. This benchmark puts fixed-rate descent, momentum and adaptive methods on one quadratic so that the role of memory is visible.
+
 Features appearing rarely can need larger steps. AdaGrad divides by the root of accumulated squared gradients. RMSprop forgets old squares. Adam combines a moving gradient average and moving squares with startup bias correction.
 
 ## Predict and experiment
@@ -28,6 +30,8 @@ A gradient 3 and accumulated square 9 give direction 3/3 = 1 ignoring epsilon. A
 Initialize a moving average at zero and update it by $m_t=βm_{t-1}+(1-β)g_t$. With a constant gradient g the first two estimates are $(1-β)g$ and $(1-β^2)g$. Repeating the substitution gives $(1-β^t)g$. Dividing by that coefficient recovers g exactly in this example. Apply the same reasoning to the moving average of squared gradients with its own decay factor.
 
 </details>
+
+Use the same initial weight, update count and learning-rate schedule for an initial comparison. The RMSprop curve uses decay 0.99. The independent RMSprop chapter uses 0.9 to expose the role of that setting. Then tune each method on its own grid. Sharing a default rate makes a reproducible illustration but can systematically favor one method. A scalar example cannot demonstrate adaptation across coordinates. Repeat on a two-feature regression with unequal scales.
 
 ## From arithmetic to PyTorch
 
@@ -64,6 +68,8 @@ for cls in (
 ```
 
 ## Practice
+
+<ConceptCheck question={"What is the strongest way to select an optimizer for a real task?"} options={["Compare tuned settings under a common validation budget","Choose the lowest first-step scalar loss"]} correct={0} reason={"A single rate favors some methods. Selecting on validation data keeps the test set independent."} />
 
 For two consecutive gradients of 6, calculate the second AdaGrad direction ignoring epsilon. Why has it fallen?
 

@@ -1,3 +1,5 @@
+A reshape changes the indexing of a fixed number of elements. A transpose exchanges axes. Broadcasting lets an operation reuse values along absent or singleton dimensions without explicitly duplicating the smaller array.
+
 Add a separate calibration offset to each sensor without storing a copy per day. Align shapes from the right. Matching sizes or a singleton dimension allow expansion.
 
 ## Predict and experiment
@@ -22,6 +24,8 @@ A transpose can share storage with its source using different strides. A later r
 
 A 2 by 3 matrix plus a length-three vector adds the same row twice. Reshape preserves element order and total count. Transpose swaps axes, so the second sensor becomes the second row.
 
+Align shapes from the right. A (5,3) table and (3,) vector pair each column with one offset. A (5,1) offset instead shifts entire rows. When batch size happens to equal feature count, a wrong alignment can pass unnoticed. Test with unequal lengths and inspect the first two rows. A transpose can change strides, so a later reshape may allocate a copy.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -43,6 +47,8 @@ print(x + torch.tensor([1, 2, 3]), x.T, x.reshape(3, 2))
 ```
 
 ## Practice
+
+<ConceptCheck question={"To swap time and batch while preserving sample identity, which operation is appropriate?"} options={["Transpose those axes","Reshape to the reversed sizes"]} correct={0} reason={"A transpose reassigns axis roles. Reshape preserves the linear order and can group readings from different samples together."} />
 
 Predict the result of subtracting targets [1,4] from a column containing 2 and 5. Repair the shapes before averaging squared errors.
 

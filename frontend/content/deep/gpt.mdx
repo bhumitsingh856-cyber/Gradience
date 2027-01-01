@@ -1,3 +1,5 @@
+A GPT-style decoder-only Transformer models the probability of a sequence as the product of next-token probabilities conditioned on earlier tokens. A causal mask makes training on all prefix positions possible in one forward pass.
+
 Predict the next word from a prefix. GPT stacks causal self-attention blocks without an encoder. During generation append one prediction and repeat. Temperature changes sampling diversity.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ Start with We. Step through a growing prefix and inspect the triangular visibili
 GPT-style models use decoder-only causal blocks. Training can run in parallel across known positions while generation must obtain each missing token before using it. A key-value cache preserves previous projections so earlier tokens need not be fully recomputed. Cache size grows with context length, layer count and key-value width. The animation illustrates masking and decoding with prescribed scores, without a trained vocabulary.
 
 Four tokens give three shifted training pairs within that window. At position two, positions three and four are masked. Cross-entropy compares each logit vector with the next token.
+
+Shift labels one position ahead and compute cross-entropy over the vocabulary. At inference the last row predicts one token. Append it and repeat. Caching each layer’s previous keys and values avoids recomputing earlier projections, but cache memory grows with context. Greedy decoding chooses the highest score while sampling draws from a distribution. Temperature changes concentration. Neither high confidence nor a low training loss establishes factual correctness.
 
 ## From arithmetic to PyTorch
 
@@ -73,6 +77,8 @@ with torch.inference_mode():
 ```
 
 ## Practice
+
+<ConceptCheck question={"What would an unmasked decoder learn to exploit during shifted-target training?"} options={["Only the visible prefix","Future tokens containing the answer"]} correct={1} reason={"The next input position often contains the current label. Masking prevents this direct copy."} />
 
 For a four-token prompt followed by three generated tokens, what prefix lengths supply the three next-token decisions?
 

@@ -1,0 +1,69 @@
+AdaGrad assigns a learning rate to each coordinate using the cumulative sum of its squared gradients. Frequently updated directions shrink their effective steps faster.
+
+In a word classifier a rare word may occur once while common words occur in almost every batch. A separate scale lets a rare coordinate still move.
+
+## Predict and experiment
+
+Start at weight three. Before stepping, predict the sign of the next weight. Compare rates 0.1 and 0.5. The plot follows one scalar and the readout gives the state used at each update. Open [the comparison lab](/deep/adaptive) to hold the objective fixed across methods.
+
+<Demo />
+
+## Follow the calculation
+
+At 3 the gradient is 6. The accumulator becomes 36. Dividing by √36 gives direction 1. At 2.9 add 5.8² = 33.64 to reach 69.64. The second move is approximately 0.0695.
+
+**Update rule**　s ← s + g², w ← w − ηg/(√s + ε)
+
+Here w is the parameter, η is the learning rate and g is the derivative before moving. The denominator uses a small positive ε to keep division defined. The program prints the state after every step.
+
+## Reading the trajectory
+
+Each coordinate needs one additional state value. For a constant nonzero gradient, step magnitude decays roughly as 1/√t. The accumulator never forgets, so a large early gradient can suppress useful movement much later. Try RMSprop when the scale changes over time.
+
+## From arithmetic to PyTorch
+
+Compare the twelve manual updates with a real optimizer acting on a trainable scalar. Match the loss reduction and the order of targets before comparing the final values.
+
+```python
+# Manual calculation
+from math import sqrt
+w, b, m, s = 3., 0., 0., 0.
+for t in range(1,13):
+    g = 2*w
+    s += g*g
+    direction = g/(sqrt(s)+1e-8)
+    w -= .1*direction
+    print(t,w,b,m,s)
+
+# PyTorch example
+import torch
+p = torch.nn.Parameter(torch.tensor(3.,dtype=torch.float64))
+opt = torch.optim.Adagrad([p],lr=.1,eps=1e-8)
+for t in range(1,13):
+    y = torch.tensor([0.],dtype=p.dtype)
+    opt.zero_grad()
+    (p-y).square().mean().backward()
+    opt.step()
+print(p.item())
+assert abs(w-p.item()) < 1e-6
+```
+
+## Practice
+
+<ConceptCheck question={"What happens to the squared accumulator after a gradient changes sign?"} options={["It still increases for nonzero gradients","The previous contribution cancels"]} correct={0} reason={"A squared gradient is nonnegative regardless of direction."} />
+
+Two gradients of 3 and −4 give what accumulator? Change the initial conditions in both loops and check the first update by hand.
+
+<details>
+<summary>Show the worked solution</summary>
+
+Squares add regardless of sign. The result is 25.
+
+</details>
+
+<details>
+<summary>Interview question · Can opposing gradients undo the scale history?</summary>
+
+No. The accumulator stores magnitude squared. Opposite signs can cancel in a signed average only.
+
+</details>

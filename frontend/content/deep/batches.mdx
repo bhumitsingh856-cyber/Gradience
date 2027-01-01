@@ -1,3 +1,5 @@
+A batch is the set of examples used to estimate a gradient at one parameter setting. Batch size controls statistical noise, peak memory and how many updates occur per epoch. An epoch measures data exposure rather than optimizer progress.
+
 Shuffle a deck of training examples. One card per update gives noisy stochastic steps, the full deck gives one exact average gradient and small piles compromise. An epoch uses the whole deck once.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ Twelve labeled parcels are waiting for inspection. Set batch size to 5. Step unt
 Shuffling changes which gradients share an update. Larger batches can make estimates less noisy and improve parallel utilization while increasing activation memory. To simulate a larger batch, accumulate gradients before stepping. Batch-dependent layers such as batch normalization can still behave differently because they see each small group separately.
 
 Ten examples with batch size four make batches of 4, 4 and 2. Three iterations per epoch give six updates over two epochs if every batch triggers a step.
+
+Compare a run using 32 rows per update with another using 128. At equal epochs the smaller batch performs about four times as many updates. At equal update counts it has seen only a quarter as many rows. Log both quantities and elapsed time. When memory is limited, accumulate gradients over several small batches with a consistent denominator and call the optimizer once.
 
 ## From arithmetic to PyTorch
 
@@ -49,6 +53,8 @@ for epoch in range(2):
 ```
 
 ## Practice
+
+<ConceptCheck question={"If batch size doubles with fixed dataset and epochs, what usually falls?"} options={["Number of parameter updates","Number of examples in the dataset"]} correct={0} reason={"Each update consumes more examples while an epoch still processes the same dataset."} />
 
 For 103 cases, batch size 16 and accumulation over two batches, how many optimizer steps are needed if the remainder is flushed?
 

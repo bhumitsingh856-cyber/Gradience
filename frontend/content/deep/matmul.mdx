@@ -1,3 +1,5 @@
+A dot product sums pairwise products of equal-length vectors. Matrix multiplication applies many such comparisons, contracting the feature axis while keeping the outer axes. A dense layer uses one dot product per output unit.
+
 Score applicants on two skills. Each column of a weight matrix describes one job. Pair a row with a column, multiply matching entries and add. Repeat for every applicant and job.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ Treat each output as a quote from a different supplier. Set the first weight to 
 Writing Cᵢⱼ as the sum of Aᵢₖ Bₖⱼ makes the roles explicit. The index k enumerates components of a single quote. It must represent matching units in both arrays. The indices i and j survive because we want a separate number for every customer and supplier. Reversing the product usually changes both its meaning and whether the shapes fit.
 
 Skills [2,3] and weights [4,1] give 8 + 3 = 11. Multiplying shapes (2,2) and (2,3) produces (2,3). The shared dimension disappears into the sum.
+
+Let each row of X be an example and each row of W a detector. To compare every example with every detector, compute X times the transpose of W. The output at row i and column j is detector j’s score for example i. A shared bias shifts a whole column. Elementwise multiplication alone leaves the feature contributions separate.
 
 ## From arithmetic to PyTorch
 
@@ -49,6 +53,8 @@ print(sum(a * b for a, b in zip(x[0], w[:, 0])), x @ w)
 ```
 
 ## Practice
+
+<ConceptCheck question={"A layer must score each example with every detector. Which operation combines features into a score?"} options={["Sum aligned products","Keep the individual products"]} correct={0} reason={"An inner product reduces the feature axis to one score. Keeping each product would leave an extra axis."} />
 
 Replace the last price column with [1,0]. What does it extract? What column would recover labor hours?
 

@@ -1,0 +1,59 @@
+A sequence-to-sequence model transforms an ordered input into an ordered output whose length and alignment can differ. Its encoder represents the source and its decoder predicts target symbols conditioned on that representation and the prefix already produced.
+
+## Predict and experiment
+
+A one-to-one classifier maps a photograph to one label without requiring recurrence. A caption generator is one-to-many. A sentiment classifier is many-to-one. Tagging is aligned many-to-many. Translation is unaligned many-to-many and can emit two words for one source word.
+
+<Demo />
+
+## Follow the calculation
+
+In a minimal decoder the encoder supplies initial state 1. The start input is zero, giving hidden tanh(1) ≈ 0.762. With scores [h,−h], the first symbol has probability 0.821. For the next state compare the correct previous embedding 1 with an erroneous embedding −1. The same memory leads to sharply different continuations.
+
+## Design decisions
+
+Teacher forcing feeds the correct previous target while minimizing the sum of negative log probabilities up to the end token. At inference feed the generated token back. Exposure to its own mistakes can degrade long outputs. A fixed final state compresses the whole source. Cross-attention allows the decoder to retrieve distinct encoder states at different steps. Check generated sequences and stopping behavior alongside token accuracy.
+
+## From arithmetic to PyTorch
+
+Check the diagram with the first calculation. The framework example isolates the relevant operation. Change the dimensions or inputs and predict the resulting output before running it.
+
+```python
+# Manual calculation
+from math import tanh, exp, ceil
+x = 1
+print("Memory", x)
+print("Start", tanh(x))
+print("Probability", 1/(1+exp(-2*tanh(x))))
+print("Teacher", tanh(1+tanh(x)))
+print("Free run", tanh(-1+tanh(x)))
+
+# PyTorch example
+import torch
+from torch import nn
+torch.manual_seed(7)
+enc,dec=nn.GRU(3,4,batch_first=True),nn.GRU(3,4,batch_first=True)
+_,memory=enc(torch.rand(1,5,3))
+out,_=dec(torch.rand(1,2,3),memory)
+print(nn.Linear(4,7)(out).shape)
+```
+
+## Practice
+
+<ConceptCheck question={"Why evaluate a decoder with its own generated prefix?"} options={["To expose error propagation","To reproduce teacher forcing exactly"]} correct={0} reason={"A generated mistake changes the conditioning sequence for every subsequent prediction."} />
+
+If the target has four words and an end token, how many next-token labels are scored?
+
+<details>
+<summary>Show the worked solution</summary>
+
+The start token is an input. The end token is a target. The result is 5.
+
+</details>
+
+<details>
+<summary>Interview question · Why can low token loss coexist with poor generation?</summary>
+
+Teacher forcing supplies true prefixes. Early generation errors change every later condition.
+
+</details>

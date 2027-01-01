@@ -1,4 +1,39 @@
 export const reading: Record<string, string[]> = {
+  Adam: [
+    "Kingma and Ba",
+    "Paper",
+    "Adam",
+    "Follow the moment corrections in Algorithm 1.",
+    "https://arxiv.org/abs/1412.6980",
+  ],
+  AdamW: [
+    "Loshchilov and Hutter",
+    "Paper",
+    "Decoupled Weight Decay Regularization",
+    "Compare shrinkage and gradient penalties.",
+    "https://arxiv.org/abs/1711.05101",
+  ],
+  VGG: [
+    "Simonyan and Zisserman",
+    "Paper",
+    "Very Deep Convolutional Networks",
+    "Compare configurations in Table 1.",
+    "https://arxiv.org/abs/1409.1556",
+  ],
+  Efficient: [
+    "Tan and Le",
+    "Paper",
+    "EfficientNet",
+    "Study the scaling constraints and baseline.",
+    "https://arxiv.org/abs/1905.11946",
+  ],
+  SeqPaper: [
+    "Sutskever, Vinyals and Le",
+    "Paper",
+    "Sequence to Sequence Learning",
+    "Read how the encoder conditions generation.",
+    "https://arxiv.org/abs/1409.3215",
+  ],
   Foundations: [
     "D2L",
     "Book",

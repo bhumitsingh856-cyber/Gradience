@@ -1,3 +1,5 @@
+A generative adversarial network trains a generator and a discriminator with competing objectives. The generator maps noise to proposed samples. The discriminator estimates whether a sample came from training data or the generator.
+
 A generator proposes synthetic observations while a discriminator distinguishes real from generated ones. Alternate a classifier step on detached fakes with a generator step through the classifier. Inspect whether samples cover multiple real clusters.
 
 ## Predict and experiment
@@ -28,6 +30,8 @@ A fake judged real with probability 0.5 costs the non-saturating generator −lo
 Write s for the discriminator logit on a generated sample and p for its sigmoid. Differentiating $-\log p$ with respect to s gives $p-1$. If the discriminator is very confident a fake is fake, p is nearly zero, yet this derivative is near −1. The original minimax generator term $\log(1-p)$ has logit derivative −p, close to zero in the same situation. Both objectives still depend on the path through the discriminator to the generator.
 
 </details>
+
+During a discriminator update, detach synthetic examples so its gradients do not change the generator. During a generator update, keep the path through the discriminator differentiable with respect to its input. The non-saturating generator objective rewards high real logits on generated samples. A weak discriminator supplies poor guidance. A generator may exploit one convincing mode and ignore others. Inspect diversity at fixed noise seeds alongside quality and coverage. Neither loss alone measures sample quality.
 
 ## From arithmetic to PyTorch
 
@@ -77,6 +81,8 @@ print(dl.item(), gl.item())
 ```
 
 ## Practice
+
+<ConceptCheck question={"When training the generator, which path must remain differentiable?"} options={["From discriminator output through generated samples","Only the path through real examples"]} correct={0} reason={"The generator must receive the derivative of the discriminator score with respect to its synthetic input."} />
 
 Why can a discriminator that always outputs one half be misleading evidence of success?
 

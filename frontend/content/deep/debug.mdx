@@ -1,3 +1,5 @@
+Training diagnostics are controlled tests that isolate faults in data, gradients, optimization or evaluation. Reproducibility means retaining the conditions needed to interpret a result, including split membership, preprocessing, software versions and random states.
+
 Overfit a handful of clean examples before scaling. Check labels, finite gradients and shapes. Log the seed, split, package versions, settings and curves together. Change one factor per run.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ The model outputs the input unchanged. Three examples are known to follow this r
 Record dataset version, split IDs, random seeds, software versions, device, optimization settings and validation metrics. Change one factor per comparison. Compare a small run with a repeated run on the same device before investigating cross-device variation. A stable but incorrect result is reproducible and still incorrect. Save a few known inputs as regression cases.
 
 If two validation batches have 8 and 2 rows with accuracies 1 and 0, overall accuracy is 0.8. Unweighted batch averaging would report 0.5.
+
+Start with a small fixed batch. Disable augmentation and regularization. Verify labels and loss units, inspect gradient norms and confirm one parameter changes after a step. A sufficiently expressive model should usually overfit this tiny batch unless inputs have contradictory targets. Restore one source of variation at a time. A seed makes investigation easier but does not guarantee identical arithmetic across devices.
 
 ## From arithmetic to PyTorch
 
@@ -61,6 +65,8 @@ for step in range(10):
 ```
 
 ## Practice
+
+<ConceptCheck question={"What does fitting one tiny batch help establish?"} options={["The model generalizes to deployment","The model and update path can learn those examples"]} correct={1} reason={"Memorization checks the fitting path. Generalization needs separate examples."} />
 
 A prediction column has shape (4,1) and a target vector has shape (4,). Why can a nonzero loss remain after fixing the labels?
 

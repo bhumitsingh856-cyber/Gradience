@@ -1,0 +1,60 @@
+Tokenization maps raw text into a sequence of units. A vocabulary maps those units to integer IDs. Embedding lookup is the separate operation that converts IDs to learned vectors.
+
+## Predict and experiment
+
+A support model needs to read both common words and unseen part numbers. Word vocabularies can miss rare words. Characters lengthen the context. Subword algorithms learn common fragments while retaining ways to represent rare strings.
+
+<Demo />
+
+## Follow the calculation
+
+For a transparent length experiment split ten characters into equal chunks. Width two gives five tokens, a 5 by 5 full attention table and fifteen visible causal pairs. Width three gives four tokens including the final short piece. This is a cost model. Real byte-pair encoding learns merges.
+
+## Design decisions
+
+To train a toy merge table, count adjacent pairs within the words low, lower and lowest. The pair l and o occurs three times. Merge it into lo, recount and then merge lo with w. Freeze the learned ranks for evaluation. At inference apply learned merges in rank order. Byte-level vocabularies can represent arbitrary bytes but length varies across languages. Use the tokenizer paired with the checkpoint, including its special IDs.
+
+## From arithmetic to PyTorch
+
+Check the diagram with the first calculation. The framework example isolates the relevant operation. Change the dimensions or inputs and predict the resulting output before running it.
+
+```python
+# Manual calculation
+from math import tanh, exp, ceil
+x = 2
+print("Characters", 10)
+print("Pieces", ceil(10/x))
+print("Full pairs", ceil(10/x)**2)
+print("Causal pairs", ceil(10/x)*(ceil(10/x)+1)/2)
+
+# PyTorch example
+import torch
+from torch import nn
+torch.manual_seed(7)
+pieces=list("lower")
+for a,b in [("l","o"),("lo","w")]:
+    if a in pieces and pieces[pieces.index(a)+1:][:1]==[b]:
+        i=pieces.index(a)
+        pieces[i:i+2]=[a+b]
+print(pieces,nn.Embedding(3,4)(torch.tensor([0,1,2])).shape)
+```
+
+## Practice
+
+<ConceptCheck question={"Why must a checkpoint use matching vocabulary IDs?"} options={["All IDs represent ordered numeric magnitudes","Each ID selects a specific learned embedding"]} correct={1} reason={"A different mapping silently substitutes unrelated features."} />
+
+Six tokens give how many entries in a full pair table?
+
+<details>
+<summary>Show the worked solution</summary>
+
+Each query compares with six keys. The result is 36.
+
+</details>
+
+<details>
+<summary>Interview question · What breaks if vocabulary IDs are permuted after training?</summary>
+
+The embedding lookup reads unrelated rows even if the vocabulary size is unchanged.
+
+</details>

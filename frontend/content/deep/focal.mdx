@@ -1,3 +1,5 @@
+Focal loss multiplies cross-entropy by a factor that decreases as the model assigns higher probability to the true class. It was developed for dense detection where easy background examples dominate the training signal.
+
 A detector sees thousands of easy background patches. Discount examples already handled well so difficult patches influence training. Keep validation precision and recall separate from this training objective.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ A detector has a hundred easy background windows and one difficult object. Try g
 Gamma changes difficulty weighting. An optional class coefficient alpha addresses class balance separately. Because the focusing multiplier depends on the prediction, its derivative also contributes during training. Multiplying gradients by a detached factor defines a different update. Tune using a held-out precision-recall curve and inspect hard cases for annotation errors.
 
 Multiply NLL by (1−p) raised to gamma for the true class. At gamma 2 and probability 0.9 the multiplier is 0.01. Gamma zero recovers NLL without class weights.
+
+The focusing exponent controls dependence on difficulty. A separate class weight controls imbalance across labels. At exponent zero the focusing factor becomes one. Large exponents can give mislabeled observations disproportionate influence. Inspect hard cases and compare precision and recall at a threshold selected on validation data. Lower training loss across different exponents is not a fair model comparison.
 
 ## From arithmetic to PyTorch
 
@@ -52,6 +56,8 @@ print(((1 - (-ce).exp()) ** 2 * ce).mean())
 ```
 
 ## Practice
+
+<ConceptCheck question={"What is the direct effect of increasing the focusing exponent?"} options={["Automatically correct incorrect labels","Suppress easy examples more strongly"]} correct={1} reason={"For a confident correct example the factor one minus its probability is small. Increasing the exponent reduces that factor further."} />
 
 At gamma one, compare the easy group and the hard case again. Which contributes more?
 

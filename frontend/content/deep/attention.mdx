@@ -1,3 +1,5 @@
+Scaled dot-product attention computes a weighted average of value vectors using similarities between queries and keys. In self-attention the same input sequence supplies all three projections. Each query builds its own distribution over eligible positions.
+
 Find which noun a pronoun refers to. A query describes what is sought, keys advertise matches and values carry information. Scale dot products by the square root of key width then normalize across keys.
 
 ## Predict and experiment
@@ -29,6 +31,8 @@ With three queries, five keys, key width four and value width two, the score mat
 
 </details>
 
+Construct the score table one row at a time. Divide dot products by the square root of the query width to keep their typical spread stable. Mask forbidden entries and normalize over keys. A query with identical scores returns the mean of visible values. An extremely sharp distribution mostly selects one. Low precision and large scores can saturate softmax. Subtracting the row maximum prevents overflow. A full table grows quadratically with length, so long contexts can dominate memory.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -57,6 +61,8 @@ print(a, a @ v)
 ```
 
 ## Practice
+
+<ConceptCheck question={"Which axis must sum to one for each query before dropout?"} options={["The visible keys","The query positions"]} correct={0} reason={"Each query makes its own probability distribution over visible source locations."} />
 
 If all three scores tie, what is the result? What happens if every value equals 7?
 

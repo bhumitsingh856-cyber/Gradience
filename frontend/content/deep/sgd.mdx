@@ -1,3 +1,5 @@
+An optimizer comparison is a controlled experiment in how different directions move the same initial parameters across a common loss surface. Here the gradient is deterministic, so the comparison isolates momentum from sampling noise.
+
 A ball crossing a narrow valley can oscillate. SGD follows the current slope. Momentum keeps a decaying sum of past gradients. Nesterov adds a correction that anticipates motion.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ Compare three runners starting at w = 3 on the same bowl. Set momentum to 0.9. P
 Momentum rewards gradients that agree across time. When signs alternate across a narrow valley, old and new contributions partially cancel. Persistent directions along the valley reinforce one another. Too much stored motion can carry the weight beyond a minimum. The plotted weights are signed positions. Compare their squares when deciding which point has lower loss.
 
 With previous buffer 2, momentum 0.9 and gradient 1 the new buffer is 2.8. PyTorch’s Nesterov direction is 1 + 0.9 × 2.8 = 3.52 before multiplying by the rate.
+
+Read the horizontal coordinate as updates, not training examples. Track the sign of the weight as well as its loss. On a symmetric quadratic two methods can have identical loss while moving in opposite directions. A first crossing of zero need not indicate convergence. Record the first update after which the trajectory stays in a narrow band. Repeat with a lower rate and compare time to settle.
 
 ## From arithmetic to PyTorch
 
@@ -52,6 +56,8 @@ for _ in range(8):
 ```
 
 ## Practice
+
+<ConceptCheck question={"Which evidence best supports convergence on this bowl?"} options={["Remaining near the minimum over later steps","Crossing zero once at high speed"]} correct={0} reason={"A large oscillation can cross the minimum repeatedly. Settling requires small error over subsequent updates."} />
 
 Why should all three paths coincide at momentum zero if they begin from the same point?
 

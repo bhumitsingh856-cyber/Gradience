@@ -1,0 +1,57 @@
+Grouped convolution divides input and output channels into disjoint groups. Each output reads only its group. Depthwise convolution uses one group per input channel. A depthwise separable block follows spatial filtering with a 1 by 1 channel mixer.
+
+## Predict and experiment
+
+For an embedded camera, estimate the cost of mapping eight inputs to sixteen outputs. Assume 3 by 3 filters and no biases. Predict which layer can detect a contrast between two different input channels.
+
+<Demo />
+
+## Follow the calculation
+
+Standard filters need 8 × 16 × 9 = 1152 weights. Two groups halve that count. With depth multiplier one, eight independent spatial filters need 72. Mixing their outputs into sixteen channels adds 128. The separable pair totals 200.
+
+## Design decisions
+
+Both channel counts must divide evenly by the group count. A depthwise layer with multiplier one cannot combine red and green evidence until a later mixer. A pointwise layer mixes channels independently at every location. A spatially separable 3 by 1 then 1 by 3 filter instead factorizes spatial axes. Check accuracy as well as weights because these restrictions change which kernels can be expressed.
+
+## From arithmetic to PyTorch
+
+Check the diagram with the first calculation. The framework example isolates the relevant operation. Change the dimensions or inputs and predict the resulting output before running it.
+
+```python
+# Manual calculation
+from math import tanh, exp, ceil
+x = 8
+print("Standard", 9*x*16)
+print("Two groups", 9*x*8)
+print("Depthwise", 9*x)
+print("Pointwise", x*16)
+print("Combined", 25*x)
+
+# PyTorch example
+import torch
+from torch import nn
+torch.manual_seed(7)
+net=nn.Sequential(nn.Conv2d(8,8,3,groups=8,bias=False),nn.Conv2d(8,16,1,bias=False))
+print(sum(p.numel() for p in net.parameters()),net(torch.rand(1,8,6,6)).shape)
+```
+
+## Practice
+
+<ConceptCheck question={"Which layer lets a separable block compare red with green?"} options={["Pointwise mixer","Independent depthwise stage"]} correct={0} reason={"Only the mixer reads the two channels together."} />
+
+How many bias-free 3 by 3 depthwise weights for four channels at multiplier one?
+
+<details>
+<summary>Show the worked solution</summary>
+
+Four filters each need nine coefficients. The result is 36.
+
+</details>
+
+<details>
+<summary>Interview question · Can depthwise convolution alone learn a red minus green response?</summary>
+
+One output sees one input channel. Add channel mixing for this comparison.
+
+</details>

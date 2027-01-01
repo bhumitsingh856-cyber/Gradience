@@ -1,3 +1,5 @@
+Normalization standardizes activations over designated axes before applying a learned gain and shift. Batch normalization estimates statistics across examples per channel. Layer normalization typically uses features within a token. Group normalization partitions channels within each example.
+
 Compare a reading with its neighbors. Batch normalization groups a channel across examples and spatial positions. Layer normalization groups specified trailing features per example. Group normalization splits channels within each example.
 
 ## Predict and experiment
@@ -29,6 +31,8 @@ For values in one normalization group compute their mean μ and population varia
 
 </details>
 
+For NCHW images, BatchNorm2d reduces over N, H and W. GroupNorm reduces within each channel group and over H and W independently for every image. LayerNorm over the final axis of a token tensor reduces only the feature dimension. Add epsilon inside the square root to handle near-constant inputs. BatchNorm normally uses running statistics at inference. Small batches and distribution shifts can make these estimates unreliable. GroupNorm avoids dependence on other examples. Inspect axes before comparing numerical outputs.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -56,6 +60,8 @@ for m in [
 ```
 
 ## Practice
+
+<ConceptCheck question={"Which normalizer can mix statistics across different examples during training?"} options={["Batch normalization","Token-wise layer normalization"]} correct={0} reason={"Batch normalization estimates per-channel moments from multiple examples. Layer normalization can work on a single token."} />
 
 Change the bottom-left value from 5 to 9. Which statistics for the first sample change?
 

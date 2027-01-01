@@ -1,3 +1,5 @@
+A checkpoint is a serialized snapshot of model state and any additional information needed to resume training or reproduce inference. The state dictionary maps names to learned parameters and persistent buffers.
+
 Ship the exact model you evaluated. Save parameter state, input schema and version. To resume training also store optimizer, scheduler, random states and epoch. Reload on the destination device and test a known input.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ Deploy a scorer that consumes two features. Set the first feature to 2. Record t
 A deployment artifact and a resumable checkpoint serve different purposes. For resuming training retain optimizer buffers, scheduler, epoch, random state and mixed precision scaler where used. For deployment validate the input schema, monitor errors and latency and keep a known previous version ready to restore. Load weights from trusted sources only. The script uses an in-memory buffer to avoid writing over local experiments.
 
 A saved layer with 2 inputs needs the same feature order when restored. A score 2x + y gives 7 for [2,3] and 8 if reversed. Compare outputs before and after loading.
+
+For deployment retain the architecture version, class order and preprocessing alongside weights. For resumption also save optimizer buffers, scheduler position, scaler and random states. Evaluation mode changes layers such as dropout. An inference context separately disables autograd tracking. Run a fixed input through the original and reloaded models and compare logits before thresholding. A matching class can conceal substantial numerical drift.
 
 ## From arithmetic to PyTorch
 
@@ -93,6 +97,8 @@ print("Matched step", saved["step"] + 1)
 ```
 
 ## Practice
+
+<ConceptCheck question={"What is the most sensitive first check after a reload?"} options={["Compare logits on identical preprocessed examples","Compare only the top class"]} correct={0} reason={"Different logits can still select the same class. Checking the numbers exposes smaller mismatches."} />
 
 A model with momentum resumes with identical predictions but a different next update. Which saved information should you inspect first?
 

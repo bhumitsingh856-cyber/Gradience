@@ -1,3 +1,5 @@
+A Vision Transformer treats image patches as sequence elements. A learned linear map embeds each flattened patch. Position information supplies spatial order and an encoder exchanges information across patches.
+
 Turn an image into a sentence of tiles. Project each flattened patch into token space, add position and mix globally with an encoder. Pool tokens or read a class token for recognition.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ Scan the image as nonoverlapping tiles. At projection weight 1, predict the four
 A convolution whose kernel and stride both equal the patch size computes a shared linear patch projection. A transformer can then mix distant locations from the first attention layer. Halving patch side quadruples the patch count and increases the number of patch-to-patch scores about sixteenfold. Small patches retain finer distinctions at a significant memory cost.
 
 A 32 by 32 image with 8-wide nonoverlapping patches gives 16 tokens. A stride-eight convolution with kernel eight implements the projection. Smaller patches increase attention cost rapidly.
+
+A 224 by 224 RGB image split into non-overlapping 16 by 16 patches gives 196 vectors of length 768 before projection. Add a classification token or average the final patch vectors. Halving patch width quadruples token count and roughly multiplies dense attention scores by sixteen. Unlike a small convolution, attention can connect distant patches immediately. Weaker local assumptions often make pretraining and augmentation especially important. When changing resolution, handle the positional grid explicitly.
 
 ## From arithmetic to PyTorch
 
@@ -55,6 +59,8 @@ print(h.shape, h.mean(1).shape)
 ```
 
 ## Practice
+
+<ConceptCheck question={"What is the main attention cost of using smaller patches at fixed resolution?"} options={["More image color channels","More pairwise token comparisons"]} correct={1} reason={"Halving patch side length makes four times as many tokens, producing sixteen times as many pair scores."} />
 
 At image side 32, compare side 8 and side 4 patches. How many self-attention scores does each head need without a class token?
 

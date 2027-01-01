@@ -1,3 +1,5 @@
+A variational autoencoder is a latent-variable generative model. An encoder estimates a distribution over latent codes for each observation and a decoder parameterizes a distribution over observations given a code.
+
 To sample new designs, encode a distribution rather than an isolated address. Predict a mean and log variance, draw standard noise and transform it. Decode the result and penalize departure from a standard normal prior.
 
 ## Predict and experiment
@@ -28,6 +30,8 @@ Mean 2, standard deviation 0.5 and noise −1 give code 1.5. Sampling this way l
 For diagonal Gaussian coordinates let $l=\log σ^2$. Exponentiating half the log variance gives positive standard deviation without constraining a raw network output. For a fixed noise draw the sample is $z=μ+e^{l/2}ε$. Its slope with respect to l is $e^{l/2}ε/2$. The corresponding KL derivative is $(e^l-1)/2$. When variance exceeds one, this latter term encourages a smaller log variance, while reconstruction can push the opposite way.
 
 </details>
+
+Predict a mean and log variance. Exponentiate half the log variance to obtain a positive standard deviation. Sample standard noise independently and form the code as mean plus standard deviation times noise. This reparameterization lets gradients flow through both predicted statistics. Training balances expected reconstruction cost against KL divergence to a prior. Excessive pressure toward the prior can make the decoder ignore the code. Compare reconstruction with new samples drawn from the prior.
 
 ## From arithmetic to PyTorch
 
@@ -66,6 +70,8 @@ with torch.no_grad():
 ```
 
 ## Practice
+
+<ConceptCheck question={"What lets the random latent sample transmit gradients to the encoder?"} options={["Express it as a differentiable function of encoder outputs and independent noise","Detach the entire latent code"]} correct={0} reason={"The random draw is independent. Differentiation passes through the scaling and shift computed by the encoder."} />
 
 Set the mean to zero and the deviation to one. What happens to the penalty and sample?
 

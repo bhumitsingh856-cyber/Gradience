@@ -1,0 +1,69 @@
+Momentum is a first-order method that carries a decaying sum of gradients between updates. This buffer gives consistent directions more influence than rapidly alternating ones.
+
+A narrow valley produces left-right corrections while a gentler slope persists along its length. Summing past directions cancels some oscillation and accelerates motion along the valley.
+
+## Predict and experiment
+
+Start at weight three. Before stepping, predict the sign of the next weight. Compare rates 0.1 and 0.5. The plot follows one scalar and the readout gives the state used at each update. Open [the comparison lab](/deep/adaptive) to hold the objective fixed across methods.
+
+<Demo />
+
+## Follow the calculation
+
+Start the buffer at zero. At w = 3 the gradient is 6, so the first buffer is 6 and the weight is 2.4. Retain 90 percent of 6 and add 4.8. The new buffer is 10.2, moving the weight to 1.38.
+
+**Update rule**　b ← μb + g, w ← w − ηb
+
+Here w is the parameter, η is the learning rate and g is the derivative before moving. The buffer b retains a fraction μ of its old value.
+
+## Reading the trajectory
+
+A sustained gradient of one builds a buffer approaching 1/(1 − μ). With μ = 0.9 the effective direction approaches ten. Increasing momentum can require a smaller rate. Old motion may carry the weight past zero. Compare sign changes and distance after twelve steps.
+
+## From arithmetic to PyTorch
+
+Compare the twelve manual updates with a real optimizer acting on a trainable scalar. Match the loss reduction and the order of targets before comparing the final values.
+
+```python
+# Manual calculation
+from math import sqrt
+w, b, m, s = 3., 0., 0., 0.
+for t in range(1,13):
+    g = 2*w
+    b = .9*b + g
+    direction = b
+    w -= .1*direction
+    print(t,w,b,m,s)
+
+# PyTorch example
+import torch
+p = torch.nn.Parameter(torch.tensor(3.,dtype=torch.float64))
+opt = torch.optim.SGD([p],lr=.1,momentum=.9)
+for t in range(1,13):
+    y = torch.tensor([0.],dtype=p.dtype)
+    opt.zero_grad()
+    (p-y).square().mean().backward()
+    opt.step()
+print(p.item())
+assert abs(w-p.item()) < 1e-6
+```
+
+## Practice
+
+<ConceptCheck question={"A weight keeps moving immediately after the gradient flips. Why?"} options={["Past gradients persist in the buffer","Momentum makes every gradient positive"]} correct={0} reason={"The old direction decays gradually and can initially outweigh the new signal."} />
+
+If b is 4, μ is 0.5 and g is −1, what is the new buffer? Change the initial conditions in both loops and check the first update by hand.
+
+<details>
+<summary>Show the worked solution</summary>
+
+Half of four minus one. The result is 1.
+
+</details>
+
+<details>
+<summary>Interview question · Why does the weight keep moving at a stationary point?</summary>
+
+A zero gradient leaves μ times the old buffer. Restarting without optimizer state erases that motion.
+
+</details>

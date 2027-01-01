@@ -1,3 +1,5 @@
+A residual connection adds a transformation to a reference signal. The branch learns a correction F(x) and the block returns x + F(x). This gives information and gradients a direct route through depth.
+
 An editor can suggest changes instead of rewriting a document. A residual block adds a learned correction to an unchanged path. This also gives gradients a direct route backward.
 
 ## Predict and experiment
@@ -22,6 +24,8 @@ A stack of residual blocks can start close to the identity when corrections are 
 
 If x = 3 and F(x) = 0.2x, output is 3.6. The derivative is 1 + 0.2. When the correction slope is tiny the identity path still carries a signal.
 
+For a scalar derivative the block contributes 1 + F′(x). A small branch derivative leaves a path near one. A derivative near negative one can still cancel it. In a network the identity matrix plays the role of one. If resolution or channel count changes, use a projection on the shortcut so shapes agree. A projection also changes the direct gradient path. Inspect it when a stage transition is unstable.
+
 ## From arithmetic to PyTorch
 
 Run the first calculation on its own, then inspect the framework example below it in the same script.
@@ -44,6 +48,8 @@ print(y, x.grad)
 ```
 
 ## Practice
+
+<ConceptCheck question={"What must agree for elementwise residual addition without broadcasting?"} options={["The numerical values on both paths","The shapes of both paths"]} correct={1} reason={"Adding zero leaves a correctly shaped identity path unchanged."} />
 
 Two consecutive scalar residual blocks have slopes 0.2 and −0.5 on their correction paths. What is their combined multiplier?
 

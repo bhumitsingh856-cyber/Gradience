@@ -1,3 +1,5 @@
+Rectified linear units are piecewise activations that pass positive values unchanged. Standard ReLU outputs zero on the negative side. Leaky ReLU keeps a small slope there. PReLU learns that slope. ELU uses a saturating exponential branch.
+
 A motion detector can ignore negative evidence. ReLU keeps positive inputs unchanged. Leaky ReLU retains a fixed negative slope, PReLU learns it and ELU smoothly saturates below zero for unit scale.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ Start at −2 and compare the negative branches before crossing zero. Which func
 At the ReLU corner the mathematical derivative is undefined. PyTorch uses zero there. One zero activation is normal. A dead unit is inactive across the data it sees over time. Inspect preactivations by channel, check the bias and learning rate, and compare active fractions before changing the architecture. A very large update can push a previously useful detector below zero on every example.
 
 At −2, ReLU gives zero and a leak of 0.1 gives −0.2. ELU gives exp(−2) − 1, about −0.865. A ReLU that never sees a positive score gets zero local gradient.
+
+A neuron is effectively dead when all training examples fall in its zero-gradient region. Check activations across several batches. A single zero response is normal. Reduce overly aggressive steps, reconsider the initial bias or test a leaky branch. With He initialization the larger weight variance compensates for losing roughly half of symmetric inputs. At the kink the library must choose a derivative convention.
 
 ## From arithmetic to PyTorch
 
@@ -55,6 +59,8 @@ for f in [
 ```
 
 ## Practice
+
+<ConceptCheck question={"What indicates a dead ReLU more reliably?"} options={["No positive responses over representative batches","A zero output for one example"]} correct={0} reason={"One negative preactivation is expected. Consistent inactivity across the data removes the local learning signal."} />
 
 For input −4 and incoming slope 2, what reaches a Leaky ReLU input at slope 0.05? What reaches the slope if it is learned?
 

@@ -1,3 +1,5 @@
+A derivative measures local output change per unit input change. A partial derivative varies one coordinate with the others fixed. For a scalar loss the gradient collects all partial derivatives into a vector of the same shape as its inputs.
+
 A bakery can adjust price and advertising. To isolate one effect, hold the other dial fixed. A derivative measures the local change per unit. Stack all partial derivatives to get the gradient.
 
 ## Predict and experiment
@@ -21,6 +23,8 @@ Use x for production volume and y for a fixed advertising choice. Advance x to 2
 A partial derivative measures one coordinate direction. A directional derivative combines those partials with a direction vector. Normalize that vector if you need change per unit distance. The steepest direction depends on how you measure distance, one reason feature scaling matters in optimization.
 
 For cost x² + 3y at x = 2, moving x by 0.01 changes cost by 0.0401. Divide by 0.01 to estimate 4.01. The limiting slope is 4 and the y slope is 3.
+
+Use a small positive and negative perturbation of a single weight. Divide the loss difference by twice the perturbation. This central difference checks a backward implementation. Very large perturbations include curvature, while tiny changes can vanish in floating point. Disable random masks and avoid checking a kink such as ReLU at zero.
 
 ## From arithmetic to PyTorch
 
@@ -48,6 +52,8 @@ print(x.grad)
 ```
 
 ## Practice
+
+<ConceptCheck question={"Why repeat both evaluations with the same dropout mask?"} options={["Isolate the effect of the perturbed weight","Increase regularization"]} correct={0} reason={"If masks differ, the loss difference includes a change to the network itself."} />
 
 At [2,2] find a small direction with zero first-order change. Does the cost remain exactly constant?
 
